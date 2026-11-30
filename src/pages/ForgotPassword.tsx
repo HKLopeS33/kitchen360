@@ -17,7 +17,7 @@ export function ForgotPassword() {
     setLoading(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: 'https://kitchen360app.netlify.app/redefinir-senha',
+        redirectTo: `${window.location.origin}/redefinir-senha`,
       });
       if (error) throw new Error(error.message);
       setSent(true);

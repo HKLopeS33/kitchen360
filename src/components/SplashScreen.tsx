@@ -3,11 +3,21 @@ import { Capacitor } from '@capacitor/core';
 import logo from '../assets/logo.webp';
 import { isStandalone } from '../helpers/pwaInstall';
 
-// No navegador a splash só atrasaria o conteúdo (pior nota de desempenho);
-// ela aparece apenas no app instalado (PWA na tela inicial ou APK).
-// "?splash=1" força a abertura no navegador (para testar).
-const FORCE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('splash');
-const SHOW_SPLASH = FORCE || Capacitor.isNativePlatform() || isStandalone();
+// App instalado (PWA ou APK): a abertura aparece sempre.
+// Site no navegador: uma vez por visita (não repete a cada recarregar).
+// "?splash=1" força a abertura (para testar).
+const SESSION_KEY = 'splash-shown';
+function shouldShow() {
+  if (typeof window === 'undefined') return false;
+  if (new URLSearchParams(location.search).has('splash')) return true;
+  if (Capacitor.isNativePlatform() || isStandalone()) return true;
+  try {
+    if (sessionStorage.getItem(SESSION_KEY)) return false;
+    sessionStorage.setItem(SESSION_KEY, '1');
+  } catch { /* sem armazenamento: mostra */ }
+  return true;
+}
+const SHOW_SPLASH = shouldShow();
 
 /* Vídeo de abertura. Ao trocar o vídeo, mude o nome do arquivo (v2, v3…)
    para os aparelhos baixarem o novo. */
@@ -18,7 +28,7 @@ const FRAME = { w: 1280, h: 720 };
 const CONTENT = { x: 437, y: 38, w: 406, h: 660 };
 const BG = '#01362a'; // cor das bordas do vídeo: sem "piscar" preto antes de tocar
 
-const WAIT_VIDEO_MS = 1200; // 1ª abertura: se o vídeo não chegar a tempo, usa a splash estática
+const WAIT_VIDEO_MS = 3000; // 1ª abertura: espera o vídeo baixar; se demorar, usa a splash estática
 const STATIC_MS = 1100;
 const FADE_MS = 350;
 
@@ -57,7 +67,8 @@ export function SplashScreen() {
   const [videoSrc, setVideoSrc] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [layout, setLayout] = useState({ w: 0, h: 0, left: 0, top: 0 });
+  // box = área recortada (só a arte do vídeo); w/h/left/top = vídeo dentro dela.
+  const [layout, setLayout] = useState({ boxW: 0, boxH: 0, w: 0, h: 0, left: 0, top: 0 });
   const done = useRef(false);
 
   const finish = () => {
@@ -96,12 +107,18 @@ export function SplashScreen() {
       const box = boxRef.current;
       if (!box) return;
       const W = box.clientWidth, H = box.clientHeight;
-      const s = Math.max(W / CONTENT.w, H / CONTENT.h);
+      // Celular (tela em pé): a arte cobre a tela toda.
+      // Computador/tela larga: a arte fica inteira no centro, na altura da tela.
+      const wide = W / H > (CONTENT.w / CONTENT.h) * 1.25;
+      const s = wide ? H / CONTENT.h : Math.max(W / CONTENT.w, H / CONTENT.h);
+      const boxW = Math.min(W, CONTENT.w * s);
+      const boxH = Math.min(H, CONTENT.h * s);
       setLayout({
+        boxW, boxH,
         w: FRAME.w * s,
         h: FRAME.h * s,
-        left: W / 2 - (CONTENT.x + CONTENT.w / 2) * s,
-        top: H / 2 - (CONTENT.y + CONTENT.h / 2) * s,
+        left: boxW / 2 - (CONTENT.x + CONTENT.w / 2) * s,
+        top: boxH / 2 - (CONTENT.y + CONTENT.h / 2) * s,
       });
     };
     fit();
@@ -128,16 +145,19 @@ export function SplashScreen() {
       aria-label="Abertura do Floresta Já"
     >
       {videoSrc ? (
-        <video
-          ref={videoRef}
-          src={videoSrc}
-          playsInline
-          preload="auto"
-          onEnded={finish}
-          onError={finish}
-          className="absolute max-w-none"
-          style={{ width: layout.w, height: layout.h, left: layout.left, top: layout.top }}
-        />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
+          style={{ width: layout.boxW, height: layout.boxH }}>
+          <video
+            ref={videoRef}
+            src={videoSrc}
+            playsInline
+            preload="auto"
+            onEnded={finish}
+            onError={finish}
+            className="absolute max-w-none"
+            style={{ width: layout.w, height: layout.h, left: layout.left, top: layout.top }}
+          />
+        </div>
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center gap-5">
           <div className="w-28 h-28 rounded-[2rem] bg-[#eafbe0] shadow-[0_8px_32px_rgba(0,0,0,0.25)] flex items-center justify-center animate-scale-in">

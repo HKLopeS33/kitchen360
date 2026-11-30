@@ -14,7 +14,7 @@ import webpush from 'npm:web-push@3.6.7';
   porque a função só entrega notificações que já existem, uma única vez.
 */
 
-const SUBJECT = 'https://kitchen360app.netlify.app';
+const SUBJECT = 'https://florestaja.netlify.app';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

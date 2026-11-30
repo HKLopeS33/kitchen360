@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Floresta Já',
   webDir: 'dist',
   server: {
-    url: 'https://kitchen360app.netlify.app',
+    url: 'https://florestaja.netlify.app',
     cleartext: false
   },
   plugins: {

@@ -166,7 +166,7 @@ async function createCardPayment(token: string, card: CardForm, p: {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
-  const APP_URL          = Deno.env.get('APP_URL') ?? 'https://kitchen360app.netlify.app';
+  const APP_URL          = Deno.env.get('APP_URL') ?? 'https://florestaja.netlify.app';
   const SUPABASE_URL     = Deno.env.get('SUPABASE_URL') ?? '';
   const SUPABASE_SVC_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
