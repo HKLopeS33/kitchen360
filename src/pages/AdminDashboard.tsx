@@ -28,13 +28,14 @@ const STATUS_META: Record<Restaurant['subscription_status'], { label: string; do
 export function AdminDashboard() {
   const { user, logout, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { restaurants, isLoading, registerPayment, suspend, reactivate } = useAdminSubscriptions();
+  const { restaurants, isLoading, registerPayment, suspend, reactivate, setHidden } = useAdminSubscriptions();
   const { fee, updateFee } = useMonthlyFee();
 
   const [editingFee, setEditingFee] = useState(false);
   const [feeInput, setFeeInput] = useState('');
   const [savingFee, setSavingFee] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [listFilter, setListFilter] = useState<'all' | 'visible' | 'hidden'>('all');
   const [adminToken, setAdminToken] = useState('');
   const [showToken, setShowToken] = useState(false);
   const [savingToken, setSavingToken] = useState(false);
@@ -91,6 +92,17 @@ export function AdminDashboard() {
     try { await updateFee(value); toast.success('Mensalidade atualizada!'); setEditingFee(false); }
     catch (err: any) { toast.error(err.message); }
     finally { setSavingFee(false); }
+  }
+
+  async function toggleHidden(restaurant: Restaurant) {
+    const hide = !restaurant.hidden_by_admin;
+    if (hide && !confirm(`Ocultar "${restaurant.name}" do app? A loja some da lista e das promoções e não recebe pedidos novos. Você pode mostrar de novo quando quiser.`)) return;
+    setBusyId(restaurant.id);
+    try {
+      await setHidden(restaurant.id, hide);
+      toast.success(hide ? `"${restaurant.name}" oculta do app.` : `"${restaurant.name}" visível de novo.`);
+    } catch (err: any) { toast.error(err.message); }
+    finally { setBusyId(null); }
   }
 
   async function handleAction(action: 'pay' | 'suspend' | 'reactivate', restaurant: Restaurant) {
@@ -243,7 +255,21 @@ export function AdminDashboard() {
         <div>
           <div className="flex items-center gap-2 mb-3">
             <Store size={15} className="text-[#6BA534]" />
-            <h2 className="font-bold text-[#1a1a1a] text-sm">Estabelecimentos <span className="text-[#aaa] font-normal">({restaurants.length})</span></h2>
+            <h2 className="font-bold text-[#1a1a1a] text-sm">Estabelecimentos <span className="text-[#6b7465] font-normal">({restaurants.length})</span></h2>
+          </div>
+          <div className="flex gap-1.5 mb-3">
+            {([
+              ['all', 'Todos', restaurants.length],
+              ['visible', 'Visíveis', restaurants.filter(r => !r.hidden_by_admin).length],
+              ['hidden', 'Ocultos', restaurants.filter(r => r.hidden_by_admin).length],
+            ] as const).map(([key, label, n]) => (
+              <button key={key} onClick={() => setListFilter(key)}
+                className={`h-8 px-3 rounded-full text-xs font-semibold transition-colors ${
+                  listFilter === key ? 'bg-[#2D5016] text-white' : 'bg-white text-[#5c6556] hover:bg-[#f1f5ec]'
+                }`}>
+                {label} <span className="opacity-70">{n}</span>
+              </button>
+            ))}
           </div>
 
           {isLoading ? (
@@ -254,7 +280,9 @@ export function AdminDashboard() {
             <div className="text-center py-12 text-sm text-[#bbb]">Nenhum estabelecimento cadastrado.</div>
           ) : (
             <div className="bg-white rounded-2xl shadow-sm overflow-hidden divide-y divide-gray-50">
-              {restaurants.map((r, idx) => {
+              {restaurants
+                .filter(r => listFilter === 'all' || (listFilter === 'hidden') === !!r.hidden_by_admin)
+                .map((r, idx) => {
                 const status = STATUS_META[r.subscription_status] ?? STATUS_META.trial;
                 const isTrial = (r.subscription_status ?? 'trial') === 'trial';
                 const refDate = isTrial ? r.trial_ends_at : r.subscription_active_until;
@@ -271,6 +299,11 @@ export function AdminDashboard() {
                         <span className={`w-2 h-2 rounded-full shrink-0 ${status.dot}`} />
                         <span className="font-semibold text-[#1a1a1a] text-sm truncate">{r.name}</span>
                         <span className={`text-[10px] font-bold shrink-0 ${status.text}`}>{status.label}</span>
+                        {r.hidden_by_admin && (
+                          <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-gray-100 text-[#5c6556] flex items-center gap-0.5">
+                            <EyeOff size={10} /> Oculta
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-1 mt-0.5 ml-4 text-[11px] text-[#aaa]">
                         <Clock size={10} className={expired ? 'text-red-400' : 'text-[#6BA534]'} />
@@ -285,6 +318,15 @@ export function AdminDashboard() {
 
                     {/* Ações */}
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => toggleHidden(r)} disabled={busyId === r.id}
+                        title={r.hidden_by_admin ? 'Mostrar no app' : 'Ocultar do app'}
+                        aria-label={r.hidden_by_admin ? 'Mostrar no app' : 'Ocultar do app'}
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${
+                          r.hidden_by_admin ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-gray-100 text-[#5c6556] hover:bg-gray-200'
+                        }`}>
+                        {r.hidden_by_admin ? <Eye size={14} /> : <EyeOff size={14} />}
+                      </button>
                       <button
                         onClick={() => handleAction('pay', r)} disabled={busyId === r.id}
                         title="Registrar pagamento (+30 dias)"
@@ -316,6 +358,7 @@ export function AdminDashboard() {
 
         {/* Legenda das ações */}
         <div className="flex items-center justify-center gap-4 text-[11px] text-[#bbb] pb-2">
+          <span className="flex items-center gap-1"><EyeOff size={11} /> Ocultar/mostrar</span>
           <span className="flex items-center gap-1"><CheckCircle2 size={11} /> +30 dias</span>
           <span className="flex items-center gap-1"><RotateCcw size={11} /> Reativar</span>
           <span className="flex items-center gap-1"><Ban size={11} /> Suspender</span>

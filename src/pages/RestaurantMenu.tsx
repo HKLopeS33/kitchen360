@@ -72,10 +72,14 @@ export function RestaurantMenu() {
     );
   }
 
-  if (!restaurant) {
+  // Oculta pelo admin: só o dono e o admin ainda abrem a página.
+  const hiddenForMe = !!restaurant?.hidden_by_admin
+    && user?.role !== 'admin' && !(isOwner && restaurant?.owner_id === user?.id);
+
+  if (!restaurant || hiddenForMe) {
     return (
       <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center gap-4">
-        <p className="text-[#777]">Restaurante não encontrado.</p>
+        <p className="text-[#5c6556] px-6 text-center">{hiddenForMe ? 'Este estabelecimento não está disponível no momento.' : 'Restaurante não encontrado.'}</p>
         <Link to="/restaurantes" className="text-[#2D5016] font-semibold hover:underline">Voltar</Link>
       </div>
     );

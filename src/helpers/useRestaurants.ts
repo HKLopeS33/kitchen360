@@ -13,7 +13,8 @@ export function useRestaurants() {
       .eq('city', 'Floresta')
       .eq('state', 'PE')
       .order('name');
-    setRestaurants(data ?? []);
+    // Lojas ocultadas pelo admin não aparecem para os clientes.
+    setRestaurants((data ?? []).filter(r => !r.hidden_by_admin));
     setIsLoading(false);
   }, []);
 
@@ -138,10 +139,23 @@ export function useAdminSubscriptions() {
     });
   };
 
+  /** Oculta/mostra a loja no app (lista, promoções e novos pedidos). */
+  const setHidden = async (restaurantId: string, hidden: boolean) => {
+    const { data, error } = await supabase
+      .from('restaurants')
+      .update({ hidden_by_admin: hidden })
+      .eq('id', restaurantId)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    if (!!data?.hidden_by_admin !== hidden) throw new Error('Rode o SQL supabase-hide-restaurants.sql antes de ocultar lojas.');
+    setRestaurants(rs => rs.map(r => r.id === restaurantId ? { ...r, ...data } : r));
+  };
+
   const suspend = (restaurantId: string) => updateSubscription(restaurantId, { subscription_status: 'suspended' });
   const reactivate = (restaurantId: string) => updateSubscription(restaurantId, { subscription_status: 'active' });
 
-  return { restaurants, isLoading, refetch: fetchAll, registerPayment, suspend, reactivate, updateSubscription };
+  return { restaurants, isLoading, refetch: fetchAll, registerPayment, suspend, reactivate, updateSubscription, setHidden };
 }
 
 export function useMonthlyFee() {

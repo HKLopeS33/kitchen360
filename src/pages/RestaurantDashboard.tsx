@@ -229,6 +229,13 @@ export function RestaurantDashboard() {
           </div>
         ) : (
           <>
+            {restaurant.hidden_by_admin && (
+              <div className="mb-4 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800 animate-fade-in-up">
+                <strong>Sua loja está oculta no app.</strong> Os clientes não veem nem fazem pedidos até a
+                administração reativar. Fale com o suporte pelo WhatsApp (87) 99971-0850.
+              </div>
+            )}
+
             {/* Indicador de assinatura — botão compacto */}
             {(() => {
               const status = restaurant.subscription_status ?? 'trial';

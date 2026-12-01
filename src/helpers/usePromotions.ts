@@ -30,7 +30,7 @@ export function useActivePromotions() {
     const now = new Date().toISOString();
     const { data } = await supabase
       .from('promotions')
-      .select('*, restaurants(name)')
+      .select('*, restaurants(*)')
       .eq('is_active', true)
       .or(`ends_at.is.null,ends_at.gt.${now}`)
       .lte('starts_at', now)
@@ -38,7 +38,7 @@ export function useActivePromotions() {
       .limit(20);
 
     setPromotions(
-      (data ?? []).map((p: any) => ({
+      (data ?? []).filter((p: any) => !p.restaurants?.hidden_by_admin).map((p: any) => ({
         ...p,
         restaurant_name: p.restaurants?.name ?? '',
       }))

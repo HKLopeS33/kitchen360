@@ -56,6 +56,8 @@ export interface Restaurant {
   image_url: string | null;
   mp_public_key?: string | null;
   mp_oauth_connected?: boolean;
+  hidden_by_admin?: boolean;
+  hidden_at?: string | null;
   mp_connected_at?: string | null;
   subscription_status: 'trial' | 'active' | 'past_due' | 'suspended';
   trial_ends_at: string;
