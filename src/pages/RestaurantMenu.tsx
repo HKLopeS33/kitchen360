@@ -145,25 +145,37 @@ export function RestaurantMenu() {
   // Abas de categoria: destaca a seção visível e rola até a escolhida.
   const [activeCat, setActiveCat] = useState(0);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const lockUntil = useRef(0); // enquanto a página rola até a aba tocada, a marcação não muda
   const catKey = categories.join('|');
   useEffect(() => {
     if (!categories.length) return;
     const els = categories.map((_, i) => document.getElementById(`sec-${i}`)).filter(Boolean) as HTMLElement[];
     const io = new IntersectionObserver(entries => {
+      if (Date.now() < lockUntil.current) return;
       const vis = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
       if (vis) setActiveCat(Number((vis.target as HTMLElement).dataset.idx));
     }, { rootMargin: '-120px 0px -60% 0px' });
     els.forEach(el => io.observe(el));
-    return () => io.disconnect();
+    // No fim da página, a última categoria fica marcada (seções curtas nunca chegam ao topo).
+    const onScroll = () => {
+      if (Date.now() < lockUntil.current) return;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) setActiveCat(categories.length - 1);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catKey]);
   useEffect(() => {
-    tabsRef.current?.querySelector<HTMLElement>(`[data-tab="${activeCat}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    // Rola só a barra de abas na horizontal (scrollIntoView interrompia a rolagem da página no celular).
+    const bar = tabsRef.current;
+    const tab = bar?.querySelector<HTMLElement>(`[data-tab="${activeCat}"]`);
+    if (bar && tab) bar.scrollLeft = tab.offsetLeft - bar.clientWidth / 2 + tab.clientWidth / 2;
   }, [activeCat]);
   const goTo = (i: number) => {
     setActiveCat(i);
+    lockUntil.current = Date.now() + 1200;
     const el = document.getElementById(`sec-${i}`);
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 64, behavior: 'smooth' });
   };
 
   const share = async () => {
@@ -340,7 +352,7 @@ export function RestaurantMenu() {
           {/* Abas de categoria (fixas ao rolar) */}
           {!loadingMenu && categories.length > 1 && (
             <div className="sticky top-0 z-20 -mx-4 px-4 sm:mx-0 sm:px-0 mt-5 bg-[#f7f5f0]/95 backdrop-blur-md">
-              <div ref={tabsRef} role="tablist" aria-label="Categorias do cardápio" className="flex gap-5 overflow-x-auto scrollbar-none border-b border-[#ebe6dc]">
+              <div ref={tabsRef} role="tablist" aria-label="Categorias do cardápio" className="relative flex gap-5 overflow-x-auto scrollbar-none border-b border-[#ebe6dc]">
                 {categories.map((c, i) => (
                   <button key={c} role="tab" aria-selected={activeCat === i} data-tab={i} onClick={() => goTo(i)}
                     className={`shrink-0 pt-3 pb-2.5 text-[14px] whitespace-nowrap border-b-[3px] -mb-px transition-colors ${
@@ -425,6 +437,9 @@ export function RestaurantMenu() {
               ))}
             </div>
           )}
+
+          {/* Espaço para a última categoria conseguir chegar ao topo ao tocar na aba */}
+          {!loadingMenu && categories.length > 1 && reviews.length === 0 && <div aria-hidden className="h-[45vh]" />}
 
           {/* Avaliações dos clientes */}
           {reviews.length > 0 && (
