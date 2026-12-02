@@ -33,15 +33,18 @@ export function FloatingCart() {
         <button
           onClick={() => setOpen(true)}
           aria-label={`Abrir carrinho: ${totalItems} ${totalItems === 1 ? 'item' : 'itens'}, ${formatPrice(totalPrice)}`}
-          className="fixed z-40 right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)] flex items-center gap-2.5 h-12 pl-1.5 pr-4 rounded-full bg-[#d90b12] text-white shadow-[0_8px_24px_rgba(217,11,18,0.35)] hover:bg-[#b8070d] animate-scale-in"
+          className="fixed z-40 inset-x-4 mx-auto max-w-[calc(42rem-2rem)] bottom-[calc(env(safe-area-inset-bottom,0px)+1rem)] flex items-center justify-between h-14 px-4 rounded-[18px] bg-[#d90b12] text-white shadow-[0_10px_24px_rgba(217,11,18,0.35)] hover:bg-[#b8070d] active:scale-[0.99] animate-fade-in-up"
         >
-          <span className="relative w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
-            <ShoppingBag size={18} />
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ffd000] text-[#5c0306] text-[10px] font-black flex items-center justify-center ring-2 ring-[#d90b12]">
-              {totalItems}
+          <span className="flex items-center gap-2.5 font-bold">
+            <span className="relative w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
+              <ShoppingBag size={18} />
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ffd000] text-[#1a1a1a] text-[10px] font-black flex items-center justify-center ring-2 ring-[#d90b12]">
+                {totalItems}
+              </span>
             </span>
+            Ver carrinho
           </span>
-          <span className="text-sm font-bold tabular-nums">{formatPrice(totalPrice)}</span>
+          <span className="text-base font-black tabular-nums">{formatPrice(totalPrice)}</span>
         </button>
       )}
 

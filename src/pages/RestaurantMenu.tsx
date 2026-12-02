@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { ArrowLeft, Clock, MapPin, Phone, ShoppingCart, Plus, Minus, Tag, Bell, BellRing, Flame, Moon } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { ChevronLeft, Clock, MapPin, Phone, Plus, Minus, Tag, Bell, BellRing, Flame, Moon, Share2, Star, Zap, Bike } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase, type Restaurant, type MenuItem } from '../lib/supabase';
 import { useCart } from '../helpers/useCart';
@@ -36,7 +36,7 @@ export function RestaurantMenu() {
   const menuItems = rawMenuItems.map(i => applyPromo(i, promotions));
   // Promoções sem item ligado (combos, avisos) aparecem como destaque no topo.
   const generalPromos = promotions.filter(p => !p.menu_item_id);
-  const { items: cartItems, restaurantId, addItem, updateQty, totalItems, totalPrice } = useCart();
+  const { items: cartItems, restaurantId, addItem, updateQty } = useCart();
   const { user } = useAuth();
   const isOwner = user?.role === 'restaurant_owner';
   const bestCounts = useBestSellers(id ?? null);
@@ -87,27 +87,6 @@ export function RestaurantMenu() {
     toast.success(`${item.name} adicionado!`, { duration: 1500 });
   };
 
-  if (loadingRestaurant) {
-    return (
-      <div className="min-h-screen bg-[#f7f5f0] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#d90b12] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  // Oculta pelo admin: só o dono e o admin ainda abrem a página.
-  const hiddenForMe = !!restaurant?.hidden_by_admin
-    && user?.role !== 'admin' && !(isOwner && restaurant?.owner_id === user?.id);
-
-  if (!restaurant || hiddenForMe) {
-    return (
-      <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center gap-4">
-        <p className="text-[#5e5e5e] px-6 text-center">{hiddenForMe ? 'Este estabelecimento não está disponível no momento.' : 'Restaurante não encontrado.'}</p>
-        <Link to="/restaurantes" className="text-[#d90b12] font-semibold hover:underline">Voltar</Link>
-      </div>
-    );
-  }
-
   const available = menuItems.filter(i => i.available);
   const grouped = groupByCategory(available);
   const onSale = available.filter(i => i.original_price);
@@ -129,236 +108,285 @@ export function RestaurantMenu() {
   ];
   if (onSale.length) grouped.__promo = onSale;
   if (bestItems.length >= 2) grouped.__best = bestItems;
+  const catLabel = (c: string) => c === '__best' ? 'Mais pedidos' : c === '__promo' ? 'Promoções' : c;
+
+  // Abas de categoria: destaca a seção visível e rola até a escolhida.
+  const [activeCat, setActiveCat] = useState(0);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const catKey = categories.join('|');
+  useEffect(() => {
+    if (!categories.length) return;
+    const els = categories.map((_, i) => document.getElementById(`sec-${i}`)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(entries => {
+      const vis = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (vis) setActiveCat(Number((vis.target as HTMLElement).dataset.idx));
+    }, { rootMargin: '-120px 0px -60% 0px' });
+    els.forEach(el => io.observe(el));
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catKey]);
+  useEffect(() => {
+    tabsRef.current?.querySelector<HTMLElement>(`[data-tab="${activeCat}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [activeCat]);
+  const goTo = (i: number) => {
+    setActiveCat(i);
+    const el = document.getElementById(`sec-${i}`);
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+  };
+
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: restaurant?.name ?? 'Pá Pum', text: `Confira ${restaurant?.name ?? 'esta loja'} no Pá Pum!`, url });
+      else { await navigator.clipboard.writeText(url); toast.success('Link copiado!'); }
+    } catch { /* cancelado */ }
+  };
+
+  if (loadingRestaurant) {
+    return (
+      <div className="min-h-screen bg-[#f7f5f0] flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-[#d90b12] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  // Oculta pelo admin: só o dono e o admin ainda abrem a página.
+  const hiddenForMe = !!restaurant?.hidden_by_admin
+    && user?.role !== 'admin' && !(isOwner && restaurant?.owner_id === user?.id);
+
+  if (!restaurant || hiddenForMe) {
+    return (
+      <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center gap-4">
+        <p className="text-[#5e5e5e] px-6 text-center">{hiddenForMe ? 'Este estabelecimento não está disponível no momento.' : 'Restaurante não encontrado.'}</p>
+        <Link to="/restaurantes" className="text-[#d90b12] font-semibold hover:underline">Voltar</Link>
+      </div>
+    );
+  }
+
+
+  const promoStrips = generalPromos.length > 0 ? generalPromos : [];
+  const open = restaurant.is_open_today;
 
   return (
     <div className="min-h-screen bg-[#f7f5f0] pb-32">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
-        <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-4 flex items-center gap-3">
-          <button onClick={() => navigate('/restaurantes')} className="text-[#555] hover:text-[#1a1a1a] transition-colors">
-            <ArrowLeft size={22} />
-          </button>
-          <span className="font-bold text-[#1a1a1a] truncate flex-1">{restaurant.name}</span>
-          {!isOwner && totalItems > 0 && (
-            <Link to="/cart" className="relative flex items-center gap-2 bg-[#d90b12] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#b8070d] transition-colors">
-              <ShoppingCart size={16} />
-              <span>{totalItems}</span>
-              <span className="hidden sm:inline">· {formatPrice(totalPrice)}</span>
-            </Link>
+      <div className="max-w-2xl lg:max-w-3xl mx-auto">
+        {/* Capa */}
+        <div className="relative h-[230px] sm:h-[260px] sm:rounded-b-[28px] overflow-hidden bg-[radial-gradient(circle_at_60%_45%,#a8461a_0%,#4a1d0c_55%,#1a0d07_100%)]">
+          {restaurant.image_url ? (
+            <img src={restaurant.image_url} alt="" fetchPriority="high" decoding="async" className={`w-full h-full object-cover ${open ? '' : 'grayscale-[60%]'}`} />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-7xl" aria-hidden>{categoryEmoji(restaurant.category, restaurant.name)}</div>
           )}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/10" />
+          <div className="absolute inset-x-0 top-0 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] px-4 flex justify-between">
+            <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/restaurantes'))} aria-label="Voltar"
+              className="w-10 h-10 rounded-full bg-white text-[#1a1a1a] flex items-center justify-center shadow-md active:scale-95">
+              <ChevronLeft size={22} />
+            </button>
+            <button onClick={share} aria-label="Compartilhar loja"
+              className="w-10 h-10 rounded-full bg-white text-[#1a1a1a] flex items-center justify-center shadow-md active:scale-95">
+              <Share2 size={18} />
+            </button>
+          </div>
         </div>
-      </header>
 
-      <main className="max-w-2xl lg:max-w-3xl mx-auto safe-px pt-6 pb-24">
-        {/* Restaurant info */}
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden mb-6 animate-fade-in-up">
-          {restaurant.image_url && (
-            <img src={restaurant.image_url} alt={restaurant.name} fetchPriority="high" decoding="async" width={800} height={176} className="w-full h-44 object-cover" />
-          )}
-          <div className="p-5">
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div>
-                <h1 className="text-2xl font-black text-[#1a1a1a]">{restaurant.name}</h1>
-                {restaurant.description && <p className="text-sm text-[#666] mt-1">{restaurant.description}</p>}
-                {(!!restaurant.rating_count || isFeatured(restaurant.featured_until)) && (
-                  <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                    {!!restaurant.rating_count && (
-                      <a href="#avaliacoes" className="hover:underline"><RatingBadge avg={restaurant.rating_avg} count={restaurant.rating_count} /></a>
-                    )}
-                    {isFeatured(restaurant.featured_until) && (
-                      <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#d90b12] text-white text-[11px] font-bold">⚡ {restaurant.featured_label || 'Destaque'}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-              <span className={`shrink-0 px-3 py-1 rounded-full text-xs font-bold ${
-                restaurant.is_open_today ? 'bg-[#e6f6ea] text-[#1b7a3a]' : 'bg-red-50 text-red-600'
-              }`}>
-                {restaurant.is_open_today ? 'Aberto' : 'Fechado'}
+        {/* Cartão de informações sobreposto */}
+        <main className="relative -mt-8 bg-[#f7f5f0] rounded-t-[28px] safe-px pt-5 pb-24">
+          <section className="text-center flex flex-col items-center gap-1.5 animate-fade-in-up">
+            <h1 className="text-[26px] leading-tight font-black tracking-tight text-[#1a1a1a]">{restaurant.name}</h1>
+            {restaurant.description && <p className="text-[13px] text-[#6b6b6b] max-w-md">{restaurant.description}</p>}
+            <div className="mt-1 flex flex-wrap justify-center gap-1.5">
+              <span className={`inline-flex items-center gap-1 h-7 px-3 rounded-full text-[12px] font-bold ${open ? 'bg-[#e6f6ea] text-[#1b7a3a]' : 'bg-red-50 text-red-600'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${open ? 'bg-[#2e9e4f]' : 'bg-red-500'}`} /> {open ? 'Aberto' : 'Fechado'}
               </span>
+              {!!restaurant.rating_count && (
+                <a href="#avaliacoes" className="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-white border border-[#f2cf73] text-[12px] font-bold text-[#1a1a1a]">
+                  <Star size={12} className="fill-[#ffb800] text-[#ffb800]" /> {Number(restaurant.rating_avg).toFixed(1).replace('.', ',')}
+                  <span className="font-normal text-[#6b6b6b]">({restaurant.rating_count})</span>
+                </a>
+              )}
+              <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-white border border-[#eeebe4] text-[12px] font-semibold text-[#3d3d3d]">
+                <Clock size={12} /> {restaurant.delivery_time_min}–{restaurant.delivery_time_max} min
+                {restaurant.free_shipping && <><span className="text-[#c9c9c9]">·</span><span className="text-[#1b7a3a] font-bold inline-flex items-center gap-1"><Bike size={12} /> Frete grátis</span></>}
+              </span>
+              {isFeatured(restaurant.featured_until) && (
+                <span className="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-[#d90b12] text-white text-[12px] font-bold">
+                  <Zap size={12} className="fill-[#ffd000] text-[#ffd000]" /> {restaurant.featured_label || 'Destaque'}
+                </span>
+              )}
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-[#777]">
-              <span className="flex items-center gap-1.5"><Clock size={14} className="text-[#e8590c]" />{formatTime(restaurant.open_time)} – {formatTime(restaurant.close_time)}</span>
-              {restaurant.address && <span className="flex items-center gap-1.5"><MapPin size={14} className="text-[#e8590c]" />{restaurant.address}</span>}
-              {restaurant.phone && <span className="flex items-center gap-1.5"><Phone size={14} className="text-[#e8590c]" />{restaurant.phone}</span>}
-            </div>
-          </div>
-        </div>
+            <p className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-[#7a7a7a]">
+              <span className="inline-flex items-center gap-1"><Clock size={11} /> {formatTime(restaurant.open_time)}–{formatTime(restaurant.close_time)}</span>
+              {restaurant.address && <span className="inline-flex items-center gap-1"><MapPin size={11} /> {restaurant.address}</span>}
+              {restaurant.phone && <span className="inline-flex items-center gap-1"><Phone size={11} /> {restaurant.phone}</span>}
+            </p>
+          </section>
 
-        {/* Loja fechada: informa o horário e oferece aviso quando abrir */}
-        {!restaurant.is_open_today && (
-          <div className="rounded-2xl p-4 mb-5 bg-gradient-to-br from-[#fff8e8] to-[#fff3d6] border border-[#f3e2b3] animate-fade-in-up">
-            <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-full bg-white/80 text-[#b7791f] flex items-center justify-center shrink-0"><Moon size={18} /></span>
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-[#5c3d00]">Fechado no momento</p>
-                <p className="text-sm text-[#7a5a1a] mt-0.5">
-                  Funciona das <b>{formatTime(restaurant.open_time)}</b> às <b>{formatTime(restaurant.close_time)}</b>. Dá uma olhada no cardápio e já escolhe o seu pedido.
-                </p>
-              </div>
-            </div>
-            {!isOwner && (
-              <button
-                onClick={toggleOpenAlert}
-                disabled={openAlert.busy}
-                className={`mt-3 w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
-                  openAlert.active
-                    ? 'bg-white text-[#d90b12] border border-[#f5dc9a]'
-                    : 'bg-[#d90b12] text-white hover:bg-[#b8070d]'
-                }`}
-              >
-                {openAlert.active
-                  ? <><BellRing size={16} /> Vamos te avisar quando abrir · cancelar</>
-                  : <><Bell size={16} /> Me avise quando abrir</>}
-              </button>
-            )}
-          </div>
-        )}
-
-        {generalPromos.length > 0 && (
-          <div className="flex gap-3 overflow-x-auto pb-2 mb-5 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
-            {generalPromos.map(p => (
-              <div key={p.id} className="shrink-0 w-64 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-500 text-white p-4">
-                <div className="flex items-center gap-2">
-                  <Tag size={14} />
-                  {p.badge && <span className="text-xs font-black uppercase">{p.badge}</span>}
-                </div>
-                <p className="mt-1 font-bold leading-tight">{p.title}</p>
-                {p.description && <p className="mt-1 text-xs text-white/85 line-clamp-2">{p.description}</p>}
-                {p.promo_price && (
-                  <p className="mt-2 text-sm">
-                    {p.original_price && <span className="line-through text-white/70 mr-1.5">{formatPrice(p.original_price)}</span>}
-                    <span className="font-black">{formatPrice(p.promo_price)}</span>
+          {/* Loja fechada: informa o horário e oferece aviso quando abrir */}
+          {!open && (
+            <div className="rounded-2xl p-4 mt-5 bg-gradient-to-br from-[#fff8e8] to-[#fff3d6] border border-[#f3e2b3] animate-fade-in-up">
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-full bg-white/80 text-[#b7791f] flex items-center justify-center shrink-0"><Moon size={18} /></span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-[#5c3d00]">Fechado no momento</p>
+                  <p className="text-sm text-[#7a5a1a] mt-0.5">
+                    Funciona das <b>{formatTime(restaurant.open_time)}</b> às <b>{formatTime(restaurant.close_time)}</b>. Dá uma olhada no cardápio e já escolhe o seu pedido.
                   </p>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {loadingMenu ? (
-          <div className="space-y-4">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="bg-white rounded-2xl p-4">
-                <div className="skeleton h-4 rounded w-1/3 mb-4" />
-                <div className="skeleton h-16 rounded mb-2" />
-                <div className="skeleton h-16 rounded" />
-              </div>
-            ))}
-          </div>
-        ) : categories.length === 0 ? (
-          <div className="text-center py-16 text-[#aaa]">
-            <p className="text-lg">Nenhum item no cardápio ainda.</p>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {categories.map((cat, ci) => (
-              <div key={cat} className="animate-fade-in-up" style={{ animationDelay: `${ci * 60}ms` }}>
-                {cat === '__best' ? (
-                  <h2 className="text-xs font-black uppercase tracking-widest text-[#d9480f] mb-3 px-1 flex items-center gap-1.5">
-                    <Flame size={13} /> Mais pedidos
-                  </h2>
-                ) : cat === '__promo' ? (
-                  <h2 className="text-xs font-black uppercase tracking-widest text-orange-500 mb-3 px-1 flex items-center gap-1.5">
-                    <Tag size={13} /> Em promoção
-                  </h2>
-                ) : (
-                  <h2 className="text-xs font-black uppercase tracking-widest text-[#e8590c] mb-3 px-1">{cat}</h2>
-                )}
-                <div className="space-y-3">
-                  {grouped[cat].map(item => {
-                    const qty = getQty(item.id);
-                    return (
-                      <div key={`${cat}-${item.id}`} className="bg-white rounded-2xl shadow-sm p-4 flex gap-4 card-hover">
-                        {item.image_url ? (
-                          <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" width={96} height={96} className="w-24 h-24 object-cover rounded-xl shrink-0" />
-                        ) : (
-                          <div aria-hidden className="w-24 h-24 rounded-xl shrink-0 bg-gradient-to-br from-[#fff8e3] to-[#ffefc2] flex items-center justify-center text-4xl">
-                            {categoryEmoji(item.category, item.name)}
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start gap-2">
-                            <h3 className="font-bold text-[#1a1a1a] flex-1 min-w-0">{item.name}</h3>
-                            {bestIds.has(item.id) && cat !== '__best' && !item.original_price && (
-                              <span className="shrink-0 text-[10px] font-black uppercase bg-[#fff0e6] text-[#d9480f] px-2 py-0.5 rounded-full flex items-center gap-0.5">
-                                <Flame size={10} /> Mais pedido
-                              </span>
-                            )}
-                            {item.original_price && (
-                              <span className="shrink-0 text-[10px] font-black uppercase bg-orange-50 text-orange-500 px-2 py-0.5 rounded-full">
-                                {item.promo_badge || `${Math.round((1 - item.price / item.original_price) * 100)}% OFF`}
-                              </span>
-                            )}
-                          </div>
-                          {item.description && <p className="text-xs text-[#888] mt-0.5 line-clamp-2">{item.description}</p>}
-                          <div className="flex items-center justify-between mt-3">
-                            <span className="flex items-baseline gap-1.5">
-                              {item.original_price && (
-                                <span className="text-xs text-[#aaa] line-through">{formatPrice(item.original_price)}</span>
-                              )}
-                              <span className={`font-black ${item.original_price ? 'text-orange-500' : 'text-[#d90b12]'}`}>{formatPrice(item.price)}</span>
-                            </span>
-                            {isOwner ? (
-                              <span className="text-xs text-[#bbb] italic">Conta de estabelecimento</span>
-                            ) : qty === 0 ? (
-                              <button
-                                onClick={() => handleAdd(item)}
-                                disabled={!restaurant.is_open_today}
-                                className="flex items-center gap-1.5 bg-gradient-to-b from-[#c4080f] to-[#d90b12] disabled:from-gray-200 disabled:to-gray-200 disabled:text-gray-400 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-[0_2px_10px_rgba(217,11,18,0.25)] hover:brightness-110 active:scale-95 transition-all"
-                              >
-                                <Plus size={15} /> Adicionar
-                              </button>
-                            ) : (
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={() => updateQty(item.id, qty - 1)}
-                                  className="w-8 h-8 rounded-xl bg-[#fff3cc] text-[#d90b12] flex items-center justify-center hover:bg-[#ffe7a0] transition-colors"
-                                >
-                                  <Minus size={15} />
-                                </button>
-                                <span className="font-black text-[#d90b12] w-5 text-center">{qty}</span>
-                                <button
-                                  onClick={() => handleAdd(item)}
-                                  className="w-8 h-8 rounded-xl bg-[#d90b12] text-white flex items-center justify-center hover:bg-[#b8070d] transition-colors"
-                                >
-                                  <Plus size={15} />
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-        {/* Avaliações dos clientes */}
-        {reviews.length > 0 && (
-          <section id="avaliacoes" className="mt-8 scroll-mt-20 animate-fade-in-up">
-            <div className="flex items-end justify-between px-1 mb-3">
-              <h2 className="text-xs font-black uppercase tracking-widest text-[#e8590c]">Avaliações</h2>
-              <RatingBadge avg={restaurant.rating_avg} count={restaurant.rating_count} />
+              {!isOwner && (
+                <button
+                  onClick={toggleOpenAlert}
+                  disabled={openAlert.busy}
+                  className={`mt-3 w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
+                    openAlert.active
+                      ? 'bg-white text-[#d90b12] border border-[#f5dc9a]'
+                      : 'bg-[#d90b12] text-white hover:bg-[#b8070d]'
+                  }`}
+                >
+                  {openAlert.active
+                    ? <><BellRing size={16} /> Vamos te avisar quando abrir · cancelar</>
+                    : <><Bell size={16} /> Me avise quando abrir</>}
+                </button>
+              )}
             </div>
-            <div className="space-y-2.5">
-              {reviews.map(r => (
-                <div key={r.id} className="bg-white rounded-2xl shadow-sm p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-[#1a1a1a]">{r.client_first_name}</span>
-                    <span className="text-[11px] text-[#999]">{new Date(r.created_at).toLocaleDateString('pt-BR')}</span>
+          )}
+
+          {/* Promoções da loja */}
+          {(promoStrips.length > 0 || restaurant.promo_text) && (
+            <div className="mt-4 flex flex-col gap-2 animate-fade-in-up">
+              {promoStrips.map(p => (
+                <div key={p.id} className="flex items-center gap-3 bg-[#fff3cc] border border-dashed border-[#e0a100] rounded-2xl px-3 py-2.5">
+                  <span className="w-9 h-9 rounded-full bg-[#d90b12] text-white flex items-center justify-center shrink-0"><Tag size={16} /></span>
+                  <div className="min-w-0 flex-1 text-[13px] leading-snug">
+                    <p className="font-bold text-[#1a1a1a]">
+                      {p.title}
+                      {p.promo_price ? <> por <span className="text-[#d90b12]">{formatPrice(p.promo_price)}</span></> : null}
+                    </p>
+                    {(p.description || p.original_price) && (
+                      <p className="text-[11px] text-[#7a5300] truncate">
+                        {p.original_price && p.promo_price ? `Economize ${formatPrice(Number(p.original_price) - Number(p.promo_price))}` : ''}
+                        {p.original_price && p.promo_price && p.description ? ' · ' : ''}
+                        {p.description}
+                      </p>
+                    )}
                   </div>
-                  <div className="mt-1"><Stars value={r.rating} size={13} /></div>
-                  {r.tags?.length > 0 && <p className="text-xs text-[#666] mt-1.5">{r.tags.join(' · ')}</p>}
-                  {r.comment && <p className="text-sm text-[#444] mt-1.5">{r.comment}</p>}
+                  {p.badge && <span className="shrink-0 text-[10px] font-black uppercase bg-[#d90b12] text-white px-2 py-1 rounded-lg">{p.badge}</span>}
                 </div>
               ))}
+              {promoStrips.length === 0 && restaurant.promo_text && (
+                <div className="flex items-center gap-3 bg-[#fff3cc] border border-dashed border-[#e0a100] rounded-2xl px-3 py-2.5">
+                  <span className="w-9 h-9 rounded-full bg-[#d90b12] text-white flex items-center justify-center shrink-0"><Flame size={16} /></span>
+                  <p className="text-[13px] font-bold text-[#1a1a1a]">{restaurant.promo_text}</p>
+                </div>
+              )}
             </div>
-          </section>
-        )}
-      </main>
+          )}
+
+          {/* Abas de categoria (fixas ao rolar) */}
+          {!loadingMenu && categories.length > 1 && (
+            <div className="sticky top-0 z-20 -mx-4 px-4 sm:mx-0 sm:px-0 mt-5 bg-[#f7f5f0]/95 backdrop-blur-md">
+              <div ref={tabsRef} role="tablist" aria-label="Categorias do cardápio" className="flex gap-5 overflow-x-auto scrollbar-none border-b border-[#ebe6dc]">
+                {categories.map((c, i) => (
+                  <button key={c} role="tab" aria-selected={activeCat === i} data-tab={i} onClick={() => goTo(i)}
+                    className={`shrink-0 pt-3 pb-2.5 text-[14px] whitespace-nowrap border-b-[3px] -mb-px transition-colors ${
+                      activeCat === i ? 'font-bold text-[#d90b12] border-[#d90b12]' : 'font-semibold text-[#6b6b6b] border-transparent hover:text-[#1a1a1a]'
+                    }`}>
+                    {catLabel(c)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {loadingMenu ? (
+            <div className="grid grid-cols-2 gap-3 mt-5">
+              {[1, 2, 3, 4].map(i => <div key={i} className="skeleton h-56 rounded-[18px]" />)}
+            </div>
+          ) : categories.length === 0 ? (
+            <div className="text-center py-16 text-[#aaa]">
+              <p className="text-lg">Nenhum item no cardápio ainda.</p>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-7">
+              {categories.map((cat, ci) => (
+                <section key={cat} id={`sec-${ci}`} data-idx={ci} className="scroll-mt-20">
+                  <h2 className={`text-[17px] font-black tracking-tight mb-3 flex items-center gap-1.5 ${cat === '__best' ? 'text-[#c2410c]' : cat === '__promo' ? 'text-[#d90b12]' : 'text-[#1a1a1a]'}`}>
+                    {cat === '__best' && <Flame size={17} />}{cat === '__promo' && <Tag size={16} />}{catLabel(cat)}
+                  </h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {grouped[cat].map(item => {
+                      const qty = getQty(item.id);
+                      const hot = bestIds.has(item.id) && cat !== '__best';
+                      return (
+                        <div key={`${cat}-${item.id}`} className="bg-white rounded-[18px] p-2 flex flex-col gap-1.5 shadow-[0_3px_10px_rgba(40,20,10,0.05)]">
+                          <div className="relative aspect-[4/3] rounded-[14px] overflow-hidden bg-gradient-to-br from-[#fff8e3] to-[#ffefc2]">
+                            {item.image_url
+                              ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                              : <div aria-hidden className="w-full h-full flex items-center justify-center text-5xl">{categoryEmoji(item.category, item.name)}</div>}
+                            {item.original_price ? (
+                              <span className="absolute top-1.5 left-1.5 text-[10px] font-black uppercase bg-[#d90b12] text-white px-2 py-0.5 rounded-full">
+                                {item.promo_badge || `${Math.round((1 - item.price / item.original_price) * 100)}% OFF`}
+                              </span>
+                            ) : hot ? (
+                              <span className="absolute top-1.5 left-1.5 text-[10px] font-black uppercase bg-[#fff0e6] text-[#c2410c] px-2 py-0.5 rounded-full flex items-center gap-0.5">
+                                <Flame size={10} /> Mais pedido
+                              </span>
+                            ) : null}
+                          </div>
+                          <h3 className="px-1 font-bold text-[14px] leading-snug text-[#1a1a1a] line-clamp-2">{item.name}</h3>
+                          {item.description && <p className="px-1 text-[11px] leading-snug text-[#7a7a7a] line-clamp-2">{item.description}</p>}
+                          <div className="px-1 mt-auto flex items-baseline gap-1.5 flex-wrap">
+                            <b className="text-[15px] text-[#d90b12]">{formatPrice(item.price)}</b>
+                            {item.original_price && <span className="text-[11px] text-[#9a9a9a] line-through">{formatPrice(item.original_price)}</span>}
+                          </div>
+                          {isOwner ? null : qty === 0 ? (
+                            <button onClick={() => handleAdd(item)} disabled={!open}
+                              className="h-9 rounded-xl border-[1.5px] border-[#d90b12] bg-white text-[#d90b12] text-[13px] font-bold flex items-center justify-center gap-1 hover:bg-[#fff3cc] active:scale-[0.97] disabled:border-gray-200 disabled:text-gray-400 disabled:bg-white transition-all">
+                              <Plus size={14} /> Adicionar
+                            </button>
+                          ) : (
+                            <div className="h-9 rounded-xl border-[1.5px] border-[#d90b12] flex items-center justify-between px-1">
+                              <button onClick={() => updateQty(item.id, qty - 1)} aria-label={`Diminuir ${item.name}`}
+                                className="w-8 h-8 rounded-lg text-[#d90b12] flex items-center justify-center hover:bg-[#fff3cc]"><Minus size={15} /></button>
+                              <b className="text-[#d90b12] tabular-nums">{qty}</b>
+                              <button onClick={() => handleAdd(item)} aria-label={`Aumentar ${item.name}`}
+                                className="w-8 h-8 rounded-lg text-[#d90b12] flex items-center justify-center hover:bg-[#fff3cc]"><Plus size={15} /></button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+
+          {/* Avaliações dos clientes */}
+          {reviews.length > 0 && (
+            <section id="avaliacoes" className="mt-9 scroll-mt-20 animate-fade-in-up">
+              <div className="flex items-end justify-between mb-3">
+                <h2 className="text-[17px] font-black tracking-tight text-[#1a1a1a]">Avaliações</h2>
+                <RatingBadge avg={restaurant.rating_avg} count={restaurant.rating_count} />
+              </div>
+              <div className="space-y-2.5">
+                {reviews.map(r => (
+                  <div key={r.id} className="bg-white rounded-2xl shadow-sm p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#1a1a1a]">{r.client_first_name}</span>
+                      <span className="text-[11px] text-[#999]">{new Date(r.created_at).toLocaleDateString('pt-BR')}</span>
+                    </div>
+                    <div className="mt-1"><Stars value={r.rating} size={13} /></div>
+                    {r.tags?.length > 0 && <p className="text-xs text-[#666] mt-1.5">{r.tags.join(' · ')}</p>}
+                    {r.comment && <p className="text-sm text-[#444] mt-1.5">{r.comment}</p>}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </main>
+      </div>
 
       {!isOwner && <FloatingCart />}
     </div>
