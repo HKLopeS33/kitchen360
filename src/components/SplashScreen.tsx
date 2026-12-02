@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import logo from '../assets/logo.webp';
 import { isStandalone } from '../helpers/pwaInstall';
@@ -19,37 +19,32 @@ function shouldShow() {
 }
 const SHOW_SPLASH = shouldShow();
 
-/* Vídeo de abertura. Ao trocar o vídeo, mude o nome do arquivo (v2, v3…)
-   para os aparelhos baixarem o novo. */
-// Vídeo desligado: o atual ainda tem a marca antiga (Floresta Já).
-// Com um vídeo novo do Pá Pum, coloque em public/splash/ e ligue USE_VIDEO.
-const USE_VIDEO = false;
-const VIDEO_URL = '/splash/intro-v1.mp4';
-const VIDEO_CACHE = 'splash-v1';
-// Parte útil do quadro (o resto do vídeo é borda preta), em pixels do vídeo.
-const FRAME = { w: 1280, h: 720 };
-const CONTENT = { x: 437, y: 38, w: 406, h: 660 };
-const BG = '#01362a'; // cor das bordas do vídeo: sem "piscar" preto antes de tocar
-
-const WAIT_VIDEO_MS = 3000; // 1ª abertura: espera o vídeo baixar; se demorar, usa a splash estática
+/* Animação de abertura (WebP animado, vertical 9:16, toca uma vez).
+   Ao trocar a arte, mude o nome do arquivo (v3, v4…) e o MEDIA_CACHE
+   para os aparelhos baixarem a nova. */
+const MEDIA_URL = '/splash/intro-v2.webp';
+const MEDIA_CACHE = 'splash-v2';
+const ANIM_MS = 3000;   // duração da animação
+const HOLD_MS = 500;    // segura o último quadro antes de sumir
+const WAIT_MEDIA_MS = 3000; // 1ª abertura: espera a arte baixar; se demorar, usa a splash estática
 const STATIC_MS = 1400;
 const FADE_MS = 350;
 
-/** Vídeo guardado no aparelho depois da 1ª vez (sem baixar a cada abertura). */
-async function loadVideo(): Promise<Blob | null> {
+/** Arte guardada no aparelho depois da 1ª vez (sem baixar a cada abertura). */
+async function loadMedia(): Promise<Blob | null> {
   try {
     if ('caches' in window) {
-      const cache = await caches.open(VIDEO_CACHE);
-      const hit = await cache.match(VIDEO_URL);
+      const cache = await caches.open(MEDIA_CACHE);
+      const hit = await cache.match(MEDIA_URL);
       if (hit) return await hit.blob();
-      const res = await fetch(VIDEO_URL);
+      const res = await fetch(MEDIA_URL);
       if (!res.ok) return null;
-      await cache.put(VIDEO_URL, res.clone());
-      // Limpa versões antigas do vídeo.
-      for (const k of await caches.keys()) if (k.startsWith('splash-') && k !== VIDEO_CACHE) void caches.delete(k);
+      await cache.put(MEDIA_URL, res.clone());
+      // Limpa versões antigas da abertura.
+      for (const k of await caches.keys()) if (k.startsWith('splash-') && k !== MEDIA_CACHE) void caches.delete(k);
       return await res.blob();
     }
-    const res = await fetch(VIDEO_URL);
+    const res = await fetch(MEDIA_URL);
     return res.ok ? await res.blob() : null;
   } catch {
     return null;
@@ -61,17 +56,13 @@ function reducedMotion() {
 }
 
 /**
- * Splash de abertura do app instalado: vídeo da marca recortado para ocupar a
- * tela toda. Na 1ª abertura (vídeo ainda não baixado) mostra a splash estática.
+ * Abertura do app: animação da marca em tela cheia (celular) ou centralizada
+ * com o fundo desfocado (tela larga). Sem a animação, mostra a logo.
  */
 export function SplashScreen() {
   const [visible, setVisible] = useState(SHOW_SPLASH);
   const [fading, setFading] = useState(false);
-  const [videoSrc, setVideoSrc] = useState<string | null>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  // box = área recortada (só a arte do vídeo); w/h/left/top = vídeo dentro dela.
-  const [layout, setLayout] = useState({ boxW: 0, boxH: 0, w: 0, h: 0, left: 0, top: 0 });
+  const [src, setSrc] = useState<string | null>(null);
   const done = useRef(false);
 
   const finish = () => {
@@ -81,86 +72,53 @@ export function SplashScreen() {
     setTimeout(() => setVisible(false), FADE_MS);
   };
 
-  // Decide entre vídeo e splash estática.
+  // Decide entre a animação e a splash estática.
   useEffect(() => {
     if (!SHOW_SPLASH) return;
     let url: string | null = null;
     let decided = false;
     const fallback = () => { if (!decided) { decided = true; setTimeout(finish, STATIC_MS); } };
 
-    if (!USE_VIDEO || reducedMotion()) { fallback(); return; }
+    if (reducedMotion()) { fallback(); return; }
 
-    const timer = setTimeout(fallback, WAIT_VIDEO_MS);
-    void loadVideo().then(blob => {
-      if (decided || !blob) { if (!blob) fallback(); return; } // chegou tarde: fica guardado para a próxima
+    const timer = setTimeout(fallback, WAIT_MEDIA_MS);
+    void loadMedia().then(blob => {
+      if (decided || !blob) { if (!blob) fallback(); return; } // chegou tarde: fica guardada para a próxima
       decided = true;
       clearTimeout(timer);
       url = URL.createObjectURL(blob);
-      setVideoSrc(url);
+      setSrc(url);
     });
     // Segurança: nunca prende o usuário na abertura.
     const hardStop = setTimeout(finish, 7000);
     return () => { clearTimeout(timer); clearTimeout(hardStop); if (url) URL.revokeObjectURL(url); };
   }, []);
 
-  // Recorta a parte útil do vídeo para cobrir a tela (como object-fit: cover).
-  useLayoutEffect(() => {
-    if (!videoSrc) return;
-    const fit = () => {
-      const box = boxRef.current;
-      if (!box) return;
-      const W = box.clientWidth, H = box.clientHeight;
-      // Celular (tela em pé): a arte cobre a tela toda.
-      // Computador/tela larga: a arte fica inteira no centro, na altura da tela.
-      const wide = W / H > (CONTENT.w / CONTENT.h) * 1.25;
-      const s = wide ? H / CONTENT.h : Math.max(W / CONTENT.w, H / CONTENT.h);
-      const boxW = Math.min(W, CONTENT.w * s);
-      const boxH = Math.min(H, CONTENT.h * s);
-      setLayout({
-        boxW, boxH,
-        w: FRAME.w * s,
-        h: FRAME.h * s,
-        left: boxW / 2 - (CONTENT.x + CONTENT.w / 2) * s,
-        top: boxH / 2 - (CONTENT.y + CONTENT.h / 2) * s,
-      });
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, [videoSrc]);
-
-  // Toca: tenta com som; se o aparelho bloquear, toca sem som.
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || !videoSrc) return;
-    v.muted = false;
-    v.play().catch(() => { v.muted = true; v.play().catch(finish); });
-  }, [videoSrc]);
+  // Quando a animação aparece, conta o tempo dela e fecha.
+  const onLoaded = () => { setTimeout(finish, ANIM_MS + HOLD_MS); };
 
   if (!visible) return null;
 
   return (
     <div
-      ref={boxRef}
-      onClick={videoSrc ? finish : undefined}
+      onClick={src ? finish : undefined}
       className={`fixed inset-0 z-[9999] overflow-hidden transition-opacity ${fading ? 'opacity-0' : 'opacity-100'}`}
-      style={{ background: videoSrc ? BG : 'radial-gradient(circle at 50% 40%, #ffffff, #fff4c2 75%)', transitionDuration: `${FADE_MS}ms` }}
+      style={{ background: src ? '#1d2729' : 'radial-gradient(circle at 50% 40%, #ffffff, #fff4c2 75%)', transitionDuration: `${FADE_MS}ms` }}
       aria-label="Abertura do Pá Pum"
     >
-      {videoSrc ? (
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
-          style={{ width: layout.boxW, height: layout.boxH }}>
-          <video
-            ref={videoRef}
-            src={videoSrc}
-            playsInline
-            preload="auto"
-            onEnded={finish}
+      {src ? (
+        <>
+          {/* Fundo: a mesma animação, ampliada e desfocada (preenche telas largas) */}
+          <img src={src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-70" />
+          {/* Arte: cobre a tela no celular; inteira e centralizada em tela larga */}
+          <img
+            src={src}
+            alt="Pá Pum"
+            onLoad={onLoaded}
             onError={finish}
-            className="absolute max-w-none"
-            style={{ width: layout.w, height: layout.h, left: layout.left, top: layout.top }}
+            className="absolute inset-0 m-auto h-full w-full object-cover sm:w-auto sm:max-w-full sm:object-contain sm:aspect-[9/16]"
           />
-        </div>
+        </>
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center gap-4 px-8">
           <img src={logo} alt="Pá Pum" width={520} height={394} className="w-64 sm:w-80 h-auto object-contain animate-scale-in drop-shadow-[0_10px_24px_rgba(0,0,0,0.18)]" />
