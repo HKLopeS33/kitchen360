@@ -2,9 +2,13 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Tag, ChevronRight, Zap } from 'lucide-react';
 import { useActivePromotions } from '../helpers/usePromotions';
+import { useCity, sameCity } from '../helpers/useCity';
 
 export function PromotionsCarousel() {
-  const { promotions, isLoading } = useActivePromotions();
+  const { promotions: all, isLoading } = useActivePromotions();
+  const { city } = useCity();
+  // Só promoções de lojas da cidade escolhida.
+  const promotions = all.filter(p => sameCity({ city: p.restaurant_city, state: p.restaurant_state }, city));
   const scrollRef = useRef<HTMLDivElement>(null);
 
   if (isLoading) {

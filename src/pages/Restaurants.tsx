@@ -1,4 +1,4 @@
-import { MapPin, Clock, Search, UtensilsCrossed, ShoppingCart, ChevronDown, Package, User, LogOut, Store, ShieldCheck, Bike, Flame, Timer, X, Zap, Star } from 'lucide-react';
+import { Clock, Search, UtensilsCrossed, ShoppingCart, ChevronDown, Package, User, LogOut, Store, ShieldCheck, Bike, Flame, Timer, X, Zap, Star } from 'lucide-react';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useRestaurants } from '../helpers/useRestaurants';
@@ -14,6 +14,8 @@ import { OwnerMenu } from '../components/OwnerMenu';
 import { InstallBanner } from '../components/InstallBanner';
 import { RatingBadge } from '../components/Stars';
 import { BottomNav } from '../components/BottomNav';
+import { CityPicker } from '../components/CityPicker';
+import { useCity } from '../helpers/useCity';
 import { isFeatured } from '../helpers/useReviews';
 
 type QuickFilter = 'todos' | 'aberto' | 'frete' | 'promo';
@@ -90,7 +92,8 @@ function FeaturedCard({ r }: { r: Restaurant }) {
 }
 
 export function Restaurants() {
-  const { restaurants, isLoading } = useRestaurants();
+  const { city } = useCity();
+  const { restaurants, isLoading } = useRestaurants(city);
   const { user, logout } = useAuth();
   const { totalItems } = useCart();
   const [search, setSearch] = useState('');
@@ -145,9 +148,7 @@ export function Restaurants() {
             </Link>
 
             <div className="flex items-center gap-2 shrink-0">
-              <span className="hidden min-[360px]:inline-flex items-center gap-1 text-[13px] font-semibold text-white mr-1">
-                <MapPin size={15} className="text-[#ffd000]" /> Floresta, PE
-              </span>
+              <span className="inline-flex min-w-0"><CityPicker /></span>
               {user ? (
                 isOwner ? (
                   <>

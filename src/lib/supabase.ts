@@ -84,6 +84,8 @@ export interface Profile {
   role: UserRole;
   address: string;
   phone?: string;
+  city?: string | null;
+  state?: string | null;
   created_at: string;
 }
 

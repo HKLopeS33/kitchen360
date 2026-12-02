@@ -12,6 +12,7 @@ import { useBestSellers, useStoreOpenAlert, categoryEmoji } from '../helpers/use
 import { getPushState, enablePush } from '../helpers/webPush';
 import { RatingBadge, Stars } from '../components/Stars';
 import { useRestaurantReviews, isFeatured } from '../helpers/useReviews';
+import { useCity, sameCity, cityLabel } from '../helpers/useCity';
 
 function formatTime(t: string) { return t?.slice(0, 5) ?? '--:--'; }
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}` ; }
@@ -41,6 +42,7 @@ export function RestaurantMenu() {
   const isOwner = user?.role === 'restaurant_owner';
   const bestCounts = useBestSellers(id ?? null);
   const reviews = useRestaurantReviews(id ?? null, 10);
+  const { city: myCity, setCity } = useCity();
   const openAlert = useStoreOpenAlert(id ?? null, user?.role === 'client' ? user.id : null);
 
   const toggleOpenAlert = async () => {
@@ -69,7 +71,14 @@ export function RestaurantMenu() {
 
   const getQty = (itemId: string) => cartItems.find(c => c.item.id === itemId)?.quantity ?? 0;
 
+  // Loja de outra cidade: o cliente não pode pedir (o banco também recusa).
+  const otherCity = !!restaurant && !isOwner && user?.role !== 'admin' && !sameCity(restaurant, myCity);
+
   const handleAdd = (item: MenuItem) => {
+    if (otherCity) {
+      toast.error(`Esta loja fica em ${cityLabel(restaurant)}. Só é possível pedir de lojas da sua cidade.`);
+      return;
+    }
     if (isOwner) {
       toast.error('Contas de estabelecimento não podem fazer pedidos. Use uma conta de cliente.');
       return;
@@ -222,6 +231,25 @@ export function RestaurantMenu() {
             </p>
           </section>
 
+          {/* Loja de outra cidade */}
+          {otherCity && (
+            <div className="rounded-2xl p-4 mt-5 bg-[#fdecea] border border-[#f5c2bc] animate-fade-in-up">
+              <p className="font-bold text-[#9b2c1a] flex items-center gap-2"><MapPin size={16} /> Esta loja fica em {cityLabel(restaurant)}</p>
+              <p className="text-sm text-[#7a2a1d] mt-1">
+                Sua cidade é <b>{cityLabel(myCity)}</b>. No Pá Pum você só pode pedir de lojas da sua cidade.
+              </p>
+              <button
+                onClick={async () => {
+                  if (!confirm(`Você está em ${cityLabel(restaurant)}? Sua cidade será trocada e você passará a ver as lojas de lá.`)) return;
+                  try { await setCity({ city: restaurant.city, state: restaurant.state }); toast.success(`Cidade alterada para ${cityLabel(restaurant)}.`); }
+                  catch (err: any) { toast.error(err.message); }
+                }}
+                className="mt-3 w-full h-11 rounded-xl bg-white border border-[#f5c2bc] text-[#9b2c1a] text-sm font-bold hover:bg-[#fff7f6]">
+                Estou em {cityLabel(restaurant)} — trocar minha cidade
+              </button>
+            </div>
+          )}
+
           {/* Loja fechada: informa o horário e oferece aviso quando abrir */}
           {!open && (
             <div className="rounded-2xl p-4 mt-5 bg-gradient-to-br from-[#fff8e8] to-[#fff3d6] border border-[#f3e2b3] animate-fade-in-up">
@@ -341,7 +369,7 @@ export function RestaurantMenu() {
                             {item.original_price && <span className="text-[11px] text-[#9a9a9a] line-through">{formatPrice(item.original_price)}</span>}
                           </div>
                           {isOwner ? null : qty === 0 ? (
-                            <button onClick={() => handleAdd(item)} disabled={!open}
+                            <button onClick={() => handleAdd(item)} disabled={!open || otherCity}
                               className="h-9 rounded-xl border-[1.5px] border-[#d90b12] bg-white text-[#d90b12] text-[13px] font-bold flex items-center justify-center gap-1 hover:bg-[#fff3cc] active:scale-[0.97] disabled:border-gray-200 disabled:text-gray-400 disabled:bg-white transition-all">
                               <Plus size={14} /> Adicionar
                             </button>

@@ -18,6 +18,8 @@ export interface Promotion {
   created_at: string;
   // joined
   restaurant_name?: string;
+  restaurant_city?: string;
+  restaurant_state?: string;
 }
 
 // Todas as promoções ativas (carrossel da home)
@@ -41,6 +43,8 @@ export function useActivePromotions() {
       (data ?? []).filter((p: any) => !p.restaurants?.hidden_by_admin).map((p: any) => ({
         ...p,
         restaurant_name: p.restaurants?.name ?? '',
+        restaurant_city: p.restaurants?.city ?? '',
+        restaurant_state: p.restaurants?.state ?? '',
       }))
     );
     setIsLoading(false);

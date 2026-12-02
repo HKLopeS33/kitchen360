@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase, type Restaurant } from '../lib/supabase';
+import { sameCity, type City } from './useCity';
 
-export function useRestaurants() {
+/** Lojas da cidade escolhida (sem diferenciar maiúsculas/acentos no nome da cidade). */
+export function useRestaurants(city: City) {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -10,13 +12,12 @@ export function useRestaurants() {
     const { data } = await supabase
       .from('restaurants')
       .select('*')
-      .eq('city', 'Floresta')
-      .eq('state', 'PE')
+      .eq('state', city.state.toUpperCase())
       .order('name');
     // Lojas ocultadas pelo admin não aparecem para os clientes.
-    setRestaurants((data ?? []).filter(r => !r.hidden_by_admin));
+    setRestaurants((data ?? []).filter(r => !r.hidden_by_admin && sameCity(r, city)));
     setIsLoading(false);
-  }, []);
+  }, [city.city, city.state]);
 
   useEffect(() => {
     fetchRestaurants();
@@ -46,11 +47,11 @@ export function useMyRestaurant(ownerId: string | null) {
 
   useEffect(() => { fetch(); }, [fetch]);
 
-  const createRestaurant = async (values: Omit<Restaurant, 'id' | 'owner_id' | 'created_at' | 'city' | 'state'>) => {
+  const createRestaurant = async (values: Omit<Restaurant, 'id' | 'owner_id' | 'created_at' | 'city' | 'state'> & { city?: string; state?: string }) => {
     if (!ownerId) throw new Error('Usuário não autenticado');
     const { data, error } = await supabase
       .from('restaurants')
-      .insert({ ...values, owner_id: ownerId, city: 'Floresta', state: 'PE' })
+      .insert({ ...values, owner_id: ownerId, city: values.city || 'Floresta', state: (values.state || 'PE').toUpperCase() })
       .select()
       .single();
     if (error) throw new Error(error.message);

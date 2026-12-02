@@ -6,7 +6,7 @@ import { CATEGORIES, type Category } from '../lib/categories';
 import type { Restaurant } from '../lib/supabase';
 
 export type RestaurantDetails = {
-  name: string; description: string; phone: string; address: string;
+  name: string; description: string; phone: string; address: string; city: string; state: string;
   open_time: string; close_time: string; image_url: string | null;
   category: Category; free_shipping: boolean; promo_text: string | null;
   delivery_time_min: number; delivery_time_max: number;
@@ -24,7 +24,7 @@ function InputField({ label, ...props }: { label: string } & React.InputHTMLAttr
 }
 
 const EMPTY = {
-  name: '', description: '', phone: '', address: '',
+  name: '', description: '', phone: '', address: '', city: 'Floresta', state: 'PE',
   open_time: '08:00', close_time: '18:00', image_url: '',
   category: 'restaurante' as Category,
   free_shipping: false, promo_text: '', delivery_time_min: 30, delivery_time_max: 50,
@@ -49,6 +49,8 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
       description: restaurant.description ?? '',
       phone: restaurant.phone ?? '',
       address: restaurant.address ?? '',
+      city: restaurant.city || 'Floresta',
+      state: restaurant.state || 'PE',
       open_time: (restaurant.open_time ?? '08:00').slice(0, 5),
       close_time: (restaurant.close_time ?? '18:00').slice(0, 5),
       image_url: restaurant.image_url ?? '',
@@ -72,6 +74,7 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
       await onSubmit({
         name: form.name.trim(), description: form.description.trim(),
         phone: form.phone.trim(), address: form.address.trim(),
+        city: form.city.trim().replace(/\s+/g, ' ') || 'Floresta', state: (form.state.trim() || 'PE').toUpperCase().slice(0, 2),
         open_time: form.open_time, close_time: form.close_time,
         image_url: form.image_url || null, category: form.category,
         free_shipping: form.free_shipping, promo_text: form.promo_text.trim() || null,
@@ -156,6 +159,19 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
                 </div>
                 <div className={`w-4 h-4 rounded-full border-2 shrink-0 ${form.free_shipping ? 'border-[#d90b12] bg-[#d90b12]' : 'border-gray-300'}`} />
               </button>
+              <div className="grid grid-cols-[1fr_88px] gap-2">
+                <div>
+                  <label className="block text-sm font-semibold text-[#333] mb-1.5 flex items-center gap-1"><MapPin size={13} className="text-[#e8590c]" /> Cidade *</label>
+                  <input value={form.city} onChange={e => setForm(f => ({ ...f, city: e.target.value }))} placeholder="Floresta" required
+                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-[#333] mb-1.5">UF *</label>
+                  <input value={form.state} onChange={e => setForm(f => ({ ...f, state: e.target.value.toUpperCase().slice(0, 2) }))} placeholder="PE" required maxLength={2}
+                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm uppercase outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
+                </div>
+              </div>
+              <p className="-mt-2 text-[11px] text-[#888]">A loja aparece só para clientes dessa cidade, e só eles podem fazer pedidos.</p>
               <div>
                 <label className="block text-sm font-semibold text-[#333] mb-1.5 flex items-center gap-1"><MapPin size={13} className="text-[#e8590c]" /> Endereço</label>
                 <input value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} placeholder="Rua, número, bairro"

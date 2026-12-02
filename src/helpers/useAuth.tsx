@@ -7,12 +7,19 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, role: UserRole, address?: string) => Promise<void>;
   logout: () => Promise<void>;
-  updateProfile: (data: { name?: string; address?: string; phone?: string }) => Promise<void>;
+  updateProfile: (data: { name?: string; address?: string; phone?: string; city?: string; state?: string }) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
+
+function savedCity(): { city?: string; state?: string } {
+  try {
+    const v = JSON.parse(localStorage.getItem('papum-city') || 'null');
+    return v?.city && v?.state ? { city: String(v.city), state: String(v.state) } : {};
+  } catch { return {}; }
+}
 
 /* Perfil guardado no aparelho: se a conexão com o servidor falhar, o app
    continua funcionando com o último perfil conhecido (sem tela em branco). */
@@ -121,7 +128,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { name, role, address: address ?? '' } },
+      // A cidade escolhida no app vai para o perfil (o banco libera pedidos só dessa cidade).
+      options: { data: { name, role, address: address ?? '', ...savedCity() } },
     });
     if (error) throw new Error(error.message);
   };
@@ -136,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(error.message);
   };
 
-  const updateProfile = async (data: { name?: string; address?: string; phone?: string }) => {
+  const updateProfile = async (data: { name?: string; address?: string; phone?: string; city?: string; state?: string }) => {
     if (!user) throw new Error('Não autenticado');
     const { data: updated, error } = await supabase
       .from('profiles')
