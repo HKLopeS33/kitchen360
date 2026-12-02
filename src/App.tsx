@@ -13,6 +13,7 @@ const Cart = lazy(() => import('./pages/Cart').then(m => ({ default: m.Cart })))
 const RestaurantDashboard = lazy(() => import('./pages/RestaurantDashboard').then(m => ({ default: m.RestaurantDashboard })));
 const RestaurantSettings = lazy(() => import('./pages/RestaurantSettings').then(m => ({ default: m.RestaurantSettings })));
 const RestaurantStoreSettings = lazy(() => import('./pages/RestaurantStoreSettings').then(m => ({ default: m.RestaurantStoreSettings })));
+const RestaurantReports = lazy(() => import('./pages/RestaurantReports').then(m => ({ default: m.RestaurantReports })));
 const RestaurantMenu = lazy(() => import('./pages/RestaurantMenu').then(m => ({ default: m.RestaurantMenu })));
 const PaymentStatus = lazy(() => import('./pages/PaymentStatus').then(m => ({ default: m.PaymentStatus })));
 const OrderTracking = lazy(() => import('./pages/OrderTracking').then(m => ({ default: m.OrderTracking })));
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/configuracoes" element={<RestaurantSettings />} />
             <Route path="/mercadopago/retorno" element={<MercadoPagoReturn />} />
             <Route path="/configuracoes/estabelecimento" element={<RestaurantStoreSettings />} />
+            <Route path="/configuracoes/relatorios" element={<RestaurantReports />} />
             <Route path="/assinatura" element={<SubscriptionPage />} />
             <Route path="/assinatura-status" element={<SubscriptionStatus />} />
             <Route path="/admin" element={<AdminDashboard />} />

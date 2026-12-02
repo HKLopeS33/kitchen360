@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, LayoutDashboard, User, Settings, CreditCard, LogOut, Store } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, User, Settings, CreditCard, LogOut, Store, BarChart3 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 
 /** Menu da conta do estabelecimento (avatar no canto do topo). */
@@ -25,6 +25,7 @@ export function OwnerMenu() {
   const links = [
     { to: '/meu-restaurante', label: 'Painel', icon: LayoutDashboard },
     { to: '/meus-dados', label: 'Meu perfil', icon: User },
+    { to: '/configuracoes/relatorios', label: 'Relatórios e vendas', icon: BarChart3 },
     { to: '/configuracoes', label: 'Configurações', icon: Settings },
     { to: '/assinatura', label: 'Assinatura', icon: CreditCard },
   ];

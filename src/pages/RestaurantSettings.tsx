@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, ChevronRight, Store, User, CreditCard, LifeBuoy, ExternalLink as OpenIcon,
+  BarChart3, Lightbulb, Tag,
 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { useMyRestaurant } from '../helpers/useRestaurants';
@@ -83,6 +84,15 @@ export function RestaurantSettings() {
           </div>
         ) : (
           <>
+            {/* ── Vendas ── */}
+            <Section title="Vendas" icon={<BarChart3 size={18} className="text-[#6BA534]" />}>
+              <div className="flex flex-col">
+                <RowLink to="/configuracoes/relatorios" icon={<BarChart3 size={16} />} title="Relatórios de vendas" desc="Faturamento, pedidos, mais vendidos, horários e clientes" />
+                <RowLink to="/configuracoes/relatorios#dicas" icon={<Lightbulb size={16} />} title="Dicas para vender mais" desc="O que melhorar na sua loja, com base nos seus dados" />
+                <RowLink to="/meu-restaurante?aba=promocoes" icon={<Tag size={16} />} title="Promoções e combos" desc="Ofertas que aparecem no destaque do app" />
+              </div>
+            </Section>
+
             {/* ── Pagamentos ── */}
             <MercadoPagoConnect restaurant={restaurant} onChanged={refetch} />
 
