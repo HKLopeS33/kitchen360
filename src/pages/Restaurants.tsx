@@ -16,6 +16,7 @@ import { RatingBadge } from '../components/Stars';
 import { BottomNav } from '../components/BottomNav';
 import { CityPicker } from '../components/CityPicker';
 import { useCity } from '../helpers/useCity';
+import { shippingLabel } from '../helpers/freeShipping';
 import { isOpenNow, openLabel, useNow } from '../helpers/storeHours';
 import { isFeatured } from '../helpers/useReviews';
 
@@ -76,7 +77,7 @@ function FeaturedCard({ r }: { r: Restaurant }) {
             <Zap size={10} className="fill-[#ffd000] text-[#ffd000]" /> {(r.featured_label || 'Destaque').toUpperCase()}
           </span>
         ) : r.free_shipping ? (
-          <span className="absolute top-2 left-2 bg-[#d90b12] text-white text-[10px] font-black px-2 py-1 rounded-lg">FRETE GRÁTIS</span>
+          <span className="absolute top-2 left-2 bg-[#d90b12] text-white text-[10px] font-black px-2 py-1 rounded-lg">{Number(r.free_shipping_min) > 0 ? `FRETE GRÁTIS +R$ ${Number(r.free_shipping_min).toFixed(2).replace('.', ',').replace(',00', '')}` : 'FRETE GRÁTIS'}</span>
         ) : null}
       </div>
       <div className="px-3 pt-2.5 pb-3">
@@ -385,7 +386,7 @@ export function Restaurants() {
                         )}
                         {restaurant.free_shipping && (
                           <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#fff4e0] text-[#9a6408] text-[11px] font-bold">
-                            <Bike size={12} /> Frete grátis
+                            <Bike size={12} /> {shippingLabel(restaurant)}
                           </span>
                         )}
                         {restaurant.promo_text && (

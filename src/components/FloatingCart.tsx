@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, Plus, Minus, X, ChevronRight, Trash2 } from 'lucide-react';
 import { useCart, lineSummary } from '../helpers/useCart';
+import { useShippingRule } from '../helpers/freeShipping';
+import { FreeShippingBar } from './FreeShippingBar';
 
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 
@@ -10,7 +12,8 @@ function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.',
  * Ao tocar, abre uma gaveta com os itens, ajuste de quantidade e "Finalizar pedido".
  */
 export function FloatingCart() {
-  const { items, updateQty, clearCart, totalItems, totalPrice } = useCart();
+  const { items, updateQty, clearCart, totalItems, totalPrice, restaurantId } = useCart();
+  const shippingRule = useShippingRule(restaurantId);
   const [open, setOpen] = useState(false);
 
   // Fecha com Esc e trava o scroll da página enquanto a gaveta está aberta.
@@ -104,6 +107,7 @@ export function FloatingCart() {
             </ul>
 
             <div className="px-5 pt-4 pb-4 space-y-3">
+              <FreeShippingBar rule={shippingRule} total={totalPrice} />
               <div className="flex items-baseline justify-between">
                 <span className="text-sm text-[#6b6b6b]">Subtotal</span>
                 <span className="text-xl font-black text-[#5c0306] tabular-nums">{formatPrice(totalPrice)}</span>

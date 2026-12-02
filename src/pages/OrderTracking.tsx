@@ -218,6 +218,11 @@ export function OrderTracking() {
             <MapPin size={16} className="text-[#e8590c]" /> Entrega
           </h3>
           <p className="text-sm text-[#666]">{order.delivery_address}</p>
+          {order.free_shipping != null && (
+            <p className={`text-xs font-bold mt-1 ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#888]'}`}>
+              {order.free_shipping ? 'Frete grátis' : 'Frete a combinar com a loja'}
+            </p>
+          )}
           {order.notes && <p className="text-xs text-[#999] mt-1.5">Obs: {order.notes}</p>}
         </div>
 

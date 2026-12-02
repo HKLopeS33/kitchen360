@@ -1,5 +1,6 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { Clock, MapPin, Phone } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from './Button';
 import { ImageUpload } from './ImageUpload';
 import { CATEGORIES, type Category } from '../lib/categories';
@@ -8,7 +9,7 @@ import type { Restaurant } from '../lib/supabase';
 export type RestaurantDetails = {
   name: string; description: string; phone: string; address: string; city: string; state: string;
   open_time: string; close_time: string; image_url: string | null;
-  category: Category; free_shipping: boolean; promo_text: string | null;
+  category: Category; free_shipping: boolean; free_shipping_min?: number | null; promo_text: string | null;
   delivery_time_min: number; delivery_time_max: number;
 };
 
@@ -27,7 +28,7 @@ const EMPTY = {
   name: '', description: '', phone: '', address: '', city: 'Floresta', state: 'PE',
   open_time: '08:00', close_time: '18:00', image_url: '',
   category: 'restaurante' as Category,
-  free_shipping: false, promo_text: '', delivery_time_min: 30, delivery_time_max: 50,
+  free_shipping: false, free_shipping_min: '', promo_text: '', delivery_time_min: 30, delivery_time_max: 50,
 };
 
 /** Formulário com os dados do estabelecimento (cadastro e edição). */
@@ -56,6 +57,7 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
       image_url: restaurant.image_url ?? '',
       category: (restaurant.category as Category) ?? 'restaurante',
       free_shipping: restaurant.free_shipping ?? false,
+      free_shipping_min: Number(restaurant.free_shipping_min) > 0 ? Number(restaurant.free_shipping_min).toFixed(2).replace('.', ',') : '',
       promo_text: restaurant.promo_text ?? '',
       delivery_time_min: restaurant.delivery_time_min ?? 30,
       delivery_time_max: restaurant.delivery_time_max ?? 50,
@@ -69,6 +71,8 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const min = form.free_shipping ? Number(form.free_shipping_min.trim().replace(',', '.') || 0) : 0;
+    if (!Number.isFinite(min) || min < 0 || min > 9999) { toast.error('Valor mínimo do frete grátis inválido.'); return; }
     setSaving(true);
     try {
       await onSubmit({
@@ -78,6 +82,8 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
         open_time: form.open_time, close_time: form.close_time,
         image_url: form.image_url || null, category: form.category,
         free_shipping: form.free_shipping, promo_text: form.promo_text.trim() || null,
+        // Só envia quando há valor ou a coluna já existe (antes do SQL o cadastro continua salvando).
+        ...(min > 0 || (restaurant && 'free_shipping_min' in restaurant) ? { free_shipping_min: min > 0 ? Math.round(min * 100) / 100 : null } : {}),
         delivery_time_min: Number(form.delivery_time_min) || 30,
         delivery_time_max: Number(form.delivery_time_max) || 50,
       });
@@ -159,6 +165,22 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
                 </div>
                 <div className={`w-4 h-4 rounded-full border-2 shrink-0 ${form.free_shipping ? 'border-[#d90b12] bg-[#d90b12]' : 'border-gray-300'}`} />
               </button>
+              {form.free_shipping && (
+                <div className="rounded-2xl bg-[#fff9e6] border border-[#f5dc9a] p-4 animate-fade-in">
+                  <label htmlFor="ship-min" className="block text-sm font-semibold text-[#333] mb-1.5">Valor mínimo para o frete grátis</label>
+                  <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 focus-within:border-[#d90b12]">
+                    <span className="text-sm text-[#888]">R$</span>
+                    <input id="ship-min" value={form.free_shipping_min} inputMode="decimal" placeholder="20,00"
+                      onChange={e => setForm(f => ({ ...f, free_shipping_min: e.target.value.replace(/[^0-9.,]/g, '') }))}
+                      className="flex-1 min-w-0 py-3 text-sm outline-none bg-transparent" />
+                  </div>
+                  <p className="text-xs text-[#7a5300] mt-2">
+                    {Number(form.free_shipping_min.replace(',', '.')) > 0
+                      ? <>O cliente vê: <b>"Atinja R$ {Number(form.free_shipping_min.replace(',', '.')).toFixed(2).replace('.', ',')} e ganhe frete grátis"</b>.</>
+                      : 'Em branco: frete grátis em todos os pedidos.'}
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-[1fr_88px] gap-2">
                 <div>
                   <label className="block text-sm font-semibold text-[#333] mb-1.5 flex items-center gap-1"><MapPin size={13} className="text-[#e8590c]" /> Cidade *</label>

@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 import { Button } from '../components/Button';
 import { useCart, lineSummary } from '../helpers/useCart';
 import { useAuth } from '../helpers/useAuth';
+import { shippingStatus, useShippingRule } from '../helpers/freeShipping';
+import { FreeShippingBar } from '../components/FreeShippingBar';
 import { createOrder } from '../helpers/useOrders';
 import { invokeFunction } from '../lib/supabase';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
@@ -25,6 +27,8 @@ export function Cart() {
   const { items, removeItem, updateQty, clearCart, totalPrice, totalItems, restaurantId } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const shippingRule = useShippingRule(restaurantId);
+  const freeShipping = shippingStatus(shippingRule, totalPrice).free;
 
   const [address, setAddress] = useState(user?.address ?? '');
 
@@ -180,6 +184,8 @@ export function Cart() {
           ); })}
         </div>
 
+        <FreeShippingBar rule={shippingRule} total={totalPrice} />
+
         {/* Resumo de valores */}
         <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(40,20,10,0.06)] p-5 space-y-2.5 animate-fade-in-up">
           <div className="flex justify-between text-sm">
@@ -188,7 +194,9 @@ export function Cart() {
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-[#999] font-medium">Taxa de entrega</span>
-            <span className="text-[#e8590c] font-semibold">A combinar</span>
+            {freeShipping
+              ? <span className="text-[#1b7a3a] font-bold">Grátis</span>
+              : <span className="text-[#e8590c] font-semibold">A combinar</span>}
           </div>
           <div className="border-t border-dashed border-[#f0e6cf] pt-2.5 flex justify-between items-center">
             <span className="text-[#1a1a1a] font-bold">Total</span>

@@ -16,6 +16,8 @@ import { useCity, sameCity, cityLabel } from '../helpers/useCity';
 import { useMenuOptions } from '../helpers/useMenuOptions';
 import { ItemSheet } from '../components/ItemSheet';
 import { openLabel, useNow } from '../helpers/storeHours';
+import { shippingLabel } from '../helpers/freeShipping';
+import { FreeShippingBar } from '../components/FreeShippingBar';
 import { useActiveCoupons } from '../helpers/useCoupons';
 import type { ChosenOption } from '../helpers/useCart';
 
@@ -254,7 +256,7 @@ export function RestaurantMenu() {
               )}
               <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-white border border-[#eeebe4] text-[12px] font-semibold text-[#3d3d3d]">
                 <Clock size={12} /> {restaurant.delivery_time_min}–{restaurant.delivery_time_max} min
-                {restaurant.free_shipping && <><span className="text-[#c9c9c9]">·</span><span className="text-[#1b7a3a] font-bold inline-flex items-center gap-1"><Bike size={12} /> Frete grátis</span></>}
+                {restaurant.free_shipping && <><span className="text-[#c9c9c9]">·</span><span className="text-[#1b7a3a] font-bold inline-flex items-center gap-1"><Bike size={12} /> {shippingLabel(restaurant)}</span></>}
               </span>
               {isFeatured(restaurant.featured_until) && (
                 <span className="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-[#d90b12] text-white text-[12px] font-bold">
@@ -316,6 +318,12 @@ export function RestaurantMenu() {
                 </button>
               )}
             </div>
+          )}
+
+          {/* Frete grátis a partir de um valor: progresso do carrinho desta loja */}
+          {open && !isOwner && !otherCity && (
+            <FreeShippingBar rule={restaurant} className="mt-4"
+              total={cartItems.filter(c => c.item.restaurant_id === restaurant.id).reduce((t, c) => t + c.unitPrice * c.quantity, 0)} />
           )}
 
           {/* Promoções da loja */}

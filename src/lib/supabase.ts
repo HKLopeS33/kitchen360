@@ -119,6 +119,8 @@ export interface Restaurant {
   close_time: string;
   is_open_today: boolean;
   free_shipping: boolean;
+  /** Valor mínimo para o frete grátis (vazio/0 = todo pedido). */
+  free_shipping_min?: number | null;
   promo_text: string | null;
   delivery_time_min: number;
   delivery_time_max: number;

@@ -165,6 +165,11 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes }: {
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-1">Entrega</p>
             <p className="text-sm text-[#555]">{order.delivery_address}</p>
+            {order.free_shipping != null && (
+              <p className={`text-xs font-bold mt-1 ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#b4432d]'}`}>
+                {order.free_shipping ? 'Frete grátis: não cobre a entrega' : 'Frete a combinar com o cliente'}
+              </p>
+            )}
             {order.notes && (
               <p className="text-xs text-[#888] mt-1 italic">Obs: {order.notes}</p>
             )}
