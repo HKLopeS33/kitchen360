@@ -115,7 +115,11 @@ Deno.serve(async (req) => {
 
       const { data: feeRow } = await db.from('app_settings').select('value').eq('key', 'monthly_fee').maybeSingle();
       const fee = Number(feeRow?.value ?? 0);
-      if (paid + 0.01 < fee) {
+      // Créditos de cupom pendentes diminuem o valor mínimo aceito (mínimo R$ 1,00).
+      const { data: pend } = await db.from('store_charges').select('amount').eq('restaurant_id', restaurantId).eq('status', 'pending');
+      const credits = Math.min(0, (pend ?? []).reduce((t, c) => t + Number(c.amount || 0), 0));
+      const minAccepted = Math.max(1, fee + credits);
+      if (paid + 0.01 < minAccepted) {
         console.error(`Valor pago (${paid}) menor que a mensalidade (${fee}); não renovado`);
         return new Response('ok', { status: 200 });
       }
@@ -146,11 +150,9 @@ Deno.serve(async (req) => {
         .eq('id', restaurantId);
       if (subErr) console.error('Erro ao renovar assinatura:', subErr);
       else console.log('Assinatura renovada até:', base.toISOString());
-      // O que foi pago acima da mensalidade quita as taxas pendentes da loja.
-      if (paid - fee > 0.001) {
-        const { error: feeErr } = await db.rpc('settle_store_charges', { p_restaurant: restaurantId, p_amount: paid - fee, p_payment: String(id) });
-        if (feeErr) console.error('Erro ao quitar taxas:', feeErr);
-      }
+      // Quita taxas e créditos pendentes que o valor pago cobre.
+      const { error: feeErr } = await db.rpc('settle_store_charges', { p_restaurant: restaurantId, p_amount: paid - fee, p_payment: String(id) });
+      if (feeErr) console.error('Erro ao quitar taxas:', feeErr);
       return new Response('ok', { status: 200 });
     }
 

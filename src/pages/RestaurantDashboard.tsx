@@ -18,6 +18,7 @@ import { NotificationBell } from '../components/NotificationBell';
 import { OwnerMenu } from '../components/OwnerMenu';
 import { RestaurantDetailsForm, type RestaurantDetails } from '../components/RestaurantDetailsForm';
 import { ItemOptionsEditor } from '../components/ItemOptionsEditor';
+import { CouponRequestCard } from '../components/CouponRequestCard';
 import { NewOrderBanner } from '../components/OrderAlerts';
 import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect';
 import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
@@ -612,6 +613,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
 
   return (
     <div className="space-y-4">
+      <CouponRequestCard restaurantId={restaurantId} menuItems={menuItems} />
       <div className="flex items-center justify-between">
         <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
           <Tag size={18} className="text-[#e8590c]" /> Promoções

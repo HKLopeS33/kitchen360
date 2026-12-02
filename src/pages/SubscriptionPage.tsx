@@ -249,21 +249,21 @@ export function SubscriptionPage() {
               <span className="text-[#777]">Valor da mensalidade</span>
               <span className="font-black text-[#d90b12] text-base">R$ {Number(fee).toFixed(2).replace('.', ',')}</span>
             </div>
-            {pendingFees > 0 && (
+            {charges.length > 0 && (
               <div className="py-2.5 border-b border-gray-50">
                 <div className="flex justify-between items-center">
-                  <span className="text-[#777]">Taxas pendentes</span>
-                  <span className="font-bold text-[#b4432d]">+ R$ {pendingFees.toFixed(2).replace('.', ',')}</span>
+                  <span className="text-[#777]">{pendingFees >= 0 ? 'Taxas pendentes' : 'Créditos (cupom)'}</span>
+                  <span className={`font-bold ${pendingFees >= 0 ? 'text-[#b4432d]' : 'text-[#1b7a3a]'}`}>{pendingFees >= 0 ? '+' : '−'} R$ {Math.abs(pendingFees).toFixed(2).replace('.', ',')}</span>
                 </div>
                 <ul className="mt-1.5 space-y-0.5">
                   {charges.map(c => (
                     <li key={c.id} className="text-[11px] text-[#888] flex justify-between gap-3">
                       <span className="truncate">{new Date(c.created_at).toLocaleDateString('pt-BR')} · {c.reason}</span>
-                      <span className="shrink-0">R$ {c.amount.toFixed(2).replace('.', ',')}</span>
+                      <span className={`shrink-0 ${c.amount < 0 ? 'text-[#1b7a3a]' : ''}`}>{c.amount < 0 ? '− ' : ''}R$ {Math.abs(c.amount).toFixed(2).replace('.', ',')}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="text-[11px] text-[#888] mt-1.5">Somadas no próximo pagamento: total <b>R$ {(Number(fee) + pendingFees).toFixed(2).replace('.', ',')}</b>.</p>
+                <p className="text-[11px] text-[#888] mt-1.5">Entram no próximo pagamento: total <b>R$ {Math.max(1, Number(fee) + pendingFees).toFixed(2).replace('.', ',')}</b>.</p>
               </div>
             )}
             <div className="flex justify-between items-center gap-3 py-2.5 border-b border-gray-50">

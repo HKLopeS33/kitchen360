@@ -15,6 +15,7 @@ import { useRestaurantReviews, isFeatured } from '../helpers/useReviews';
 import { useCity, sameCity, cityLabel } from '../helpers/useCity';
 import { useMenuOptions } from '../helpers/useMenuOptions';
 import { ItemSheet } from '../components/ItemSheet';
+import { useActiveCoupons } from '../helpers/useCoupons';
 import type { ChosenOption } from '../helpers/useCart';
 
 function formatTime(t: string) { return t?.slice(0, 5) ?? '--:--'; }
@@ -36,8 +37,20 @@ export function RestaurantMenu() {
 
   const { items: rawMenuItems, isLoading: loadingMenu } = useMenuItems(id ?? null);
   const promotions = useRestaurantPromotions(id ?? null);
-  // Itens já com o preço promocional aplicado (o banco cobra o mesmo valor).
-  const menuItems = rawMenuItems.map(i => applyPromo(i, promotions));
+  // Cupom de lançamento (10% nas primeiras unidades), aplicado sobre o preço do item.
+  const coupons = useActiveCoupons(id ?? null);
+  // Itens já com o preço promocional e o cupom aplicados (o banco cobra o mesmo valor).
+  const menuItems = rawMenuItems.map(i => {
+    const it = applyPromo(i, promotions);
+    const c = coupons[i.id];
+    if (!c) return it;
+    return {
+      ...it,
+      price: Math.round(Number(it.price) * (1 - c.percent / 100) * 100) / 100,
+      original_price: it.original_price ?? Number(i.price),
+      promo_badge: `Cupom -${String(c.percent).replace('.', ',')}%`,
+    };
+  });
   // Promoções sem item ligado (combos, avisos) aparecem como destaque no topo.
   const generalPromos = promotions.filter(p => !p.menu_item_id);
   const { items: cartItems, restaurantId, addItem, updateQty } = useCart();
@@ -379,6 +392,11 @@ export function RestaurantMenu() {
                             <b className="text-[15px] text-[#d90b12]">{formatPrice(item.price)}</b>
                             {item.original_price && <span className="text-[11px] text-[#9a9a9a] line-through">{formatPrice(item.original_price)}</span>}
                           </div>
+                          {coupons[item.id] && (
+                            <p className="px-1 -mt-1 text-[11px] font-bold text-[#c2410c]">
+                              {coupons[item.id].remaining === 1 ? 'Último cupom!' : `Restam ${coupons[item.id].remaining} cupons`}
+                            </p>
+                          )}
                           {isOwner ? null : (hasOptions(item.id) || plainQty(item.id) === 0) ? (
                             <button onClick={() => (hasOptions(item.id) ? setSheetItem(item) : handleAdd(item))} disabled={!open || otherCity}
                               className="h-9 rounded-xl border-[1.5px] border-[#d90b12] bg-white text-[#d90b12] text-[13px] font-bold flex items-center justify-center gap-1 hover:bg-[#fff3cc] active:scale-[0.97] disabled:border-gray-200 disabled:text-gray-400 disabled:bg-white transition-all">

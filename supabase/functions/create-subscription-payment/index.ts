@@ -208,9 +208,12 @@ Deno.serve(async (req) => {
     // Taxas pendentes da loja (ex.: pedido não aceito a tempo) entram nesta cobrança.
     const { data: pendingCharges } = await supabase.from('store_charges')
       .select('amount').eq('restaurant_id', restaurantId).eq('status', 'pending');
+    // Saldo pendente: taxas (+) e créditos de cupom (−). O mínimo cobrado é R$ 1,00.
     const pendingFees = Math.round((pendingCharges ?? []).reduce((t, c) => t + Number(c.amount || 0), 0) * 100) / 100;
-    const totalDue = Math.round((monthlyFee + pendingFees) * 100) / 100;
-    const chargeTitle = `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}${pendingFees > 0 ? ` + taxas (R$ ${pendingFees.toFixed(2).replace('.', ',')})` : ''}`;
+    const totalDue = Math.max(1, Math.round((monthlyFee + pendingFees) * 100) / 100);
+    const brlTxt = (n: number) => `R$ ${Math.abs(n).toFixed(2).replace('.', ',')}`;
+    const chargeTitle = `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}${
+      pendingFees > 0 ? ` + taxas (${brlTxt(pendingFees)})` : pendingFees < 0 ? ` − créditos (${brlTxt(pendingFees)})` : ''}`;
 
     if (!adminToken) {
       return ok({ error: 'O administrador ainda não configurou o token de pagamento. Entre em contato.' });
@@ -253,7 +256,7 @@ Deno.serve(async (req) => {
         extra,
       });
 
-      if (result.paymentId && result.status === 'approved' && result.amount + 0.01 >= monthlyFee) {
+      if (result.paymentId && result.status === 'approved' && result.amount + 0.01 >= Math.min(monthlyFee, totalDue)) {
         const { data: rest } = await supabase
           .from('restaurants')
           .select('subscription_active_until, last_subscription_payment_id')
@@ -270,9 +273,8 @@ Deno.serve(async (req) => {
             last_subscription_payment_id: result.paymentId,
           }).eq('id', restaurantId);
           if (subErr) console.error('Erro ao renovar assinatura:', subErr);
-          if (result.amount - monthlyFee > 0.001) {
-            await supabase.rpc('settle_store_charges', { p_restaurant: restaurantId, p_amount: result.amount - monthlyFee, p_payment: String(result.paymentId) });
-          }
+          // Quita taxas e créditos pendentes que o valor pago cobre.
+          await supabase.rpc('settle_store_charges', { p_restaurant: restaurantId, p_amount: result.amount - monthlyFee, p_payment: String(result.paymentId) });
         }
       }
       return ok({ card: { status: result.status, statusDetail: result.statusDetail } });
