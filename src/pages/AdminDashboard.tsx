@@ -50,6 +50,7 @@ export function AdminDashboard() {
   const tab: AdminTab = TABS.some(t => t.key === tabParam) ? tabParam! : 'visao';
   const setTab = (t: AdminTab) => { setSearchParams(t === 'visao' ? {} : { aba: t }, { replace: true }); window.scrollTo(0, 0); };
   const [featuringId, setFeaturingId] = useState<string | null>(null);
+  const featuring = restaurants.find(r => r.id === featuringId) ?? null;
   const { fee, updateFee } = useMonthlyFee();
 
   const [editingFee, setEditingFee] = useState(false);
@@ -382,31 +383,15 @@ export function AdminDashboard() {
                     </div>
 
                     {/* Ações */}
-                    <div className="relative flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
-                        onClick={() => setFeaturingId(id => id === r.id ? null : r.id)} disabled={busyId === r.id}
+                        onClick={() => setFeaturingId(r.id)} disabled={busyId === r.id}
                         title="Impulsionar (destaque)" aria-label="Impulsionar loja"
                         className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${
                           isFeatured(r.featured_until) ? 'bg-[#ffd000] text-[#1a1a1a]' : 'bg-[#fff3cc] text-[#d90b12] hover:bg-[#ffe8a3]'
                         }`}>
                         <Zap size={14} />
                       </button>
-                      {featuringId === r.id && (
-                        <div className="absolute right-0 top-10 z-20 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 p-3 animate-scale-in">
-                          <p className="text-xs font-bold text-[#1a1a1a] mb-0.5">Impulsionar "{r.name}"</p>
-                          <p className="text-[11px] text-[#888] mb-2">A loja aparece no topo da lista com o selo Destaque.</p>
-                          <div className="grid grid-cols-3 gap-1.5">
-                            {[7, 15, 30].map(d => (
-                              <button key={d} onClick={() => handleFeature(r, d)} disabled={busyId === r.id}
-                                className="h-9 rounded-xl bg-[#d90b12] text-white text-xs font-bold hover:bg-[#b8070d] disabled:opacity-50">{d} dias</button>
-                            ))}
-                          </div>
-                          {isFeatured(r.featured_until) && (
-                            <button onClick={() => handleFeature(r, 0)} disabled={busyId === r.id}
-                              className="mt-2 w-full h-8 rounded-xl bg-gray-100 text-[#555] text-xs font-semibold hover:bg-gray-200">Remover destaque</button>
-                          )}
-                        </div>
-                      )}
                       <button
                         onClick={() => toggleHidden(r)} disabled={busyId === r.id}
                         title={r.hidden_by_admin ? 'Mostrar no app' : 'Ocultar do app'}
@@ -456,6 +441,34 @@ export function AdminDashboard() {
           </>
         )}
       </main>
+
+      {/* Impulsionar: fora da lista, para nenhuma linha passar por cima */}
+      {featuring && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={`Impulsionar ${featuring.name}`}>
+          <button aria-label="Fechar" onClick={() => setFeaturingId(null)} className="absolute inset-0 bg-black/40 animate-fade-in cursor-default" />
+          <div className="relative w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] animate-slide-up">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-full bg-[#ffd000] text-[#1a1a1a] flex items-center justify-center shrink-0"><Zap size={18} /></span>
+              <div className="flex-1 min-w-0">
+                <h2 className="font-black text-[#1a1a1a] leading-snug">Impulsionar {featuring.name}</h2>
+                <p className="text-xs text-[#666] mt-1">A loja aparece no topo da lista com o selo Destaque.</p>
+                {isFeatured(featuring.featured_until) && <p className="text-xs font-semibold text-[#d90b12] mt-1">Em destaque até {formatDate(featuring.featured_until!)}</p>}
+              </div>
+              <button onClick={() => setFeaturingId(null)} aria-label="Fechar" className="w-9 h-9 rounded-full bg-gray-100 text-[#555] flex items-center justify-center shrink-0"><X size={16} /></button>
+            </div>
+            <div className="grid grid-cols-3 gap-2 mt-4">
+              {[7, 15, 30].map(d => (
+                <button key={d} onClick={() => handleFeature(featuring, d)} disabled={busyId === featuring.id}
+                  className="h-12 rounded-xl bg-[#d90b12] text-white text-sm font-bold hover:bg-[#b8070d] disabled:opacity-50">{d} dias</button>
+              ))}
+            </div>
+            {isFeatured(featuring.featured_until) && (
+              <button onClick={() => handleFeature(featuring, 0)} disabled={busyId === featuring.id}
+                className="mt-2 w-full h-11 rounded-xl bg-gray-100 text-[#555] text-sm font-semibold hover:bg-gray-200 disabled:opacity-50">Remover destaque</button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
