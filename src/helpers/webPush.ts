@@ -1,5 +1,5 @@
 /* Notificações no celular com o app fechado (Web Push). */
-import { supabase } from '../lib/supabase';
+import { supabase, invokeFunction } from '../lib/supabase';
 import { isIos, isStandalone } from './pwaInstall';
 
 export type PushState =
@@ -57,7 +57,7 @@ export async function enablePush(): Promise<PushState> {
 
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
-    const { data, error } = await supabase.functions.invoke('push', { method: 'GET' });
+    const { data, error } = await invokeFunction('push', { method: 'GET' });
     const publicKey = (data as { publicKey?: string } | null)?.publicKey;
     if (error || !publicKey) throw new Error('As notificações ainda não estão configuradas no servidor.');
     sub = await reg.pushManager.subscribe({

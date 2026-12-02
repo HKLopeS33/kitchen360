@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
-import { supabase } from '../lib/supabase';
+import { invokeFunction } from '../lib/supabase';
 
 /** Volta do Mercado Pago depois que a loja autoriza o Floresta Já. */
 export function MercadoPagoReturn() {
@@ -27,7 +27,7 @@ export function MercadoPagoReturn() {
       return;
     }
     sent.current = true;
-    supabase.functions.invoke('mp-connect', { body: { action: 'finish', code, state: st } })
+    invokeFunction('mp-connect', { body: { action: 'finish', code, state: st } })
       .then(({ data, error }) => {
         if (error || data?.error || !data?.connected) {
           setState('error');

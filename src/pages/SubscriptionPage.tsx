@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Leaf, ShieldCheck, Clock, CheckCircle2, AlertTriangle, XCircle, CreditCard, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '../lib/supabase';
+import { supabase, invokeFunction } from '../lib/supabase';
 import { useAuth } from '../helpers/useAuth';
 import { useMyRestaurant } from '../helpers/useRestaurants';
 import { useMonthlyFee } from '../helpers/useRestaurants';
@@ -55,7 +55,7 @@ export function SubscriptionPage() {
   const handleCard = useCallback(async (card: CardFormData) => {
     if (!restaurant) return;
     setCardMessage(null);
-    const { data, error } = await supabase.functions.invoke('create-subscription-payment', {
+    const { data, error } = await invokeFunction('create-subscription-payment', {
       body: { restaurantId: restaurant.id, paymentMethod: method, card, deviceId: getMpDeviceId() },
     });
     if (error || data?.error || !data?.card) {
@@ -120,7 +120,7 @@ export function SubscriptionPage() {
     }
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('create-subscription-payment', {
+      const { data, error } = await invokeFunction('create-subscription-payment', {
         body: {
           restaurantId: restaurant.id,
           deviceId: getMpDeviceId(),

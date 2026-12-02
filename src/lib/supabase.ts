@@ -9,6 +9,50 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
+/* ── Chamada das Edge Functions com sessão sempre válida ──
+   No celular o token pode chegar vencido: o app ficou em segundo plano e a
+   renovação automática não rodou, ou o relógio do aparelho está errado (o app
+   acha que o token vale, o servidor diz que venceu). Por isso:
+   1) renova o token antes de chamar, se faltar pouco para vencer;
+   2) se a função responder "faça login", renova no servidor e tenta de novo. */
+const LOGIN_ERROR = /fa[çc]a login|sess[aã]o expirou/i;
+export const SESSION_EXPIRED_MSG = 'Sua sessão expirou. Entre na sua conta de novo.';
+
+async function freshAccessToken(force = false): Promise<string | null> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return null;
+  const msLeft = (session.expires_at ?? 0) * 1000 - Date.now();
+  if (!force && msLeft > 120_000) return session.access_token;
+  const { data, error } = await supabase.auth.refreshSession();
+  if (error || !data.session) return force ? null : session.access_token;
+  return data.session.access_token;
+}
+
+type InvokeOpts = { body?: unknown; method?: 'GET' | 'POST' };
+
+export async function invokeFunction<T = any>(name: string, opts: InvokeOpts = {}): Promise<{ data: T | null; error: Error | null }> {
+  const call = (token: string | null) => supabase.functions.invoke(name, {
+    ...(opts.method ? { method: opts.method } : {}),
+    ...(opts.body !== undefined ? { body: opts.body as any } : {}),
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  });
+
+  let token = await freshAccessToken();
+  let res = await call(token);
+  const needsLogin = (r: typeof res) => typeof (r.data as any)?.error === 'string' && LOGIN_ERROR.test((r.data as any).error);
+
+  if (needsLogin(res)) {
+    token = await freshAccessToken(true);
+    if (!token) {
+      // A sessão não pode mais ser renovada: sai de verdade para o app pedir login.
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      return { data: { error: SESSION_EXPIRED_MSG } as any, error: null };
+    }
+    res = await call(token);
+  }
+  return { data: res.data as T, error: res.error as Error | null };
+}
+
 export type UserRole = 'client' | 'restaurant_owner' | 'admin';
 
 export interface Profile {

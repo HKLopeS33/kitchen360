@@ -4,7 +4,7 @@ import { ArrowLeft, Loader2, AlertTriangle, CreditCard, Smartphone, Clock } from
 import { toast } from 'sonner';
 import { useOrderTracking } from '../helpers/useOrders';
 import { useAuth } from '../helpers/useAuth';
-import { supabase } from '../lib/supabase';
+import { supabase, invokeFunction } from '../lib/supabase';
 import { PixPayment, type PixData } from '../components/PixPayment';
 import { CardPaymentForm, type CardFormData } from '../components/CardPaymentForm';
 import { cardResultMessage } from '../helpers/cardPayment';
@@ -48,7 +48,7 @@ export function PaymentWaiting() {
 
   const loadPix = useCallback(async (renew: boolean) => {
     if (!id) return;
-    const { data, error } = await supabase.functions.invoke('create-payment', {
+    const { data, error } = await invokeFunction('create-payment', {
       body: { orderId: id, paymentMethod: 'pix', renew, deviceId: getMpDeviceId() },
     });
     if (error || data?.error || !data?.pix) {
@@ -88,7 +88,7 @@ export function PaymentWaiting() {
 
   const handleCard = useCallback(async (data: CardFormData) => {
     setCardMessage(null);
-    const { data: res, error } = await supabase.functions.invoke('create-payment', {
+    const { data: res, error } = await invokeFunction('create-payment', {
       body: { orderId: id, paymentMethod: cardMethod, card: data, deviceId: getMpDeviceId() },
     });
     if (error || res?.error || !res?.card) {

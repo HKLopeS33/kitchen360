@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Wallet, CheckCircle2, AlertCircle, Loader2, ShieldCheck, Link2Off } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase, type Restaurant } from '../lib/supabase';
+import { supabase, invokeFunction, type Restaurant } from '../lib/supabase';
 
 /** Busca a comissão vigente (pública). */
 export function useCommissionPercent() {
@@ -24,7 +24,7 @@ export function MercadoPagoConnect({ restaurant, onChanged }: { restaurant: Rest
 
   async function connect() {
     setBusy(true);
-    const { data, error } = await supabase.functions.invoke('mp-connect', { body: { action: 'start' } });
+    const { data, error } = await invokeFunction('mp-connect', { body: { action: 'start' } });
     if (error || data?.error || !data?.url) {
       toast.error(data?.error ?? 'Não foi possível abrir o Mercado Pago agora.');
       setBusy(false);
@@ -36,7 +36,7 @@ export function MercadoPagoConnect({ restaurant, onChanged }: { restaurant: Rest
   async function disconnect() {
     if (!confirm('Desconectar o Mercado Pago? Seus clientes não vão conseguir pagar pelo app até você conectar de novo.')) return;
     setBusy(true);
-    const { data, error } = await supabase.functions.invoke('mp-connect', { body: { action: 'disconnect' } });
+    const { data, error } = await invokeFunction('mp-connect', { body: { action: 'disconnect' } });
     setBusy(false);
     if (error || data?.error) { toast.error(data?.error ?? 'Não foi possível desconectar.'); return; }
     setConnected(false);

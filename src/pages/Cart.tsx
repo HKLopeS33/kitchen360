@@ -9,7 +9,7 @@ import { Button } from '../components/Button';
 import { useCart } from '../helpers/useCart';
 import { useAuth } from '../helpers/useAuth';
 import { createOrder } from '../helpers/useOrders';
-import { supabase } from '../lib/supabase';
+import { invokeFunction } from '../lib/supabase';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
 
 type PaymentMethod = 'pix' | 'credit_card';
@@ -74,7 +74,7 @@ export function Cart() {
       }
 
       // Pix: gera o QR Code (valores vêm do pedido salvo no banco).
-      const { data, error } = await supabase.functions.invoke('create-payment', {
+      const { data, error } = await invokeFunction('create-payment', {
         body: { orderId: order.id, paymentMethod, deviceId: getMpDeviceId() },
       });
       if (error || data?.error || !data?.pix) {
