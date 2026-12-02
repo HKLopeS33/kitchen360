@@ -78,3 +78,40 @@ export const COUPON_STATUS: Record<CouponRow['status'], { label: string; cls: st
   rejected: { label: 'Não aprovado', cls: 'bg-gray-100 text-[#555]' },
   finished: { label: 'Encerrado', cls: 'bg-gray-100 text-[#555]' },
 };
+
+/* ── Regras do cupom (painel admin) ── */
+export interface CouponSettings { percent: number; uses: number; cooldownDays: number }
+export const DEFAULT_COUPON_SETTINGS: CouponSettings = { percent: 20, uses: 5, cooldownDays: 15 };
+
+export function useCouponSettings() {
+  const [settings, setSettings] = useState<CouponSettings>(DEFAULT_COUPON_SETTINGS);
+  const [loaded, setLoaded] = useState(false);
+
+  const fetch = useCallback(async () => {
+    const { data } = await supabase.from('app_settings').select('key, value')
+      .in('key', ['coupon_percent', 'coupon_uses', 'coupon_cooldown_days']);
+    const m = Object.fromEntries((data ?? []).map(r => [r.key, Number(r.value)]));
+    setSettings({
+      percent: m.coupon_percent > 0 ? m.coupon_percent : DEFAULT_COUPON_SETTINGS.percent,
+      uses: m.coupon_uses > 0 ? m.coupon_uses : DEFAULT_COUPON_SETTINGS.uses,
+      cooldownDays: m.coupon_cooldown_days >= 0 && data?.some(r => r.key === 'coupon_cooldown_days') ? m.coupon_cooldown_days : DEFAULT_COUPON_SETTINGS.cooldownDays,
+    });
+    setLoaded(true);
+  }, []);
+  useEffect(() => { void fetch(); }, [fetch]);
+
+  const save = async (s: CouponSettings) => {
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('app_settings').upsert([
+      { key: 'coupon_percent', value: String(s.percent), updated_at: now },
+      { key: 'coupon_uses', value: String(s.uses), updated_at: now },
+      { key: 'coupon_cooldown_days', value: String(s.cooldownDays), updated_at: now },
+    ]);
+    if (error) throw new Error(error.message);
+    setSettings(s);
+  };
+
+  return { settings, loaded, save };
+}
+
+export const pct = (n: number) => `${String(Number(n.toFixed(2))).replace('.', ',')}%`;

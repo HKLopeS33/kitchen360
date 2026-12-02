@@ -2,13 +2,18 @@ import { useState } from 'react';
 import { Ticket, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import type { MenuItem } from '../lib/supabase';
-import { useCoupons, COUPON_STATUS } from '../helpers/useCoupons';
+import { useCoupons, useCouponSettings, COUPON_STATUS, pct } from '../helpers/useCoupons';
 
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
 /** Cupom de lançamento: a loja escolhe um item; o admin aprova; 5 unidades com 10% pagos pelo Pá Pum. */
 export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: string; menuItems: MenuItem[] }) {
   const { coupons, loading, missing, request } = useCoupons(restaurantId);
+  const { settings } = useCouponSettings();
+  // Intervalo entre pedidos: próximo pedido liberado em…
+  const last = coupons.filter(c => c.status !== 'rejected').map(c => new Date(c.requested_at).getTime()).sort((a, b) => b - a)[0];
+  const nextAt = last ? new Date(last + settings.cooldownDays * 86400000) : null;
+  const waiting = !!nextAt && nextAt.getTime() > Date.now();
   const [itemId, setItemId] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -31,7 +36,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
         <div>
           <p className="font-black">Cupom de lançamento</p>
           <p className="text-xs text-white/75 mt-0.5 leading-relaxed">
-            <b className="text-[#ffd000]">5 cupons de 10%</b> em um item do seu cardápio. O desconto é pago pelo Pá Pum: o valor volta como <b>crédito na sua mensalidade</b> quando o pedido é entregue.
+            <b className="text-[#ffd000]">{settings.uses} cupons de {pct(settings.percent)}</b> em um item do seu cardápio. O desconto é pago pelo Pá Pum: o valor volta como <b>crédito na sua mensalidade</b> quando o pedido é entregue. Pode pedir 1 vez a cada {settings.cooldownDays} dias.
           </p>
         </div>
       </div>
@@ -51,10 +56,14 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
               <div className="mt-2 h-2 rounded-full bg-white/15 overflow-hidden">
                 <div className="h-full bg-[#ffd000] rounded-full" style={{ width: `${(active.used / active.uses_total) * 100}%` }} />
               </div>
-              <p className="text-xs text-white/75 mt-1.5">{active.used} de {active.uses_total} cupons usados · {active.item_price != null && `de ${brl(active.item_price)} por ${brl(active.item_price * 0.9)}`}</p>
+              <p className="text-xs text-white/75 mt-1.5">{active.used} de {active.uses_total} cupons usados · {pct(active.percent)}{active.item_price != null && ` · de ${brl(active.item_price)} por ${brl(active.item_price * (1 - active.percent / 100))}`}</p>
             </>
           )}
           {active.status === 'pending' && <p className="text-xs text-white/75 mt-1">Você recebe um aviso quando for aprovado.</p>}
+        </div>
+      ) : waiting ? (
+        <div className="rounded-xl bg-white/10 p-3 text-sm">
+          Você poderá pedir um novo cupom a partir de <b className="text-[#ffd000]">{nextAt!.toLocaleDateString('pt-BR')}</b>.
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -64,7 +73,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
             <option value="">Escolha um item…</option>
             {items.map(i => <option key={i.id} value={i.id}>{i.name} — {brl(Number(i.price))}</option>)}
           </select>
-          {picked && <p className="text-xs text-white/75">Sai por <b className="text-[#ffd000]">{brl(Number(picked.price) * 0.9)}</b> nas 5 primeiras vendas.</p>}
+          {picked && <p className="text-xs text-white/75">Sai por <b className="text-[#ffd000]">{brl(Number(picked.price) * (1 - settings.percent / 100))}</b> nas {settings.uses} primeiras vendas.</p>}
           <button onClick={send} disabled={sending || !itemId}
             className="h-11 rounded-xl bg-[#ffd000] text-[#1a1a1a] text-sm font-black flex items-center justify-center gap-2 disabled:opacity-50">
             <Send size={15} /> {sending ? 'Enviando…' : 'Pedir cupom'}

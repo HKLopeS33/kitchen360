@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { Check, X, Ticket } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, X, Ticket, Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useCoupons, COUPON_STATUS, type CouponRow } from '../../helpers/useCoupons';
+import { useCoupons, useCouponSettings, COUPON_STATUS, pct, type CouponRow, type CouponSettings } from '../../helpers/useCoupons';
 
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
 /** Pedidos de cupom das lojas: aprovar/recusar e acompanhar o uso. */
 export function AdminCoupons() {
   const { coupons, loading, missing, decide } = useCoupons(null, true);
+  const { settings, loaded, save } = useCouponSettings();
 
   if (missing) {
     return <div className="bg-white rounded-2xl shadow-sm p-5 text-sm text-[#555]">Para ativar os cupons, rode o arquivo <b>supabase-coupons.sql</b> no SQL Editor do Supabase.</div>;
@@ -25,10 +26,12 @@ export function AdminCoupons() {
         <span className="w-10 h-10 rounded-full bg-[#fff3cc] text-[#d90b12] flex items-center justify-center shrink-0"><Ticket size={18} /></span>
         <div className="text-sm text-[#555]">
           <p className="font-bold text-[#1a1a1a]">Cupom de lançamento</p>
-          Cada loja pode pedir <b>5 cupons de 10%</b> em um item. Ao aprovar, o desconto entra no cardápio; quando o pedido é entregue, o valor vira crédito na mensalidade da loja.
+          Cada loja pode pedir <b>{settings.uses} cupons de {pct(settings.percent)}</b> em um item, no máximo <b>1 pedido a cada {settings.cooldownDays} dias</b>. Ao aprovar, o desconto entra no cardápio; quando o pedido é entregue, o valor vira crédito na mensalidade da loja.
           <p className="mt-1 text-xs text-[#888]">Descontos já usados (custo do Pá Pum): <b>{brl(cost)}</b></p>
         </div>
       </div>
+
+      {loaded && <SettingsCard settings={settings} save={save} />}
 
       <section>
         <h3 className="text-sm font-bold text-[#1a1a1a] mb-2">Aguardando aprovação {pending.length > 0 && <span className="ml-1 text-[#d90b12]">({pending.length})</span>}</h3>
@@ -47,7 +50,7 @@ export function AdminCoupons() {
               <div key={c.id} className="px-4 py-3 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-[#1a1a1a] truncate">{c.restaurant_name} · {c.item_name}</p>
-                  <p className="text-[11px] text-[#888]">{c.used}/{c.uses_total} usados · {new Date(c.requested_at).toLocaleDateString('pt-BR')}{c.admin_note ? ` · ${c.admin_note}` : ''}</p>
+                  <p className="text-[11px] text-[#888]">{pct(c.percent)} · {c.used}/{c.uses_total} usados · {new Date(c.requested_at).toLocaleDateString('pt-BR')}{c.admin_note ? ` · ${c.admin_note}` : ''}</p>
                 </div>
                 <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${COUPON_STATUS[c.status].cls}`}>{COUPON_STATUS[c.status].label}</span>
               </div>
@@ -69,12 +72,13 @@ function PendingCard({ c, decide }: { c: CouponRow; decide: (id: string, s: 'app
     catch (err: any) { toast.error(err.message); setBusy(false); }
   };
   const price = c.item_price ?? 0;
+  const off = price * (c.percent / 100);
   return (
     <div className="bg-white rounded-2xl shadow-sm p-4 border-l-4 border-[#d90b12] space-y-2.5">
       <div>
         <p className="font-bold text-[#1a1a1a]">{c.restaurant_name}</p>
-        <p className="text-sm text-[#555]">{c.item_name} · de {brl(price)} por <b className="text-[#d90b12]">{brl(price * 0.9)}</b></p>
-        <p className="text-[11px] text-[#888]">5 unidades · custo máximo para o Pá Pum: {brl(price * 0.1 * 5)} · pedido em {new Date(c.requested_at).toLocaleDateString('pt-BR')}</p>
+        <p className="text-sm text-[#555]">{c.item_name} · {pct(c.percent)} · de {brl(price)} por <b className="text-[#d90b12]">{brl(price - off)}</b></p>
+        <p className="text-[11px] text-[#888]">{c.uses_total} unidades · custo máximo para o Pá Pum: {brl(off * c.uses_total)} · pedido em {new Date(c.requested_at).toLocaleDateString('pt-BR')}</p>
       </div>
       <input value={note} onChange={e => setNote(e.target.value)} placeholder="Mensagem para a loja (opcional)"
         className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#d90b12]" />
@@ -83,5 +87,44 @@ function PendingCard({ c, decide }: { c: CouponRow; decide: (id: string, s: 'app
         <button onClick={() => act('rejected')} disabled={busy} className="h-10 px-4 rounded-xl bg-gray-100 text-[#555] text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"><X size={15} /> Recusar</button>
       </div>
     </div>
+  );
+}
+
+/** Regras do cupom: % de desconto, unidades por cupom e intervalo entre pedidos. */
+function SettingsCard({ settings, save }: { settings: CouponSettings; save: (s: CouponSettings) => Promise<void> }) {
+  const [form, setForm] = useState({ percent: String(settings.percent), uses: String(settings.uses), cooldown: String(settings.cooldownDays) });
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setForm({ percent: String(settings.percent), uses: String(settings.uses), cooldown: String(settings.cooldownDays) }); }, [settings]);
+
+  const submit = async () => {
+    const p = Number(form.percent.replace(',', '.')), u = Math.round(Number(form.uses)), d = Math.round(Number(form.cooldown));
+    if (!(p >= 1 && p <= 50)) { toast.error('O desconto precisa ser de 1% a 50%.'); return; }
+    if (!(u >= 1 && u <= 100)) { toast.error('A quantidade precisa ser de 1 a 100.'); return; }
+    if (!(d >= 0 && d <= 365)) { toast.error('O intervalo precisa ser de 0 a 365 dias.'); return; }
+    setSaving(true);
+    try { await save({ percent: p, uses: u, cooldownDays: d }); toast.success('Regras do cupom salvas. Valem para os próximos pedidos.'); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setSaving(false); }
+  };
+  const field = 'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-bold outline-none focus:border-[#d90b12]';
+  return (
+    <section className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
+      <h3 className="text-sm font-bold text-[#1a1a1a] flex items-center gap-2"><Settings2 size={15} className="text-[#e8590c]" /> Regras do cupom</h3>
+      <div className="grid grid-cols-3 gap-2">
+        <label className="text-xs text-[#666] font-semibold">Desconto (%)
+          <input value={form.percent} onChange={e => setForm(f => ({ ...f, percent: e.target.value }))} inputMode="decimal" className={`${field} mt-1`} />
+        </label>
+        <label className="text-xs text-[#666] font-semibold">Cupons por loja
+          <input value={form.uses} onChange={e => setForm(f => ({ ...f, uses: e.target.value }))} inputMode="numeric" className={`${field} mt-1`} />
+        </label>
+        <label className="text-xs text-[#666] font-semibold">Intervalo (dias)
+          <input value={form.cooldown} onChange={e => setForm(f => ({ ...f, cooldown: e.target.value }))} inputMode="numeric" className={`${field} mt-1`} />
+        </label>
+      </div>
+      <p className="text-[11px] text-[#888]">Valem para os próximos pedidos de cupom. Cupons já aprovados continuam com o desconto que tinham.</p>
+      <button onClick={submit} disabled={saving} className="w-full h-10 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:opacity-50">
+        {saving ? 'Salvando…' : 'Salvar regras'}
+      </button>
+    </section>
   );
 }
