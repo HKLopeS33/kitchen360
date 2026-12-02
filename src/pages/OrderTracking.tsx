@@ -4,6 +4,7 @@ import {
   ArrowLeft, MapPin, Store, Zap, MessageCircle,
 } from 'lucide-react';
 import { useOrderTracking, type OrderStatus } from '../helpers/useOrders';
+import { OrderReview } from '../components/OrderReview';
 
 const STEPS: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
   { key: 'pending',   label: 'Pedido recebido',   desc: 'O estabelecimento recebeu seu pedido e vai confirmá-lo em instantes.', icon: <CheckCircle2 size={20} /> },
@@ -145,6 +146,9 @@ export function OrderTracking() {
             </div>
           </div>
         )}
+
+        {/* Avaliação (depois de entregue) */}
+        {order.status === 'delivered' && <OrderReview orderId={order.id} restaurantName={order.restaurant_name} />}
 
         {/* Detalhes do pedido */}
         <div className="bg-white rounded-2xl shadow-sm p-5 space-y-4 animate-fade-in-up">

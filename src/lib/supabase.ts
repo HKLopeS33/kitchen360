@@ -125,6 +125,10 @@ export interface Restaurant {
   mp_oauth_connected?: boolean;
   hidden_by_admin?: boolean;
   hidden_at?: string | null;
+  rating_avg?: number | null;
+  rating_count?: number;
+  featured_until?: string | null;
+  featured_label?: string | null;
   mp_connected_at?: string | null;
   subscription_status: 'trial' | 'active' | 'past_due' | 'suspended';
   trial_ends_at: string;

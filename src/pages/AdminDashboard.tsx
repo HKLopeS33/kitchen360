@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, ShieldCheck, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
 import { AdminCommissionCard } from '../components/AdminCommissionCard';
@@ -8,6 +8,19 @@ import { useAdminSubscriptions, useMonthlyFee } from '../helpers/useRestaurants'
 import { supabase } from '../lib/supabase';
 import type { Restaurant } from '../lib/supabase';
 import logo from '../assets/logo.webp';
+import { NotificationBell } from '../components/NotificationBell';
+import { AdminOverview } from '../components/admin/AdminOverview';
+import { AdminReviews } from '../components/admin/AdminReviews';
+import { RatingBadge } from '../components/Stars';
+import { isFeatured } from '../helpers/useReviews';
+
+type AdminTab = 'visao' | 'lojas' | 'avaliacoes' | 'ajustes';
+const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
+  { key: 'visao', label: 'Visão geral', icon: LayoutDashboard },
+  { key: 'lojas', label: 'Lojas', icon: Store },
+  { key: 'avaliacoes', label: 'Avaliações', icon: Star },
+  { key: 'ajustes', label: 'Ajustes', icon: Settings },
+];
 
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')} /mês`; }
 function formatDate(d: string | null) {
@@ -29,7 +42,12 @@ const STATUS_META: Record<Restaurant['subscription_status'], { label: string; do
 export function AdminDashboard() {
   const { user, logout, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { restaurants, isLoading, registerPayment, suspend, reactivate, setHidden } = useAdminSubscriptions();
+  const { restaurants, isLoading, registerPayment, suspend, reactivate, setHidden, setFeatured } = useAdminSubscriptions();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('aba') as AdminTab | null;
+  const tab: AdminTab = TABS.some(t => t.key === tabParam) ? tabParam! : 'visao';
+  const setTab = (t: AdminTab) => { setSearchParams(t === 'visao' ? {} : { aba: t }, { replace: true }); window.scrollTo(0, 0); };
+  const [featuringId, setFeaturingId] = useState<string | null>(null);
   const { fee, updateFee } = useMonthlyFee();
 
   const [editingFee, setEditingFee] = useState(false);
@@ -106,6 +124,16 @@ export function AdminDashboard() {
     finally { setBusyId(null); }
   }
 
+  async function handleFeature(restaurant: Restaurant, days: number) {
+    setBusyId(restaurant.id);
+    try {
+      await setFeatured(restaurant.id, days);
+      toast.success(days ? `"${restaurant.name}" em destaque por ${days} dias.` : `Destaque de "${restaurant.name}" removido.`);
+      setFeaturingId(null);
+    } catch (err: any) { toast.error(err.message); }
+    finally { setBusyId(null); }
+  }
+
   async function handleAction(action: 'pay' | 'suspend' | 'reactivate', restaurant: Restaurant) {
     setBusyId(restaurant.id);
     try {
@@ -134,33 +162,38 @@ export function AdminDashboard() {
             <span className="bg-white rounded-lg px-1.5 py-0.5 flex"><img src={logo} alt="" className="h-7 w-auto object-contain" /></span> Admin
           </Link>
           <div className="flex items-center gap-2">
-            <ShieldCheck size={15} className="text-[#ffd000]" />
-            <span className="text-sm text-white/80 font-medium">Admin</span>
-            <span className="text-white/30 mx-1">·</span>
+            <NotificationBell userId={user.id} onOpen={n => {
+              if (n.data?.kind === 'low_rating') { setTab('avaliacoes'); return true; }
+              return false;
+            }} />
             <button onClick={logout} className="flex items-center gap-1 text-sm text-white/70 hover:text-white transition-colors">
               <LogOut size={14} /> Sair
             </button>
           </div>
         </div>
+        <nav className="max-w-2xl lg:max-w-3xl mx-auto safe-px flex gap-1 overflow-x-auto pb-2 -mt-0.5">
+          {TABS.map(t => {
+            const I = t.icon;
+            return (
+              <button key={t.key} onClick={() => setTab(t.key)}
+                className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+                  tab === t.key ? 'bg-white text-[#d90b12]' : 'text-white/85 hover:bg-white/10'
+                }`}>
+                <I size={15} /> {t.label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       <main className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-5 space-y-4">
 
-        {/* Linha de resumo rápido */}
-        <div className="grid grid-cols-4 gap-2">
-          {[
-            { label: 'Em teste',  value: counts.trial,     bg: 'bg-white', num: 'text-blue-500' },
-            { label: 'Ativos',    value: counts.active,    bg: 'bg-white', num: 'text-[#d90b12]' },
-            { label: 'Vencidos',  value: counts.past_due,  bg: 'bg-white', num: 'text-orange-500' },
-            { label: 'Suspensos', value: counts.suspended, bg: 'bg-white', num: 'text-red-500' },
-          ].map(s => (
-            <div key={s.label} className={`${s.bg} rounded-2xl p-3 text-center shadow-sm`}>
-              <p className={`text-2xl font-black ${s.num}`}>{s.value}</p>
-              <p className="text-[10px] text-[#999] font-semibold mt-0.5 leading-tight">{s.label}</p>
-            </div>
-          ))}
-        </div>
+        {tab === 'visao' && <AdminOverview onOpenReviews={() => setTab('avaliacoes')} onOpenStores={() => setTab('lojas')} />}
 
+        {tab === 'avaliacoes' && <AdminReviews phones={Object.fromEntries(restaurants.map(r => [r.id, r.phone]))} />}
+
+        {tab === 'ajustes' && (
+          <>
         {/* Mensalidade */}
         <div className="bg-white rounded-2xl shadow-sm p-4 flex items-center justify-between gap-3">
           <div>
@@ -252,6 +285,26 @@ export function AdminDashboard() {
           </div>
         </div>
 
+          </>
+        )}
+
+        {tab === 'lojas' && (
+          <>
+        {/* Linha de resumo rápido */}
+        <div className="grid grid-cols-4 gap-2">
+          {[
+            { label: 'Em teste',  value: counts.trial,     bg: 'bg-white', num: 'text-blue-500' },
+            { label: 'Ativos',    value: counts.active,    bg: 'bg-white', num: 'text-[#d90b12]' },
+            { label: 'Vencidos',  value: counts.past_due,  bg: 'bg-white', num: 'text-orange-500' },
+            { label: 'Suspensos', value: counts.suspended, bg: 'bg-white', num: 'text-red-500' },
+          ].map(s => (
+            <div key={s.label} className={`${s.bg} rounded-2xl p-3 text-center shadow-sm`}>
+              <p className={`text-2xl font-black ${s.num}`}>{s.value}</p>
+              <p className="text-[10px] text-[#999] font-semibold mt-0.5 leading-tight">{s.label}</p>
+            </div>
+          ))}
+        </div>
+
         {/* Lista de estabelecimentos */}
         <div>
           <div className="flex items-center gap-2 mb-3">
@@ -305,10 +358,16 @@ export function AdminDashboard() {
                             <EyeOff size={10} /> Oculta
                           </span>
                         )}
+                        {isFeatured(r.featured_until) && (
+                          <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-[#d90b12] text-white flex items-center gap-0.5">
+                            <Zap size={10} className="fill-[#ffd000] text-[#ffd000]" /> até {formatDate(r.featured_until!)}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-1 mt-0.5 ml-4 text-[11px] text-[#aaa]">
                         <Clock size={10} className={expired ? 'text-red-400' : 'text-[#e8590c]'} />
                         <span>{isTrial ? 'Teste' : 'Pago'} até {formatDate(refDate)}</span>
+                        {!!r.rating_count && <RatingBadge avg={r.rating_avg} count={r.rating_count} className="ml-2" />}
                         {remaining !== null && (
                           <span className={`font-bold ${expired ? 'text-red-400' : remaining <= 5 ? 'text-orange-400' : 'text-[#e8590c]'}`}>
                             · {expired ? 'expirado' : `${remaining}d`}
@@ -318,7 +377,31 @@ export function AdminDashboard() {
                     </div>
 
                     {/* Ações */}
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="relative flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => setFeaturingId(id => id === r.id ? null : r.id)} disabled={busyId === r.id}
+                        title="Impulsionar (destaque)" aria-label="Impulsionar loja"
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${
+                          isFeatured(r.featured_until) ? 'bg-[#ffd000] text-[#1a1a1a]' : 'bg-[#fff3cc] text-[#d90b12] hover:bg-[#ffe8a3]'
+                        }`}>
+                        <Zap size={14} />
+                      </button>
+                      {featuringId === r.id && (
+                        <div className="absolute right-0 top-10 z-20 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 p-3 animate-scale-in">
+                          <p className="text-xs font-bold text-[#1a1a1a] mb-0.5">Impulsionar "{r.name}"</p>
+                          <p className="text-[11px] text-[#888] mb-2">A loja aparece no topo da lista com o selo Destaque.</p>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {[7, 15, 30].map(d => (
+                              <button key={d} onClick={() => handleFeature(r, d)} disabled={busyId === r.id}
+                                className="h-9 rounded-xl bg-[#d90b12] text-white text-xs font-bold hover:bg-[#b8070d] disabled:opacity-50">{d} dias</button>
+                            ))}
+                          </div>
+                          {isFeatured(r.featured_until) && (
+                            <button onClick={() => handleFeature(r, 0)} disabled={busyId === r.id}
+                              className="mt-2 w-full h-8 rounded-xl bg-gray-100 text-[#555] text-xs font-semibold hover:bg-gray-200">Remover destaque</button>
+                          )}
+                        </div>
+                      )}
                       <button
                         onClick={() => toggleHidden(r)} disabled={busyId === r.id}
                         title={r.hidden_by_admin ? 'Mostrar no app' : 'Ocultar do app'}
@@ -359,11 +442,14 @@ export function AdminDashboard() {
 
         {/* Legenda das ações */}
         <div className="flex items-center justify-center gap-4 text-[11px] text-[#bbb] pb-2">
+          <span className="flex items-center gap-1"><Zap size={11} /> Impulsionar</span>
           <span className="flex items-center gap-1"><EyeOff size={11} /> Ocultar/mostrar</span>
           <span className="flex items-center gap-1"><CheckCircle2 size={11} /> +30 dias</span>
           <span className="flex items-center gap-1"><RotateCcw size={11} /> Reativar</span>
           <span className="flex items-center gap-1"><Ban size={11} /> Suspender</span>
         </div>
+          </>
+        )}
       </main>
     </div>
   );

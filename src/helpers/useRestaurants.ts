@@ -158,7 +158,20 @@ export function useAdminSubscriptions() {
   const suspend = (restaurantId: string) => updateSubscription(restaurantId, { subscription_status: 'suspended' });
   const reactivate = (restaurantId: string) => updateSubscription(restaurantId, { subscription_status: 'active' });
 
-  return { restaurants, isLoading, refetch: fetchAll, registerPayment, suspend, reactivate, updateSubscription, setHidden };
+  /** Destaca a loja por N dias (0 = remove o destaque). */
+  const setFeatured = async (restaurantId: string, days: number) => {
+    const until = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
+    const { data, error } = await supabase
+      .from('restaurants')
+      .update({ featured_until: until })
+      .eq('id', restaurantId)
+      .select()
+      .single();
+    if (error) throw new Error(/featured_until/.test(error.message) ? 'Rode o SQL supabase-reviews-admin.sql antes de destacar lojas.' : error.message);
+    setRestaurants(rs => rs.map(r => r.id === restaurantId ? { ...r, ...data } : r));
+  };
+
+  return { restaurants, isLoading, refetch: fetchAll, registerPayment, suspend, reactivate, updateSubscription, setHidden, setFeatured };
 }
 
 export function useMonthlyFee() {

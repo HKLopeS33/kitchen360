@@ -10,6 +10,8 @@ import { useRestaurantPromotions, applyPromo } from '../helpers/usePromotions';
 import { FloatingCart } from '../components/FloatingCart';
 import { useBestSellers, useStoreOpenAlert, categoryEmoji } from '../helpers/useStorePage';
 import { getPushState, enablePush } from '../helpers/webPush';
+import { RatingBadge, Stars } from '../components/Stars';
+import { useRestaurantReviews, isFeatured } from '../helpers/useReviews';
 
 function formatTime(t: string) { return t?.slice(0, 5) ?? '--:--'; }
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}` ; }
@@ -38,6 +40,7 @@ export function RestaurantMenu() {
   const { user } = useAuth();
   const isOwner = user?.role === 'restaurant_owner';
   const bestCounts = useBestSellers(id ?? null);
+  const reviews = useRestaurantReviews(id ?? null, 10);
   const openAlert = useStoreOpenAlert(id ?? null, user?.role === 'client' ? user.id : null);
 
   const toggleOpenAlert = async () => {
@@ -157,6 +160,16 @@ export function RestaurantMenu() {
               <div>
                 <h1 className="text-2xl font-black text-[#1a1a1a]">{restaurant.name}</h1>
                 {restaurant.description && <p className="text-sm text-[#666] mt-1">{restaurant.description}</p>}
+                {(!!restaurant.rating_count || isFeatured(restaurant.featured_until)) && (
+                  <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+                    {!!restaurant.rating_count && (
+                      <a href="#avaliacoes" className="hover:underline"><RatingBadge avg={restaurant.rating_avg} count={restaurant.rating_count} /></a>
+                    )}
+                    {isFeatured(restaurant.featured_until) && (
+                      <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#d90b12] text-white text-[11px] font-bold">⚡ {restaurant.featured_label || 'Destaque'}</span>
+                    )}
+                  </div>
+                )}
               </div>
               <span className={`shrink-0 px-3 py-1 rounded-full text-xs font-bold ${
                 restaurant.is_open_today ? 'bg-[#e6f6ea] text-[#1b7a3a]' : 'bg-red-50 text-red-600'
@@ -322,6 +335,28 @@ export function RestaurantMenu() {
               </div>
             ))}
           </div>
+        )}
+        {/* Avaliações dos clientes */}
+        {reviews.length > 0 && (
+          <section id="avaliacoes" className="mt-8 scroll-mt-20 animate-fade-in-up">
+            <div className="flex items-end justify-between px-1 mb-3">
+              <h2 className="text-xs font-black uppercase tracking-widest text-[#e8590c]">Avaliações</h2>
+              <RatingBadge avg={restaurant.rating_avg} count={restaurant.rating_count} />
+            </div>
+            <div className="space-y-2.5">
+              {reviews.map(r => (
+                <div key={r.id} className="bg-white rounded-2xl shadow-sm p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#1a1a1a]">{r.client_first_name}</span>
+                    <span className="text-[11px] text-[#999]">{new Date(r.created_at).toLocaleDateString('pt-BR')}</span>
+                  </div>
+                  <div className="mt-1"><Stars value={r.rating} size={13} /></div>
+                  {r.tags?.length > 0 && <p className="text-xs text-[#666] mt-1.5">{r.tags.join(' · ')}</p>}
+                  {r.comment && <p className="text-sm text-[#444] mt-1.5">{r.comment}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
         )}
       </main>
 

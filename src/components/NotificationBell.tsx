@@ -47,6 +47,7 @@ export function NotificationBell({ userId, onOpen }: Props) {
     if (n.type === 'new_order' && n.data?.order_id) navigate('/meu-restaurante');
     if (n.type === 'order_status' && n.data?.order_id) navigate(`/pedido/${n.data.order_id}`);
     if (n.type === 'promotion' && n.data?.restaurant_id) navigate(`/restaurantes/${n.data.restaurant_id}`);
+    if (n.type === 'system' && n.data?.kind === 'low_rating') navigate('/admin?aba=avaliacoes');
   };
 
   return (

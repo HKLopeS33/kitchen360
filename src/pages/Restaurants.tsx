@@ -1,4 +1,4 @@
-import { MapPin, Clock, Search, UtensilsCrossed, ShoppingCart, ChevronDown, Package, User, LogOut, Store, ShieldCheck, Bike, Flame, Timer, X } from 'lucide-react';
+import { MapPin, Clock, Search, UtensilsCrossed, ShoppingCart, ChevronDown, Package, User, LogOut, Store, ShieldCheck, Bike, Flame, Timer, X, Zap } from 'lucide-react';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useRestaurants } from '../helpers/useRestaurants';
@@ -11,6 +11,8 @@ import { PromotionsCarousel } from '../components/PromotionsCarousel';
 import { NotificationBell } from '../components/NotificationBell';
 import { OwnerMenu } from '../components/OwnerMenu';
 import { InstallBanner } from '../components/InstallBanner';
+import { RatingBadge } from '../components/Stars';
+import { isFeatured } from '../helpers/useReviews';
 
 type QuickFilter = 'todos' | 'aberto' | 'frete' | 'promo';
 
@@ -68,7 +70,9 @@ export function Restaurants() {
       (quickFilter !== 'promo' || !!r.promo_text) &&
       (!q || r.name.toLowerCase().includes(q) || (r.description ?? '').toLowerCase().includes(q))
     )
-    .sort((a, b) => Number(b.is_open_today) - Number(a.is_open_today));
+    // Abertas primeiro; entre elas, as lojas em destaque (impulsionadas pelo admin).
+    .sort((a, b) => Number(b.is_open_today) - Number(a.is_open_today)
+      || Number(isFeatured(b.featured_until)) - Number(isFeatured(a.featured_until)));
 
   const openCount = restaurants.filter(r => r.is_open_today).length;
   const title = category === 'todos' ? 'Estabelecimentos' : getCategory(category).labelPlural;
@@ -270,7 +274,7 @@ export function Restaurants() {
                   key={restaurant.id}
                   to={`/restaurantes/${restaurant.id}`}
                   style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}
-                  className="flex gap-3 p-3 bg-white rounded-2xl border border-[#eeebe4] hover:border-[#f5d98c] card-hover animate-fade-in-up"
+                  className={`flex gap-3 p-3 bg-white rounded-2xl border card-hover animate-fade-in-up ${isFeatured(restaurant.featured_until) ? 'border-[#ffd000] ring-1 ring-[#ffd000]/60' : 'border-[#eeebe4] hover:border-[#f5d98c]'}`}
                 >
                   {/* Logo */}
                   <div className={`relative w-[72px] h-[72px] shrink-0 rounded-xl overflow-hidden bg-[#fff7dc] ${open ? '' : 'grayscale opacity-60'}`}>
@@ -296,6 +300,12 @@ export function Restaurants() {
                     </div>
 
                     <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#6b6b6b] min-w-0">
+                      {!!restaurant.rating_count && (
+                        <>
+                          <RatingBadge avg={restaurant.rating_avg} count={restaurant.rating_count} className="shrink-0" />
+                          <span className="text-[#c9c9c9]">•</span>
+                        </>
+                      )}
                       <span className="shrink-0">{cat.label}</span>
                       {open && (
                         <>
@@ -311,8 +321,13 @@ export function Restaurants() {
                       <p className="mt-1 text-xs text-[#5e5e5e] line-clamp-1">{restaurant.description}</p>
                     )}
 
-                    {(restaurant.free_shipping || restaurant.promo_text) && (
+                    {(restaurant.free_shipping || restaurant.promo_text || isFeatured(restaurant.featured_until)) && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
+                        {isFeatured(restaurant.featured_until) && (
+                          <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#d90b12] text-white text-[11px] font-bold">
+                            <Zap size={12} className="fill-[#ffd000] text-[#ffd000]" /> {restaurant.featured_label || 'Destaque'}
+                          </span>
+                        )}
                         {restaurant.free_shipping && (
                           <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-[#fff4e0] text-[#9a6408] text-[11px] font-semibold">
                             <Bike size={12} /> Frete grátis

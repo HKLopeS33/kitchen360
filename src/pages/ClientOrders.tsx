@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Zap, Package, ChevronRight, Store } from 'lucide-react';
+import { ArrowLeft, Zap, Package, ChevronRight, Store, Star } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { useClientOrders, type OrderStatus } from '../helpers/useOrders';
+import { supabase } from '../lib/supabase';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   awaiting_payment: 'Aguardando pagamento',
@@ -29,6 +31,17 @@ function formatDate(d: string) {
 export function ClientOrders() {
   const { user } = useAuth();
   const { orders, isLoading } = useClientOrders(user?.id ?? null);
+  // Pedidos já avaliados (para mostrar "Avaliar pedido" só nos que faltam).
+  const [reviewed, setReviewed] = useState<Set<string>>(new Set());
+  const [reviewsReady, setReviewsReady] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    void supabase.from('reviews').select('order_id').eq('client_id', user.id).then(({ data, error }) => {
+      if (error) return; // avaliações ainda não ativadas no banco
+      setReviewed(new Set((data ?? []).map(r => r.order_id as string)));
+      setReviewsReady(true);
+    });
+  }, [user]);
 
   return (
     <div className="min-h-screen bg-[#f7f5f0]">
@@ -68,7 +81,7 @@ export function ClientOrders() {
             {orders.map((order, idx) => (
               <Link
                 key={order.id}
-                to={order.status === 'awaiting_payment' ? `/pagamento-pendente/${order.id}` : `/pedido/${order.id}`}
+                to={order.status === 'awaiting_payment' ? `/pagamento-pendente/${order.id}` : `/pedido/${order.id}${order.status === 'delivered' && reviewsReady && !reviewed.has(order.id) ? '#avaliar' : ''}`}
                 style={{ animationDelay: `${idx * 50}ms` }}
                 className="block bg-white rounded-2xl shadow-sm card-hover animate-fade-in-up p-4"
               >
@@ -94,8 +107,13 @@ export function ClientOrders() {
                     <span className="font-black text-[#d90b12] text-sm">{formatPrice(order.total)}</span>
                   </div>
                 </div>
-                <div className="flex items-center justify-end mt-1 text-[#bbb]">
-                  <ChevronRight size={16} />
+                <div className="flex items-center justify-between mt-1">
+                  {order.status === 'delivered' && reviewsReady && !reviewed.has(order.id) ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#d90b12] bg-[#fff3cc] px-2.5 py-1 rounded-full">
+                      <Star size={12} className="fill-[#ffb800] text-[#ffb800]" /> Avaliar pedido
+                    </span>
+                  ) : <span />}
+                  <ChevronRight size={16} className="text-[#bbb]" />
                 </div>
               </Link>
             ))}
