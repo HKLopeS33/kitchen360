@@ -4,7 +4,7 @@ import {
   Leaf, Store, ToggleLeft, ToggleRight,
   Eye, Plus, Trash2, Pencil, X, Check,
   Package, UtensilsCrossed, EyeOff,
-  Share2, Copy, ShieldCheck, Tag, Calendar, ChevronRight,
+  Share2, Copy, ShieldCheck, Tag, Calendar, ChevronRight, ChevronUp, ChevronDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
@@ -50,7 +50,7 @@ export function RestaurantDashboard() {
   const [menuLoaded, setMenuLoaded] = useState(false);
   useEffect(() => { if (tab === 'cardapio' || tab === 'promocoes') setMenuLoaded(true); }, [tab]);
   const { promotions, create: createPromo, update: updatePromo, toggle: togglePromo, remove: removePromo } = useMyPromotions(restaurant?.id ?? null);
-  const { items: menuItems, isLoading: loadingMenu, createItem, updateItem, deleteItem } = useMenuItems(menuLoaded ? (restaurant?.id ?? null) : null);
+  const { items: menuItems, isLoading: loadingMenu, createItem, updateItem, deleteItem, reorder } = useMenuItems(menuLoaded ? (restaurant?.id ?? null) : null);
   const [toggling, setToggling] = useState(false);
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -92,6 +92,18 @@ export function RestaurantDashboard() {
     } catch (err: any) { toast.error(err.message); }
     finally { setSavingItem(false); }
   }
+  // Troca o item de lugar com o vizinho da mesma categoria.
+  async function moveItem(item: MenuItem, dir: -1 | 1) {
+    const list = [...menuItems];
+    const same = list.filter(i => i.category === item.category);
+    const other = same[same.findIndex(i => i.id === item.id) + dir];
+    if (!other) return;
+    const a = list.findIndex(i => i.id === item.id);
+    const b = list.findIndex(i => i.id === other.id);
+    [list[a], list[b]] = [list[b], list[a]];
+    try { await reorder(list); } catch (err: any) { toast.error(err.message); }
+  }
+
   async function handleDeleteItem(id: string) {
     if (!confirm('Remover este item?')) return;
     try { await deleteItem(id); toast.success('Item removido.'); }
@@ -373,17 +385,29 @@ export function RestaurantDashboard() {
                 ) : menuItems.length === 0 ? (
                   <p className="text-sm text-[#aaa] text-center py-8">Nenhum item ainda. Adicione o primeiro!</p>
                 ) : (
-                  <div className="space-y-2">
-                    {menuItems.map(item => (
-                      <div key={item.id} className={`flex items-center gap-3 p-3 rounded-xl border ${item.available ? 'border-gray-100 bg-white' : 'border-gray-100 bg-gray-50 opacity-60'}`}>
-                        {item.image_url && <img src={item.image_url} alt={item.name} className="w-12 h-12 object-cover rounded-lg shrink-0" />}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm text-[#1a1a1a] truncate">{item.name}</p>
-                          <p className="text-xs text-[#6BA534]">{item.category} · R$ {Number(item.price).toFixed(2).replace('.', ',')}</p>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button onClick={() => openEditItem(item)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-[#2D5016] transition-colors"><Pencil size={15} /></button>
-                          <button onClick={() => handleDeleteItem(item.id)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-red-500 transition-colors"><Trash2 size={15} /></button>
+                  <div className="space-y-5">
+                    <p className="text-xs text-[#888] -mt-1">Use as setas para escolher a ordem em que os itens aparecem para o cliente. Coloque os mais vendidos e os carros-chefes no topo.</p>
+                    {Object.entries(menuItems.reduce<Record<string, MenuItem[]>>((acc, it) => { (acc[it.category] ??= []).push(it); return acc; }, {})).map(([cat, list]) => (
+                      <div key={cat}>
+                        <p className="text-[11px] font-black uppercase tracking-widest text-[#6BA534] mb-2 px-1">{cat}</p>
+                        <div className="space-y-2">
+                          {list.map((item, idx) => (
+                            <div key={item.id} className={`flex items-center gap-3 p-3 rounded-xl border ${item.available ? 'border-gray-100 bg-white' : 'border-gray-100 bg-gray-50 opacity-60'}`}>
+                              <div className="flex flex-col shrink-0 -my-1">
+                                <button aria-label={`Subir ${item.name}`} disabled={idx === 0} onClick={() => moveItem(item, -1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#2D5016] disabled:opacity-25"><ChevronUp size={16} /></button>
+                                <button aria-label={`Descer ${item.name}`} disabled={idx === list.length - 1} onClick={() => moveItem(item, 1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#2D5016] disabled:opacity-25"><ChevronDown size={16} /></button>
+                              </div>
+                              {item.image_url && <img src={item.image_url} alt={item.name} className="w-12 h-12 object-cover rounded-lg shrink-0" />}
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-sm text-[#1a1a1a] truncate">{item.name}</p>
+                                <p className="text-xs text-[#6BA534]">R$ {Number(item.price).toFixed(2).replace('.', ',')}{!item.image_url && <span className="text-[#c08a2e]"> · sem foto</span>}</p>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button onClick={() => openEditItem(item)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-[#2D5016] transition-colors"><Pencil size={15} /></button>
+                                <button onClick={() => handleDeleteItem(item.id)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-red-500 transition-colors"><Trash2 size={15} /></button>
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     ))}

@@ -8,12 +8,17 @@ export function useMenuItems(restaurantId: string | null) {
   const fetch = useCallback(async () => {
     if (!restaurantId) { setIsLoading(false); return; }
     setIsLoading(true);
-    const { data } = await supabase
+    // Ordem definida pela loja (sort_order); depois, ordem de cadastro.
+    let { data, error } = await supabase
       .from('menu_items')
       .select('*')
       .eq('restaurant_id', restaurantId)
-      .order('category')
-      .order('name');
+      .order('sort_order')
+      .order('created_at');
+    if (error) {
+      // Banco ainda sem a coluna sort_order: ordem antiga.
+      ({ data } = await supabase.from('menu_items').select('*').eq('restaurant_id', restaurantId).order('category').order('name'));
+    }
     setItems(data ?? []);
     setIsLoading(false);
   }, [restaurantId]);
@@ -22,13 +27,16 @@ export function useMenuItems(restaurantId: string | null) {
 
   const createItem = async (values: Omit<MenuItem, 'id' | 'restaurant_id' | 'created_at'>) => {
     if (!restaurantId) throw new Error('Restaurante não encontrado');
+    // Item novo vai para o fim da lista (só se o banco já tem a coluna sort_order).
+    const hasSort = items.some(i => typeof i.sort_order === 'number');
+    const sort = hasSort ? { sort_order: Math.max(0, ...items.map(i => i.sort_order ?? 0)) + 10 } : {};
     const { data, error } = await supabase
       .from('menu_items')
-      .insert({ ...values, restaurant_id: restaurantId })
+      .insert({ ...values, ...sort, restaurant_id: restaurantId })
       .select()
       .single();
     if (error) throw new Error(error.message);
-    setItems(prev => [...prev, data].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)));
+    setItems(prev => [...prev, data]);
     return data;
   };
 
@@ -50,7 +58,24 @@ export function useMenuItems(restaurantId: string | null) {
     setItems(prev => prev.filter(i => i.id !== id));
   };
 
+  /** Salva a nova ordem dos itens (lista completa, na ordem desejada). */
+  const reorder = async (ordered: MenuItem[]) => {
+    const prev = items;
+    const next = ordered.map((it, i) => ({ ...it, sort_order: (i + 1) * 10 }));
+    setItems(next);
+    const changed = next.filter(n => prev.find(p => p.id === n.id)?.sort_order !== n.sort_order);
+    const results = await Promise.all(changed.map(n =>
+      supabase.from('menu_items').update({ sort_order: n.sort_order }).eq('id', n.id)));
+    const failed = results.find(r => r.error);
+    if (failed) {
+      setItems(prev);
+      throw new Error(/sort_order/.test(failed.error!.message)
+        ? 'Para ordenar os itens, rode o arquivo supabase-store-page.sql no Supabase.'
+        : failed.error!.message);
+    }
+  };
+
   const toggleAvailable = (id: string, available: boolean) => updateItem(id, { available });
 
-  return { items, isLoading, createItem, updateItem, deleteItem, toggleAvailable, refetch: fetch };
+  return { items, isLoading, createItem, updateItem, deleteItem, toggleAvailable, reorder, refetch: fetch };
 }

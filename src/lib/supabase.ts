@@ -100,6 +100,7 @@ export interface MenuItem {
   // Preenchidos no app quando o item está em promoção (não existem na tabela).
   original_price?: number;
   promo_badge?: string | null;
+  sort_order?: number;
 }
 
 export interface Restaurant {
