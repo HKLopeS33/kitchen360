@@ -15,6 +15,7 @@ import { useRestaurantReviews, isFeatured } from '../helpers/useReviews';
 import { useCity, sameCity, cityLabel } from '../helpers/useCity';
 import { useMenuOptions } from '../helpers/useMenuOptions';
 import { ItemSheet } from '../components/ItemSheet';
+import { openLabel, useNow } from '../helpers/storeHours';
 import { useActiveCoupons } from '../helpers/useCoupons';
 import type { ChosenOption } from '../helpers/useCart';
 
@@ -59,6 +60,7 @@ export function RestaurantMenu() {
   const bestCounts = useBestSellers(id ?? null);
   const reviews = useRestaurantReviews(id ?? null, 10);
   const { city: myCity, setCity } = useCity();
+  const now = useNow();
   const { byItem: optionGroups } = useMenuOptions(id ?? null);
   const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
   const hasOptions = (itemId: string) => !!optionGroups[itemId]?.some(g => g.options.some(o => o.available));
@@ -195,7 +197,10 @@ export function RestaurantMenu() {
 
 
   const promoStrips = generalPromos.length > 0 ? generalPromos : [];
-  const open = restaurant.is_open_today;
+  // Aberto = chave "Aberto" ligada E dentro do horário de funcionamento.
+  const status = openLabel(restaurant, now);
+  const open = status.open;
+  const outsideHours = !!restaurant.is_open_today && !open;
 
   return (
     <div className="min-h-screen bg-[#f7f5f0] pb-32">
@@ -227,7 +232,7 @@ export function RestaurantMenu() {
             {restaurant.description && <p className="text-[13px] text-[#6b6b6b] max-w-md">{restaurant.description}</p>}
             <div className="mt-1 flex flex-wrap justify-center gap-1.5">
               <span className={`inline-flex items-center gap-1 h-7 px-3 rounded-full text-[12px] font-bold ${open ? 'bg-[#e6f6ea] text-[#1b7a3a]' : 'bg-red-50 text-red-600'}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${open ? 'bg-[#2e9e4f]' : 'bg-red-500'}`} /> {open ? 'Aberto' : 'Fechado'}
+                <span className={`w-1.5 h-1.5 rounded-full ${open ? 'bg-[#2e9e4f]' : 'bg-red-500'}`} /> {status.label}
               </span>
               {!!restaurant.rating_count && (
                 <a href="#avaliacoes" className="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-white border border-[#f2cf73] text-[12px] font-bold text-[#1a1a1a]">
@@ -277,13 +282,13 @@ export function RestaurantMenu() {
               <div className="flex items-start gap-3">
                 <span className="w-10 h-10 rounded-full bg-white/80 text-[#b7791f] flex items-center justify-center shrink-0"><Moon size={18} /></span>
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold text-[#5c3d00]">Fechado no momento</p>
+                  <p className="font-bold text-[#5c3d00]">{outsideHours ? status.detail : 'Fechado no momento'}</p>
                   <p className="text-sm text-[#7a5a1a] mt-0.5">
                     Funciona das <b>{formatTime(restaurant.open_time)}</b> às <b>{formatTime(restaurant.close_time)}</b>. Dá uma olhada no cardápio e já escolhe o seu pedido.
                   </p>
                 </div>
               </div>
-              {!isOwner && (
+              {!isOwner && !outsideHours && (
                 <button
                   onClick={toggleOpenAlert}
                   disabled={openAlert.busy}

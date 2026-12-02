@@ -19,6 +19,7 @@ import { OwnerMenu } from '../components/OwnerMenu';
 import { RestaurantDetailsForm, type RestaurantDetails } from '../components/RestaurantDetailsForm';
 import { ItemOptionsEditor } from '../components/ItemOptionsEditor';
 import { CouponRequestCard } from '../components/CouponRequestCard';
+import { isOpenNow, useNow } from '../helpers/storeHours';
 import { NewOrderBanner } from '../components/OrderAlerts';
 import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect';
 import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
@@ -34,6 +35,7 @@ export function RestaurantDashboard() {
   const { restaurant, isLoading: restaurantLoading, createRestaurant, toggleOpenToday } = useMyRestaurant(user?.id ?? null);
 
   const [searchParams] = useSearchParams();
+  const now = useNow();
   const initialTab = searchParams.get('aba');
   const [tab, setTab] = useState<Tab>(
     initialTab === 'cardapio' || initialTab === 'promocoes' ? initialTab : 'pedidos',
@@ -199,6 +201,13 @@ export function RestaurantDashboard() {
             </button>
           )}
         </div>
+
+        {/* Chave ligada, mas fora do horário: o cliente vê "Fechado" */}
+        {restaurant?.is_open_today && !isOpenNow(restaurant, now) && (
+          <div className="mt-3 rounded-xl bg-[#fff3cc] border border-[#f5dc9a] px-3 py-2 text-xs text-[#7a4d00]">
+            Fora do horário de funcionamento ({restaurant.open_time?.slice(0, 5)}–{restaurant.close_time?.slice(0, 5)}): os clientes veem a loja como <b>fechada</b> até {restaurant.open_time?.slice(0, 5)}. Para mudar o horário, vá em Configurações → Dados do estabelecimento.
+          </div>
+        )}
 
         {/* Skeleton de carregamento */}
         {restaurantLoading ? (

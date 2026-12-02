@@ -16,6 +16,7 @@ import { RatingBadge } from '../components/Stars';
 import { BottomNav } from '../components/BottomNav';
 import { CityPicker } from '../components/CityPicker';
 import { useCity } from '../helpers/useCity';
+import { isOpenNow, openLabel, useNow } from '../helpers/storeHours';
 import { isFeatured } from '../helpers/useReviews';
 
 type QuickFilter = 'todos' | 'aberto' | 'frete' | 'promo';
@@ -66,7 +67,7 @@ function FeaturedCard({ r }: { r: Restaurant }) {
   return (
     <Link to={`/restaurantes/${r.id}`}
       className="shrink-0 w-[180px] bg-white rounded-[20px] overflow-hidden shadow-[0_4px_14px_rgba(40,20,10,0.07)] card-hover">
-      <div className={`relative h-[100px] bg-gradient-to-br from-[#3a1f0f] to-[#8a4a1a] ${r.is_open_today ? '' : 'grayscale'}`}>
+      <div className={`relative h-[100px] bg-gradient-to-br from-[#3a1f0f] to-[#8a4a1a] ${isOpenNow(r) ? '' : 'grayscale'}`}>
         {r.image_url
           ? <img src={r.image_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
           : <div className="w-full h-full flex items-center justify-center"><CatIcon size={40} className="text-white/85" /></div>}
@@ -84,7 +85,7 @@ function FeaturedCard({ r }: { r: Restaurant }) {
           {r.rating_count ? (
             <><Star size={12} className="fill-[#ffb800] text-[#ffb800]" /><b className="text-[#1a1a1a]">{Number(r.rating_avg).toFixed(1).replace('.', ',')}</b><span className="text-[#c9c9c9]">·</span></>
           ) : null}
-          {r.is_open_today ? `${r.delivery_time_min}–${r.delivery_time_max} min` : <span className="text-[#b4453a] font-semibold">Fechado</span>}
+          {isOpenNow(r) ? `${r.delivery_time_min}–${r.delivery_time_max} min` : <span className="text-[#b4453a] font-semibold">{openLabel(r).label}</span>}
         </p>
       </div>
     </Link>
@@ -94,6 +95,9 @@ function FeaturedCard({ r }: { r: Restaurant }) {
 export function Restaurants() {
   const { city } = useCity();
   const { restaurants, isLoading } = useRestaurants(city);
+  // Aberto = chave "Aberto" ligada E dentro do horário (atualiza a cada minuto).
+  const now = useNow();
+  const openNow = (r: Restaurant) => isOpenNow(r, now);
   const { user, logout } = useAuth();
   const { totalItems } = useCart();
   const [search, setSearch] = useState('');
@@ -117,22 +121,22 @@ export function Restaurants() {
   const filtered = restaurants
     .filter(r =>
       (category === 'todos' || r.category === category) &&
-      (quickFilter !== 'aberto' || r.is_open_today) &&
+      (quickFilter !== 'aberto' || openNow(r)) &&
       (quickFilter !== 'frete' || r.free_shipping) &&
       (quickFilter !== 'promo' || !!r.promo_text) &&
       (!q || r.name.toLowerCase().includes(q) || (r.description ?? '').toLowerCase().includes(q))
     )
     // Abertas primeiro; entre elas, as lojas em destaque (impulsionadas pelo admin).
-    .sort((a, b) => Number(b.is_open_today) - Number(a.is_open_today)
+    .sort((a, b) => Number(openNow(b)) - Number(openNow(a))
       || Number(isFeatured(b.featured_until)) - Number(isFeatured(a.featured_until)));
 
-  const openCount = restaurants.filter(r => r.is_open_today).length;
+  const openCount = restaurants.filter(openNow).length;
   const hasFilters = category !== 'todos' || quickFilter !== 'todos' || !!q;
 
   // "Em destaque": lojas impulsionadas; sem nenhuma, as abertas com foto (mais bem avaliadas primeiro).
   const boosted = restaurants.filter(r => isFeatured(r.featured_until));
-  const featured = (boosted.length ? boosted : restaurants.filter(r => r.is_open_today && r.image_url))
-    .sort((a, b) => Number(b.is_open_today) - Number(a.is_open_today) || Number(b.rating_avg ?? 0) - Number(a.rating_avg ?? 0))
+  const featured = (boosted.length ? boosted : restaurants.filter(r => openNow(r) && r.image_url))
+    .sort((a, b) => Number(openNow(b)) - Number(openNow(a)) || Number(b.rating_avg ?? 0) - Number(a.rating_avg ?? 0))
     .slice(0, 8);
 
   const headerBtn = 'relative flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white';
@@ -318,7 +322,8 @@ export function Restaurants() {
             filtered.map((restaurant, idx) => {
               const cat = getCategory(restaurant.category);
               const CatIcon = cat.icon;
-              const open = restaurant.is_open_today;
+              const status = openLabel(restaurant, now);
+              const open = status.open;
               return (
                 <Link
                   key={restaurant.id}
@@ -345,7 +350,7 @@ export function Restaurants() {
                       <h3 className="text-[15px] leading-snug font-bold text-[#1a1a1a] truncate">{restaurant.name}</h3>
                       <span className={`shrink-0 mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold ${open ? 'text-[#1b7a3a]' : 'text-[#b4453a]'}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${open ? 'bg-[#2e9e4f]' : 'bg-[#d0675c]'}`} />
-                        {open ? 'Aberto' : 'Fechado'}
+                        {status.label}
                       </span>
                     </div>
 
