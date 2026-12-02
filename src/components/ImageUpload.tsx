@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, X, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { translateError } from '../lib/errorMessages';
 
 /** Reduz a foto no próprio aparelho (máx. 1200px, WebP): carrega muito mais rápido no app. */
 async function compressImage(file: File, maxSide = 1200, quality = 0.82): Promise<Blob> {
@@ -60,7 +61,7 @@ export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral' }
       const { data } = supabase.storage.from('imagens').getPublicUrl(fileName);
       onUpload(data.publicUrl);
     } catch (err: any) {
-      setError(err.message || 'Erro ao fazer upload');
+      setError(translateError(err, 'Erro ao enviar a imagem. Tente de novo.'));
     } finally {
       setUploading(false);
       // Limpa o input para permitir re-upload do mesmo arquivo

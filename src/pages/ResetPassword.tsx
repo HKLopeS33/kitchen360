@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Leaf, Eye, EyeOff, Lock } from 'lucide-react';
+import { Leaf, Eye, EyeOff, Lock, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '../lib/supabase';
+import { supabase, RECOVERY_FLAG, RECOVERY_ERROR } from '../lib/supabase';
 import { Button } from '../components/Button';
 import logo from '../assets/logo.webp';
 
@@ -12,18 +12,61 @@ export function ResetPassword() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<'checking' | 'confirm' | 'ready' | 'invalid'>(() =>
+    new URLSearchParams(location.search).get('token_hash') ? 'confirm' : 'checking');
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState('');
+  const ready = status === 'ready';
 
-  // O Supabase redireciona para esta página com o token na URL (hash).
-  // O SDK detecta automaticamente o evento PASSWORD_RECOVERY e configura a sessão.
+  // O link do e-mail já foi confirmado pelo Supabase quando o app abriu
+  // (ver lib/supabase.ts). Aqui só confere se há sessão de redefinição.
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setReady(true);
-      }
+    let done = false;
+    const read = (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+    const fail = (msg: string) => { if (!done) { done = true; setReason(msg); setStatus('invalid'); } };
+    const ok = () => { if (!done) { done = true; setStatus('ready'); } };
+
+    // Link novo (token_hash): só é usado quando a pessoa toca em "Continuar".
+    // Assim o antivírus do e-mail (Outlook/Hotmail), que abre os links para
+    // conferir, não gasta o link antes dela.
+    if (new URLSearchParams(location.search).get('token_hash')) return;
+
+    const err = read(RECOVERY_ERROR);
+    if (err) {
+      fail(/expired|invalid/i.test(err)
+        ? 'Este link já foi usado ou expirou. Cada link vale uma vez só e por pouco tempo.'
+        : err);
+      return;
+    }
+
+    const check = async () => {
+      const flag = Number(read(RECOVERY_FLAG) || 0);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session && flag && Date.now() - flag < 60 * 60 * 1000) ok();
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' || (session && read(RECOVERY_FLAG))) ok();
     });
-    return () => subscription.unsubscribe();
+    void check();
+    const t = setTimeout(() => { void check().then(() => fail('Este link pode ter expirado ou já ter sido usado.')); }, 5000);
+    return () => { done = true; clearTimeout(t); subscription.unsubscribe(); };
   }, []);
+
+  const confirmLink = async () => {
+    const q = new URLSearchParams(location.search);
+    const token_hash = q.get('token_hash') ?? '';
+    setConfirming(true);
+    const { error } = await supabase.auth.verifyOtp({ token_hash, type: 'recovery' });
+    setConfirming(false);
+    if (error) {
+      setReason('Este link já foi usado ou expirou. Cada link vale uma vez só e por pouco tempo.');
+      setStatus('invalid');
+      return;
+    }
+    try { sessionStorage.setItem(RECOVERY_FLAG, String(Date.now())); } catch { /* ignore */ }
+    window.history.replaceState(null, '', '/redefinir-senha');
+    setStatus('ready');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +76,7 @@ export function ResetPassword() {
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw new Error(error.message);
+      try { sessionStorage.removeItem(RECOVERY_FLAG); } catch { /* ignore */ }
       toast.success('Senha redefinida com sucesso! Faça login.');
       await supabase.auth.signOut();
       navigate('/login', { replace: true });
@@ -60,14 +104,30 @@ export function ResetPassword() {
         </div>
 
         <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-[0_24px_64px_rgba(15,30,8,0.35)] p-6 sm:p-8 text-left animate-scale-in border border-white/40">
-          {!ready ? (
+          {status === 'confirm' ? (
+            <div className="text-center py-4 space-y-4">
+              <div className="w-14 h-14 rounded-full bg-[#eef5e6] flex items-center justify-center mx-auto">
+                <Lock size={26} className="text-[#2D5016]" />
+              </div>
+              <h2 className="text-xl font-black text-[#1a1a1a]">Redefinir sua senha</h2>
+              <p className="text-sm text-[#666] leading-relaxed">Toque em continuar para escolher uma senha nova.</p>
+              <Button type="button" onClick={confirmLink} disabled={confirming} className="w-full">
+                {confirming ? 'Conferindo...' : 'Continuar'}
+              </Button>
+            </div>
+          ) : status === 'checking' ? (
+            <div className="text-center py-8 space-y-3">
+              <Loader2 size={30} className="animate-spin text-[#6BA534] mx-auto" />
+              <p className="text-sm text-[#666]">Conferindo o link...</p>
+            </div>
+          ) : !ready ? (
             <div className="text-center py-4 space-y-3">
               <div className="w-14 h-14 rounded-full bg-orange-50 flex items-center justify-center mx-auto">
                 <Lock size={26} className="text-orange-400" />
               </div>
               <h2 className="text-xl font-black text-[#1a1a1a]">Link inválido ou expirado</h2>
               <p className="text-sm text-[#666] leading-relaxed">
-                Este link pode ter expirado. Solicite um novo link de redefinição.
+                {reason} Solicite um novo link e abra o e-mail mais recente.
               </p>
               <Link to="/esqueci-senha"
                 className="inline-block mt-2 text-sm font-bold text-[#2D5016] hover:underline">

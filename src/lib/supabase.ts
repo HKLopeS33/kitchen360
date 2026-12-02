@@ -7,7 +7,29 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Supabase URL e Anon Key são obrigatórios. Configure o arquivo .env');
 }
 
+/* Link de redefinição de senha: o Supabase confirma o link assim que o app
+   abre, antes de a tela "Redefinir senha" (carregada sob demanda) existir.
+   Guarda aqui que a pessoa veio por esse link, e o erro, se o link venceu. */
+export const RECOVERY_FLAG = 'pw-recovery';
+export const RECOVERY_ERROR = 'pw-recovery-error';
+try {
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const q = new URLSearchParams(location.search);
+  if (h.get('type') === 'recovery' || (location.pathname === '/redefinir-senha' && (q.get('code') || h.get('access_token')))) {
+    sessionStorage.setItem(RECOVERY_FLAG, String(Date.now()));
+    sessionStorage.removeItem(RECOVERY_ERROR);
+  }
+  const err = h.get('error_description') || q.get('error_description');
+  if (err && location.pathname === '/redefinir-senha') sessionStorage.setItem(RECOVERY_ERROR, err);
+} catch { /* sem sessionStorage */ }
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    try { sessionStorage.setItem(RECOVERY_FLAG, String(Date.now())); } catch { /* ignore */ }
+  }
+});
 
 /* ── Chamada das Edge Functions com sessão sempre válida ──
    No celular o token pode chegar vencido: o app ficou em segundo plano e a
