@@ -87,7 +87,7 @@ export function RestaurantMenu() {
   if (loadingRestaurant) {
     return (
       <div className="min-h-screen bg-[#f7f5f0] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#2D5016] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-[#d90b12] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -99,8 +99,8 @@ export function RestaurantMenu() {
   if (!restaurant || hiddenForMe) {
     return (
       <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center gap-4">
-        <p className="text-[#5c6556] px-6 text-center">{hiddenForMe ? 'Este estabelecimento não está disponível no momento.' : 'Restaurante não encontrado.'}</p>
-        <Link to="/restaurantes" className="text-[#2D5016] font-semibold hover:underline">Voltar</Link>
+        <p className="text-[#5e5e5e] px-6 text-center">{hiddenForMe ? 'Este estabelecimento não está disponível no momento.' : 'Restaurante não encontrado.'}</p>
+        <Link to="/restaurantes" className="text-[#d90b12] font-semibold hover:underline">Voltar</Link>
       </div>
     );
   }
@@ -137,7 +137,7 @@ export function RestaurantMenu() {
           </button>
           <span className="font-bold text-[#1a1a1a] truncate flex-1">{restaurant.name}</span>
           {!isOwner && totalItems > 0 && (
-            <Link to="/cart" className="relative flex items-center gap-2 bg-[#2D5016] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#3d6b1e] transition-colors">
+            <Link to="/cart" className="relative flex items-center gap-2 bg-[#d90b12] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#b8070d] transition-colors">
               <ShoppingCart size={16} />
               <span>{totalItems}</span>
               <span className="hidden sm:inline">· {formatPrice(totalPrice)}</span>
@@ -159,15 +159,15 @@ export function RestaurantMenu() {
                 {restaurant.description && <p className="text-sm text-[#666] mt-1">{restaurant.description}</p>}
               </div>
               <span className={`shrink-0 px-3 py-1 rounded-full text-xs font-bold ${
-                restaurant.is_open_today ? 'bg-[#e8f5e0] text-[#2D5016]' : 'bg-red-50 text-red-600'
+                restaurant.is_open_today ? 'bg-[#e6f6ea] text-[#1b7a3a]' : 'bg-red-50 text-red-600'
               }`}>
                 {restaurant.is_open_today ? 'Aberto' : 'Fechado'}
               </span>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-[#777]">
-              <span className="flex items-center gap-1.5"><Clock size={14} className="text-[#6BA534]" />{formatTime(restaurant.open_time)} – {formatTime(restaurant.close_time)}</span>
-              {restaurant.address && <span className="flex items-center gap-1.5"><MapPin size={14} className="text-[#6BA534]" />{restaurant.address}</span>}
-              {restaurant.phone && <span className="flex items-center gap-1.5"><Phone size={14} className="text-[#6BA534]" />{restaurant.phone}</span>}
+              <span className="flex items-center gap-1.5"><Clock size={14} className="text-[#e8590c]" />{formatTime(restaurant.open_time)} – {formatTime(restaurant.close_time)}</span>
+              {restaurant.address && <span className="flex items-center gap-1.5"><MapPin size={14} className="text-[#e8590c]" />{restaurant.address}</span>}
+              {restaurant.phone && <span className="flex items-center gap-1.5"><Phone size={14} className="text-[#e8590c]" />{restaurant.phone}</span>}
             </div>
           </div>
         </div>
@@ -190,8 +190,8 @@ export function RestaurantMenu() {
                 disabled={openAlert.busy}
                 className={`mt-3 w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
                   openAlert.active
-                    ? 'bg-white text-[#2D5016] border border-[#cfe3bd]'
-                    : 'bg-[#2D5016] text-white hover:bg-[#3d6b1e]'
+                    ? 'bg-white text-[#d90b12] border border-[#f5dc9a]'
+                    : 'bg-[#d90b12] text-white hover:bg-[#b8070d]'
                 }`}
               >
                 {openAlert.active
@@ -250,7 +250,7 @@ export function RestaurantMenu() {
                     <Tag size={13} /> Em promoção
                   </h2>
                 ) : (
-                  <h2 className="text-xs font-black uppercase tracking-widest text-[#6BA534] mb-3 px-1">{cat}</h2>
+                  <h2 className="text-xs font-black uppercase tracking-widest text-[#e8590c] mb-3 px-1">{cat}</h2>
                 )}
                 <div className="space-y-3">
                   {grouped[cat].map(item => {
@@ -260,7 +260,7 @@ export function RestaurantMenu() {
                         {item.image_url ? (
                           <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" width={96} height={96} className="w-24 h-24 object-cover rounded-xl shrink-0" />
                         ) : (
-                          <div aria-hidden className="w-24 h-24 rounded-xl shrink-0 bg-gradient-to-br from-[#f3f8ec] to-[#e4f0d6] flex items-center justify-center text-4xl">
+                          <div aria-hidden className="w-24 h-24 rounded-xl shrink-0 bg-gradient-to-br from-[#fff8e3] to-[#ffefc2] flex items-center justify-center text-4xl">
                             {categoryEmoji(item.category, item.name)}
                           </div>
                         )}
@@ -284,7 +284,7 @@ export function RestaurantMenu() {
                               {item.original_price && (
                                 <span className="text-xs text-[#aaa] line-through">{formatPrice(item.original_price)}</span>
                               )}
-                              <span className={`font-black ${item.original_price ? 'text-orange-500' : 'text-[#2D5016]'}`}>{formatPrice(item.price)}</span>
+                              <span className={`font-black ${item.original_price ? 'text-orange-500' : 'text-[#d90b12]'}`}>{formatPrice(item.price)}</span>
                             </span>
                             {isOwner ? (
                               <span className="text-xs text-[#bbb] italic">Conta de estabelecimento</span>
@@ -292,7 +292,7 @@ export function RestaurantMenu() {
                               <button
                                 onClick={() => handleAdd(item)}
                                 disabled={!restaurant.is_open_today}
-                                className="flex items-center gap-1.5 bg-gradient-to-b from-[#356019] to-[#2D5016] disabled:from-gray-200 disabled:to-gray-200 disabled:text-gray-400 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-[0_2px_10px_rgba(45,80,22,0.25)] hover:brightness-110 active:scale-95 transition-all"
+                                className="flex items-center gap-1.5 bg-gradient-to-b from-[#c4080f] to-[#d90b12] disabled:from-gray-200 disabled:to-gray-200 disabled:text-gray-400 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-[0_2px_10px_rgba(217,11,18,0.25)] hover:brightness-110 active:scale-95 transition-all"
                               >
                                 <Plus size={15} /> Adicionar
                               </button>
@@ -300,14 +300,14 @@ export function RestaurantMenu() {
                               <div className="flex items-center gap-2">
                                 <button
                                   onClick={() => updateQty(item.id, qty - 1)}
-                                  className="w-8 h-8 rounded-xl bg-[#e8f5e0] text-[#2D5016] flex items-center justify-center hover:bg-[#d0edc0] transition-colors"
+                                  className="w-8 h-8 rounded-xl bg-[#fff3cc] text-[#d90b12] flex items-center justify-center hover:bg-[#ffe7a0] transition-colors"
                                 >
                                   <Minus size={15} />
                                 </button>
-                                <span className="font-black text-[#2D5016] w-5 text-center">{qty}</span>
+                                <span className="font-black text-[#d90b12] w-5 text-center">{qty}</span>
                                 <button
                                   onClick={() => handleAdd(item)}
-                                  className="w-8 h-8 rounded-xl bg-[#2D5016] text-white flex items-center justify-center hover:bg-[#3d6b1e] transition-colors"
+                                  className="w-8 h-8 rounded-xl bg-[#d90b12] text-white flex items-center justify-center hover:bg-[#b8070d] transition-colors"
                                 >
                                   <Plus size={15} />
                                 </button>

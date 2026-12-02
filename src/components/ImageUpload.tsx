@@ -89,7 +89,7 @@ export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral' }
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#6BA534] hover:text-[#2D5016] border border-gray-200 hover:border-[#6BA534] rounded-xl px-3 py-2 transition-all disabled:opacity-50"
+            className="flex items-center gap-1.5 text-sm font-semibold text-[#e8590c] hover:text-[#d90b12] border border-gray-200 hover:border-[#e8590c] rounded-xl px-3 py-2 transition-all disabled:opacity-50"
           >
             {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}
             {uploading ? 'Enviando...' : 'Trocar foto'}
@@ -100,7 +100,7 @@ export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral' }
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="flex items-center gap-2 text-sm font-semibold text-[#6BA534] hover:text-[#2D5016] border border-dashed border-gray-300 hover:border-[#6BA534] hover:bg-[#f9fdf6] rounded-xl px-4 py-2.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 text-sm font-semibold text-[#e8590c] hover:text-[#d90b12] border border-dashed border-gray-300 hover:border-[#e8590c] hover:bg-[#fffcf2] rounded-xl px-4 py-2.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {uploading
             ? <><Loader2 size={15} className="animate-spin" /> Enviando...</>

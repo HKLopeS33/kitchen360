@@ -4,11 +4,11 @@ import { CheckCircle, XCircle, Clock, ArrowLeft, MapPin } from 'lucide-react';
 
 const config = {
   sucesso: {
-    icon: <CheckCircle size={64} className="text-[#2D5016]" />,
+    icon: <CheckCircle size={64} className="text-[#1b7a3a]" />,
     title: 'Pagamento aprovado!',
     desc: 'Seu pedido foi confirmado e o estabelecimento já está preparando.',
-    bg: 'bg-[#e8f5e0]',
-    color: 'text-[#2D5016]',
+    bg: 'bg-[#e6f6ea]',
+    color: 'text-[#1b7a3a]',
   },
   pendente: {
     icon: <Clock size={64} className="text-yellow-500" />,
@@ -66,15 +66,15 @@ export function PaymentStatus() {
         <div className={`space-y-3 ${willRedirect ? '' : 'mt-6'}`}>
           {willRedirect && (
             <Link to={`/pedido/${orderId}`}
-              className="flex items-center justify-center gap-2 bg-gradient-to-b from-[#356019] to-[#2D5016] text-white font-semibold px-6 py-3 rounded-xl shadow-[0_2px_10px_rgba(45,80,22,0.28)] hover:brightness-110 active:scale-[0.98] transition-all">
+              className="flex items-center justify-center gap-2 bg-gradient-to-b from-[#c4080f] to-[#d90b12] text-white font-semibold px-6 py-3 rounded-xl shadow-[0_2px_10px_rgba(217,11,18,0.28)] hover:brightness-110 active:scale-[0.98] transition-all">
               <MapPin size={16} /> Acompanhar pedido agora
             </Link>
           )}
           <Link to="/restaurantes"
             className={`flex items-center justify-center gap-2 font-semibold px-6 py-3 rounded-xl transition-colors ${
               willRedirect
-                ? 'bg-white text-[#2D5016] hover:bg-gray-50'
-                : 'bg-[#2D5016] text-white hover:bg-[#3d6b1e]'
+                ? 'bg-white text-[#d90b12] hover:bg-gray-50'
+                : 'bg-[#d90b12] text-white hover:bg-[#b8070d]'
             }`}>
             <ArrowLeft size={16} /> Voltar aos estabelecimentos
           </Link>

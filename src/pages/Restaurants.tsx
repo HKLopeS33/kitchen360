@@ -29,8 +29,8 @@ function Chip({ active, onClick, icon, children }: { active: boolean; onClick: (
       aria-pressed={active}
       className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap border ${
         active
-          ? 'bg-[#2D5016] border-[#2D5016] text-white'
-          : 'bg-white border-[#e3e8dd] text-[#3f4a38] hover:border-[#bcd9a4]'
+          ? 'bg-[#d90b12] border-[#d90b12] text-white'
+          : 'bg-white border-[#ebe6dc] text-[#3d3d3d] hover:border-[#f2cf73]'
       }`}
     >
       {icon}
@@ -74,12 +74,12 @@ export function Restaurants() {
   const title = category === 'todos' ? 'Estabelecimentos' : getCategory(category).labelPlural;
   const hasFilters = category !== 'todos' || quickFilter !== 'todos' || !!q;
 
-  const iconBtn = 'relative flex items-center justify-center w-10 h-10 rounded-full bg-[#f1f5ec] hover:bg-[#e3ede0] text-[#2D5016]';
+  const iconBtn = 'relative flex items-center justify-center w-10 h-10 rounded-full bg-[#fff7dc] hover:bg-[#f0e6cf] text-[#d90b12]';
 
   return (
     <div className="min-h-screen bg-[#f7f5f0]">
       {/* Header */}
-      <header className="bg-white/95 backdrop-blur-md border-b border-[#eceee8] sticky top-0 z-30">
+      <header className="bg-white/95 backdrop-blur-md border-b border-[#eeebe4] sticky top-0 z-30">
         <div className={`${CONTAINER} h-16 flex items-center justify-between gap-3`}>
           <Link to="/" className="flex items-center gap-2 min-w-0">
             <img src={logo} alt="Pá Pum" width={56} height={42} className="h-11 w-auto object-contain shrink-0" />
@@ -89,7 +89,7 @@ export function Restaurants() {
             {user ? (
               user.role === 'restaurant_owner' ? (
                 <>
-                  <Link to="/meu-restaurante" className="flex items-center gap-1.5 h-10 px-3 rounded-full bg-[#f1f5ec] text-sm font-semibold text-[#2D5016]">
+                  <Link to="/meu-restaurante" className="flex items-center gap-1.5 h-10 px-3 rounded-full bg-[#fff7dc] text-sm font-semibold text-[#d90b12]">
                     <UtensilsCrossed size={15} /> <span className="hidden sm:inline">Meu estabelecimento</span><span className="sm:hidden">Painel</span>
                   </Link>
                   <NotificationBell userId={user.id} />
@@ -114,9 +114,9 @@ export function Restaurants() {
                     <button
                       onClick={() => setMenuOpen(o => !o)}
                       aria-label="Minha conta"
-                      className="flex items-center gap-1 h-10 pl-1 pr-2 rounded-full bg-[#f1f5ec] hover:bg-[#e3ede0] text-[#2D5016]"
+                      className="flex items-center gap-1 h-10 pl-1 pr-2 rounded-full bg-[#fff7dc] hover:bg-[#f0e6cf] text-[#d90b12]"
                     >
-                      <span className="w-8 h-8 rounded-full bg-[#2D5016] text-white text-sm font-bold flex items-center justify-center uppercase">
+                      <span className="w-8 h-8 rounded-full bg-[#d90b12] text-white text-sm font-bold flex items-center justify-center uppercase">
                         {user.name?.trim()?.[0] ?? <User size={15} />}
                       </span>
                       <ChevronDown size={14} className={`transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
@@ -128,16 +128,16 @@ export function Restaurants() {
                         </div>
                         <Link to="/meus-pedidos" onClick={() => setMenuOpen(false)}
                           className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#444] hover:bg-[#f7f5f0]">
-                          <Package size={15} className="text-[#6BA534]" /> Pedidos
+                          <Package size={15} className="text-[#e8590c]" /> Pedidos
                         </Link>
                         <Link to="/meus-dados" onClick={() => setMenuOpen(false)}
                           className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#444] hover:bg-[#f7f5f0]">
-                          <User size={15} className="text-[#6BA534]" /> Meu perfil
+                          <User size={15} className="text-[#e8590c]" /> Meu perfil
                         </Link>
                         {user.role === 'admin' && (
                           <Link to="/admin" onClick={() => setMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-[#2D5016] hover:bg-[#e8f5e0]">
-                            <ShieldCheck size={15} className="text-[#6BA534]" /> Painel administrativo
+                            className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-[#d90b12] hover:bg-[#fff3cc]">
+                            <ShieldCheck size={15} className="text-[#e8590c]" /> Painel administrativo
                           </Link>
                         )}
                         <div className="border-t border-gray-100 my-1" />
@@ -153,7 +153,7 @@ export function Restaurants() {
                 </>
               )
             ) : (
-              <Link to="/login" className="h-10 px-4 rounded-full bg-[#2D5016] text-white text-sm font-semibold flex items-center">
+              <Link to="/login" className="h-10 px-4 rounded-full bg-[#d90b12] text-white text-sm font-semibold flex items-center">
                 Entrar
               </Link>
             )}
@@ -166,28 +166,28 @@ export function Restaurants() {
         {/* Título + busca */}
         <section className="flex flex-col gap-4 animate-fade-in-up">
           <div>
-            <p className="flex items-center gap-1 text-[13px] font-semibold text-[#3f7a1f]">
+            <p className="flex items-center gap-1 text-[13px] font-semibold text-[#c4080f]">
               <MapPin size={14} /> Floresta, PE
             </p>
-            <h1 className="mt-1 text-[26px] sm:text-3xl leading-tight font-black tracking-tight text-[#1f3a0f]">{title}</h1>
+            <h1 className="mt-1 text-[26px] sm:text-3xl leading-tight font-black tracking-tight text-[#5c0306]">{title}</h1>
             {!isLoading && (
-              <p className="mt-1 text-sm text-[#5c6556]">
-                <span className="font-semibold text-[#2D5016]">{openCount} abertos agora</span>
+              <p className="mt-1 text-sm text-[#5e5e5e]">
+                <span className="font-semibold text-[#d90b12]">{openCount} abertos agora</span>
                 {' · '}{restaurants.length} no total
               </p>
             )}
           </div>
 
-          <label className="flex items-center gap-2.5 h-12 px-4 bg-white border border-[#e3e8dd] rounded-2xl focus-within:border-[#6BA534] focus-within:ring-4 focus-within:ring-[#6BA534]/10">
-            <Search size={18} className="text-[#8a9483] shrink-0" />
+          <label className="flex items-center gap-2.5 h-12 px-4 bg-white border border-[#ebe6dc] rounded-2xl focus-within:border-[#e8590c] focus-within:ring-4 focus-within:ring-[#e8590c]/10">
+            <Search size={18} className="text-[#8a8a8a] shrink-0" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Buscar restaurante ou prato"
-              className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-[#1a1a1a] placeholder:text-[#7a8274]"
+              className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-[#1a1a1a] placeholder:text-[#7a7a7a]"
             />
             {search && (
-              <button onClick={() => setSearch('')} aria-label="Limpar busca" className="shrink-0 w-7 h-7 -mr-1 rounded-full bg-[#f1f5ec] text-[#6b7465] flex items-center justify-center">
+              <button onClick={() => setSearch('')} aria-label="Limpar busca" className="shrink-0 w-7 h-7 -mr-1 rounded-full bg-[#fff7dc] text-[#6b6b6b] flex items-center justify-center">
                 <X size={14} />
               </button>
             )}
@@ -208,7 +208,7 @@ export function Restaurants() {
             })}
           </div>
           <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
-            <Chip active={quickFilter === 'aberto'} onClick={() => toggleQuick('aberto')} icon={<span className={`w-2 h-2 rounded-full ${quickFilter === 'aberto' ? 'bg-white' : 'bg-[#6BA534]'}`} />}>
+            <Chip active={quickFilter === 'aberto'} onClick={() => toggleQuick('aberto')} icon={<span className={`w-2 h-2 rounded-full ${quickFilter === 'aberto' ? 'bg-white' : 'bg-[#e8590c]'}`} />}>
               Aberto agora
             </Chip>
             <Chip active={quickFilter === 'frete'} onClick={() => toggleQuick('frete')} icon={<Bike size={15} />}>
@@ -228,7 +228,7 @@ export function Restaurants() {
             <h2 className="text-base font-bold text-[#1a1a1a]">
               {hasFilters ? 'Resultados' : 'Todos os estabelecimentos'}
             </h2>
-            {!isLoading && <span className="text-xs text-[#5c6556]">{filtered.length} {filtered.length === 1 ? 'local' : 'locais'}</span>}
+            {!isLoading && <span className="text-xs text-[#5e5e5e]">{filtered.length} {filtered.length === 1 ? 'local' : 'locais'}</span>}
           </div>
 
           {isLoading ? (
@@ -244,17 +244,17 @@ export function Restaurants() {
             ))
           ) : filtered.length === 0 ? (
             <div className="text-center py-14 px-6 bg-white rounded-2xl animate-fade-in">
-              <div className="w-14 h-14 rounded-full bg-[#e8f5e0] flex items-center justify-center mx-auto mb-3">
-                <Search size={24} className="text-[#6BA534]" />
+              <div className="w-14 h-14 rounded-full bg-[#fff3cc] flex items-center justify-center mx-auto mb-3">
+                <Search size={24} className="text-[#e8590c]" />
               </div>
               <p className="text-[#1a1a1a] font-semibold">Nenhum estabelecimento encontrado</p>
-              <p className="text-sm text-[#5c6556] mt-1">
+              <p className="text-sm text-[#5e5e5e] mt-1">
                 {q ? 'Tente buscar por outro nome.' : 'Ainda não há estabelecimentos nessa categoria.'}
               </p>
               {hasFilters && (
                 <button
                   onClick={() => { setSearch(''); setCategory('todos'); setQuickFilter('todos'); }}
-                  className="mt-4 h-9 px-4 rounded-full bg-[#2D5016] text-white text-sm font-semibold"
+                  className="mt-4 h-9 px-4 rounded-full bg-[#d90b12] text-white text-sm font-semibold"
                 >
                   Limpar filtros
                 </button>
@@ -270,17 +270,17 @@ export function Restaurants() {
                   key={restaurant.id}
                   to={`/restaurantes/${restaurant.id}`}
                   style={{ animationDelay: `${Math.min(idx, 8) * 40}ms` }}
-                  className="flex gap-3 p-3 bg-white rounded-2xl border border-[#eceee8] hover:border-[#cfe9ba] card-hover animate-fade-in-up"
+                  className="flex gap-3 p-3 bg-white rounded-2xl border border-[#eeebe4] hover:border-[#f5d98c] card-hover animate-fade-in-up"
                 >
                   {/* Logo */}
-                  <div className={`relative w-[72px] h-[72px] shrink-0 rounded-xl overflow-hidden bg-[#f1f5ec] ${open ? '' : 'grayscale opacity-60'}`}>
+                  <div className={`relative w-[72px] h-[72px] shrink-0 rounded-xl overflow-hidden bg-[#fff7dc] ${open ? '' : 'grayscale opacity-60'}`}>
                     {restaurant.image_url ? (
                       <img src={restaurant.image_url} alt="" width={72} height={72} decoding="async"
                         loading={idx < 4 ? 'eager' : 'lazy'} fetchPriority={idx < 2 ? 'high' : 'auto'}
                         className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <CatIcon size={28} className="text-[#6BA534]" />
+                        <CatIcon size={28} className="text-[#e8590c]" />
                       </div>
                     )}
                   </div>
@@ -289,17 +289,17 @@ export function Restaurants() {
                   <div className="flex-1 min-w-0 flex flex-col">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-[15px] leading-snug font-bold text-[#1a1a1a] truncate">{restaurant.name}</h3>
-                      <span className={`shrink-0 mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${open ? 'text-[#3f7a1f]' : 'text-[#b4453a]'}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${open ? 'bg-[#6BA534]' : 'bg-[#d0675c]'}`} />
+                      <span className={`shrink-0 mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${open ? 'text-[#1b7a3a]' : 'text-[#b4453a]'}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${open ? 'bg-[#2e9e4f]' : 'bg-[#d0675c]'}`} />
                         {open ? 'Aberto' : 'Fechado'}
                       </span>
                     </div>
 
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#6b7465] min-w-0">
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#6b6b6b] min-w-0">
                       <span className="shrink-0">{cat.label}</span>
                       {open && (
                         <>
-                          <span className="text-[#c6cbc1]">•</span>
+                          <span className="text-[#c9c9c9]">•</span>
                           <span className="shrink-0 inline-flex items-center gap-1">
                             <Timer size={12} /> {restaurant.delivery_time_min}–{restaurant.delivery_time_max} min
                           </span>
@@ -308,7 +308,7 @@ export function Restaurants() {
                     </p>
 
                     {restaurant.description && (
-                      <p className="mt-1 text-xs text-[#5c6556] line-clamp-1">{restaurant.description}</p>
+                      <p className="mt-1 text-xs text-[#5e5e5e] line-clamp-1">{restaurant.description}</p>
                     )}
 
                     {(restaurant.free_shipping || restaurant.promo_text) && (
@@ -326,13 +326,13 @@ export function Restaurants() {
                       </div>
                     )}
 
-                    <p className="mt-auto pt-1.5 flex items-center gap-1.5 text-[11px] text-[#6b7465] min-w-0">
+                    <p className="mt-auto pt-1.5 flex items-center gap-1.5 text-[11px] text-[#6b6b6b] min-w-0">
                       <span className="shrink-0 inline-flex items-center gap-1">
                         <Clock size={11} /> {formatTime(restaurant.open_time)}–{formatTime(restaurant.close_time)}
                       </span>
                       {restaurant.address && (
                         <>
-                          <span className="text-[#c6cbc1]">•</span>
+                          <span className="text-[#c9c9c9]">•</span>
                           <MapPin size={11} className="shrink-0" />
                           <span className="truncate">{restaurant.address}</span>
                         </>

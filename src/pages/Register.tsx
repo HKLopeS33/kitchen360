@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Leaf, Eye, EyeOff, User, UtensilsCrossed } from 'lucide-react';
+import { Zap, Eye, EyeOff, User, UtensilsCrossed } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
 import { Button } from '../components/Button';
@@ -41,24 +41,24 @@ export function Register() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden bg-gradient-to-br from-[#1f3d0f] via-[#2D5016] to-[#4a8526]">
+    <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden bg-gradient-to-br from-[#6e0408] via-[#d90b12] to-[#e30613]">
       {/* Formas decorativas de fundo */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 -right-24 w-80 h-80 rounded-full bg-[#6BA534]/25 blur-3xl" />
-        <div className="absolute -bottom-40 -left-28 w-96 h-96 rounded-full bg-[#9fd66c]/20 blur-3xl" />
-        <Leaf size={140} className="absolute -bottom-8 -right-10 text-white/5 rotate-[18deg]" />
-        <Leaf size={100} className="absolute top-10 left-16 text-white/5 rotate-[-24deg]" />
+        <div className="absolute -top-32 -right-24 w-80 h-80 rounded-full bg-[#e8590c]/25 blur-3xl" />
+        <div className="absolute -bottom-40 -left-28 w-96 h-96 rounded-full bg-[#ffd000]/20 blur-3xl" />
+        <Zap size={140} className="absolute -bottom-8 -right-10 text-white/5 rotate-[18deg]" />
+        <Zap size={100} className="absolute top-10 left-16 text-white/5 rotate-[-24deg]" />
       </div>
 
       <div className="relative w-full max-w-sm">
         <div className="flex flex-col items-center mb-6 animate-fade-in-up">
           <img src={logo} alt="Pá Pum" className="w-48 sm:w-56 h-auto object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] mb-3" />
-          <p className="text-sm text-[#cfe9b8] font-medium mt-0.5">Pediu, pá pum, chegou!</p>
+          <p className="text-sm text-[#ffe48a] font-medium mt-0.5">Pediu, pá pum, chegou!</p>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-[0_24px_64px_rgba(15,30,8,0.35)] p-8 animate-scale-in border border-white/40">
+        <div className="bg-white rounded-3xl shadow-[0_24px_64px_rgba(60,10,10,0.35)] p-8 animate-scale-in border border-white/40">
           <h2 className="text-2xl font-black text-[#1a1a1a] mb-1">Criar conta</h2>
-          <p className="text-sm text-[#6BA534] font-semibold mb-6">Floresta - PE</p>
+          <p className="text-sm text-[#e8590c] font-semibold mb-6">Floresta - PE</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Tipo de conta */}
@@ -70,8 +70,8 @@ export function Register() {
                   onClick={() => setRole('client')}
                   className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all text-sm font-medium ${
                     role === 'client'
-                      ? 'border-[#2D5016] bg-[#e8f5e0] text-[#2D5016] glow-brand'
-                      : 'border-gray-200 text-[#777] hover:border-[#bcd9a4]'
+                      ? 'border-[#d90b12] bg-[#fff3cc] text-[#d90b12] glow-brand'
+                      : 'border-gray-200 text-[#777] hover:border-[#f2cf73]'
                   }`}
                 >
                   <User size={20} />
@@ -82,8 +82,8 @@ export function Register() {
                   onClick={() => setRole('restaurant_owner')}
                   className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all text-sm font-medium ${
                     role === 'restaurant_owner'
-                      ? 'border-[#2D5016] bg-[#e8f5e0] text-[#2D5016] glow-brand'
-                      : 'border-gray-200 text-[#777] hover:border-[#bcd9a4]'
+                      ? 'border-[#d90b12] bg-[#fff3cc] text-[#d90b12] glow-brand'
+                      : 'border-gray-200 text-[#777] hover:border-[#f2cf73]'
                   }`}
                 >
                   <UtensilsCrossed size={20} />
@@ -98,7 +98,7 @@ export function Register() {
               </label>
               <input
                 value={name} onChange={e => setName(e.target.value)} placeholder="Seu nome completo" required
-                className="w-full border-2 border-[#e3ede0] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#6BA534] focus:ring-4 focus:ring-[#6BA534]/12 transition-all"
+                className="w-full border-2 border-[#f0e6cf] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#e8590c] focus:ring-4 focus:ring-[#e8590c]/12 transition-all"
               />
             </div>
             {role === 'client' && (
@@ -106,7 +106,7 @@ export function Register() {
                 <label className="block text-sm font-semibold text-[#333] mb-1.5">Endereço de entrega</label>
                 <input
                   value={address} onChange={e => setAddress(e.target.value)} placeholder="Rua, número, bairro..."
-                  className="w-full border-2 border-[#e3ede0] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#6BA534] focus:ring-4 focus:ring-[#6BA534]/12 transition-all"
+                  className="w-full border-2 border-[#f0e6cf] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#e8590c] focus:ring-4 focus:ring-[#e8590c]/12 transition-all"
                 />
                 <p className="text-xs text-[#aaa] mt-1">Será usado automaticamente nos seus pedidos. Você pode alterá-lo depois.</p>
               </div>
@@ -116,7 +116,7 @@ export function Register() {
               <label className="block text-sm font-semibold text-[#333] mb-1.5">Email</label>
               <input
                 type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seu@email.com" required
-                className="w-full border-2 border-[#e3ede0] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#6BA534] focus:ring-4 focus:ring-[#6BA534]/12 transition-all"
+                className="w-full border-2 border-[#f0e6cf] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#e8590c] focus:ring-4 focus:ring-[#e8590c]/12 transition-all"
               />
             </div>
             <div>
@@ -125,7 +125,7 @@ export function Register() {
                 <input
                   type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
                   placeholder="Mínimo 6 caracteres" required
-                  className="w-full border-2 border-[#e3ede0] rounded-xl px-4 py-3 pr-11 text-sm outline-none focus:border-[#6BA534] focus:ring-4 focus:ring-[#6BA534]/12 transition-all"
+                  className="w-full border-2 border-[#f0e6cf] rounded-xl px-4 py-3 pr-11 text-sm outline-none focus:border-[#e8590c] focus:ring-4 focus:ring-[#e8590c]/12 transition-all"
                 />
                 <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#aaa] hover:text-[#555]">
                   {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -140,11 +140,11 @@ export function Register() {
 
           <p className="text-center text-sm text-[#777] mt-5">
             Já tem conta?{' '}
-            <Link to="/login" className="text-[#2D5016] font-semibold hover:underline">Entrar</Link>
+            <Link to="/login" className="text-[#d90b12] font-semibold hover:underline">Entrar</Link>
           </p>
         </div>
 
-        <Link to="/restaurantes" className="block text-center text-sm text-[#cfe9b8] hover:text-white font-medium mt-6 transition-colors">
+        <Link to="/restaurantes" className="block text-center text-sm text-[#ffe48a] hover:text-white font-medium mt-6 transition-colors">
           ← Continuar explorando sem entrar
         </Link>
       </div>

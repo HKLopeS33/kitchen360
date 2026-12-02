@@ -142,12 +142,12 @@ export function RestaurantDashboard() {
       {/* Header */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-4 flex items-center justify-between">
-          <Link to="/restaurantes" className="flex items-center gap-2 text-[#2D5016] font-bold text-lg">
+          <Link to="/restaurantes" className="flex items-center gap-2 text-[#d90b12] font-bold text-lg">
             <img src={logo} alt="Pá Pum" className="h-10 w-auto object-contain" />
           </Link>
           <div className="flex items-center gap-2">
             <Link to="/restaurantes"
-              className="text-sm text-[#777] hover:text-[#2D5016] hidden sm:flex items-center gap-1 transition-colors mr-1">
+              className="text-sm text-[#777] hover:text-[#d90b12] hidden sm:flex items-center gap-1 transition-colors mr-1">
               <Eye size={15} /> Ver restaurantes
             </Link>
             <NotificationBell
@@ -167,7 +167,7 @@ export function RestaurantDashboard() {
             <h1 className="text-2xl font-black text-[#1a1a1a]">
               {restaurant ? restaurant.name : 'Meu Restaurante'}
             </h1>
-            <p className="text-sm text-[#6BA534]">Floresta - PE</p>
+            <p className="text-sm text-[#e8590c]">Floresta - PE</p>
           </div>
 
           {/* Toggle status — sempre visível */}
@@ -177,7 +177,7 @@ export function RestaurantDashboard() {
               disabled={toggling}
               className={`flex items-center gap-2 text-sm font-bold px-4 py-2.5 rounded-2xl border-2 transition-all disabled:opacity-50 ${
                 restaurant.is_open_today
-                  ? 'border-[#2D5016] bg-[#e8f5e0] text-[#2D5016]'
+                  ? 'border-[#1b7a3a] bg-[#e6f6ea] text-[#1b7a3a]'
                   : 'border-red-300 bg-red-50 text-red-600'
               }`}
             >
@@ -199,7 +199,7 @@ export function RestaurantDashboard() {
           /* Primeiro acesso — ainda não tem restaurante cadastrado */
           <div className="bg-white rounded-2xl shadow-sm p-6">
             <h2 className="font-bold text-[#1a1a1a] mb-5 flex items-center gap-2">
-              <Store size={18} className="text-[#6BA534]" /> Cadastre seu estabelecimento
+              <Store size={18} className="text-[#e8590c]" /> Cadastre seu estabelecimento
             </h2>
             <RestaurantDetailsForm
               restaurant={null}
@@ -209,19 +209,19 @@ export function RestaurantDashboard() {
             >
 
               {/* Resumo da política de assinatura + aceite */}
-              <div className="bg-[#f7fbf3] border border-[#e3ede0] rounded-2xl p-4 space-y-2.5">
+              <div className="bg-[#fffbef] border border-[#f0e6cf] rounded-2xl p-4 space-y-2.5">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={17} className="text-[#6BA534]" />
+                  <ShieldCheck size={17} className="text-[#e8590c]" />
                   <h3 className="font-bold text-sm text-[#1a1a1a]">Como funciona o uso da plataforma</h3>
                 </div>
                 <p className="text-xs text-[#666] leading-relaxed">
-                  Você terá <strong className="text-[#2D5016]">15 dias grátis</strong> para cadastrar seus produtos e
+                  Você terá <strong className="text-[#d90b12]">15 dias grátis</strong> para cadastrar seus produtos e
                   testar vendas reais. Depois desse período, o plano é uma
-                  <strong className="text-[#2D5016]"> mensalidade de R$ {Number(monthlyFee).toFixed(2).replace('.', ',')}</strong> mais
-                  <strong className="text-[#2D5016]"> {pctLabel(commissionPct)} sobre os pedidos pagos pelo app</strong>, separados
+                  <strong className="text-[#d90b12]"> mensalidade de R$ {Number(monthlyFee).toFixed(2).replace('.', ',')}</strong> mais
+                  <strong className="text-[#d90b12]"> {pctLabel(commissionPct)} sobre os pedidos pagos pelo app</strong>, separados
                   automaticamente pelo Mercado Pago. O mesmo plano vale para todos os estabelecimentos.
                 </p>
-                <Link to="/politica-assinatura" target="_blank" className="inline-block text-xs font-semibold text-[#6BA534] hover:text-[#2D5016] hover:underline">
+                <Link to="/politica-assinatura" target="_blank" className="inline-block text-xs font-semibold text-[#e8590c] hover:text-[#d90b12] hover:underline">
                   Ler a política de uso e assinatura completa →
                 </Link>
                 <label className="flex items-start gap-2.5 pt-1.5 cursor-pointer">
@@ -229,7 +229,7 @@ export function RestaurantDashboard() {
                     type="checkbox"
                     checked={acceptedTerms}
                     onChange={e => setAcceptedTerms(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded accent-[#2D5016] cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded accent-[#d90b12] cursor-pointer"
                   />
                   <span className="text-xs text-[#555] leading-relaxed">
                     Li e estou de acordo com a <strong>política de uso e assinatura</strong>, incluindo o período de
@@ -258,7 +258,7 @@ export function RestaurantDashboard() {
               const expired = remaining !== null && remaining < 0;
               const suspended = status === 'suspended';
 
-              let dot = 'bg-[#6BA534]';
+              let dot = 'bg-[#e8590c]';
               let label = 'Assinatura ativa';
               if (suspended || expired) { dot = 'bg-red-500'; label = suspended ? 'Conta suspensa' : 'Acesso vencido'; }
               else if (isTrial) { dot = 'bg-blue-400'; label = `Teste — ${remaining ?? 0}d restantes`; }
@@ -266,7 +266,7 @@ export function RestaurantDashboard() {
 
               return (
                 <Link to="/assinatura"
-                  className="flex items-center gap-2 mb-4 self-start bg-white rounded-xl shadow-sm px-3 py-2 border border-gray-100 hover:border-[#6BA534] hover:bg-[#f8fdf5] transition-all animate-fade-in-up">
+                  className="flex items-center gap-2 mb-4 self-start bg-white rounded-xl shadow-sm px-3 py-2 border border-gray-100 hover:border-[#e8590c] hover:bg-[#fffcf3] transition-all animate-fade-in-up">
                   <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dot} ${(suspended || expired) ? 'animate-pulse' : ''}`} />
                   <span className="text-xs font-semibold text-[#444]">{label}</span>
                   <ChevronRight size={13} className="text-[#aaa] ml-0.5" />
@@ -276,8 +276,8 @@ export function RestaurantDashboard() {
 
             {/* Compartilhar link da loja */}
             <div className="bg-white rounded-2xl shadow-sm p-4 mb-5 flex items-center gap-3 animate-fade-in-up">
-              <div className="w-10 h-10 rounded-xl bg-[#e8f5e0] flex items-center justify-center shrink-0">
-                <Share2 size={18} className="text-[#6BA534]" />
+              <div className="w-10 h-10 rounded-xl bg-[#fff3cc] flex items-center justify-center shrink-0">
+                <Share2 size={18} className="text-[#e8590c]" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-sm text-[#1a1a1a]">Compartilhe sua loja</p>
@@ -295,7 +295,7 @@ export function RestaurantDashboard() {
                     }
                   } catch { /* usuário cancelou o compartilhamento */ }
                 }}
-                className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-3.5 py-2.5 rounded-xl bg-[#2D5016] text-white hover:bg-[#3d6b1e] transition-colors"
+                className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-3.5 py-2.5 rounded-xl bg-[#d90b12] text-white hover:bg-[#b8070d] transition-colors"
               >
                 <Copy size={14} /> Copiar link
               </button>
@@ -313,8 +313,8 @@ export function RestaurantDashboard() {
                   onClick={() => setTab(t.key)}
                   className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
                     tab === t.key
-                      ? 'bg-gradient-to-b from-[#356019] to-[#2D5016] text-white shadow-[0_2px_10px_rgba(45,80,22,0.28)]'
-                      : 'text-[#777] hover:text-[#2D5016] hover:bg-[#f7f5f0]'
+                      ? 'bg-gradient-to-b from-[#c4080f] to-[#d90b12] text-white shadow-[0_2px_10px_rgba(217,11,18,0.28)]'
+                      : 'text-[#777] hover:text-[#d90b12] hover:bg-[#f7f5f0]'
                   }`}
                 >
                   {t.icon} {t.label}
@@ -330,48 +330,48 @@ export function RestaurantDashboard() {
               <div className="bg-white rounded-2xl shadow-sm p-6">
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
-                    <UtensilsCrossed size={18} className="text-[#6BA534]" /> Cardápio
+                    <UtensilsCrossed size={18} className="text-[#e8590c]" /> Cardápio
                     <span className="text-xs font-normal text-[#aaa]">({menuItems.length} itens)</span>
                   </h2>
                   <button onClick={openNewItem}
-                    className="flex items-center gap-1.5 bg-[#2D5016] text-white text-sm font-semibold px-3 py-2 rounded-xl hover:bg-[#3d6b1e] transition-colors">
+                    className="flex items-center gap-1.5 bg-[#d90b12] text-white text-sm font-semibold px-3 py-2 rounded-xl hover:bg-[#b8070d] transition-colors">
                     <Plus size={15} /> Novo item
                   </button>
                 </div>
 
                 {/* Formulário de item */}
                 {showItemForm && (
-                  <form onSubmit={handleSaveItem} className="border border-[#e8f5e0] rounded-2xl p-4 mb-5 space-y-3 bg-[#f9fdf6]">
+                  <form onSubmit={handleSaveItem} className="border border-[#fff3cc] rounded-2xl p-4 mb-5 space-y-3 bg-[#fffcf2]">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-[#2D5016]">{editingItem ? 'Editar item' : 'Novo item'}</span>
+                      <span className="text-sm font-bold text-[#d90b12]">{editingItem ? 'Editar item' : 'Novo item'}</span>
                       <button type="button" onClick={() => setShowItemForm(false)} className="text-[#aaa] hover:text-[#555]"><X size={18} /></button>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="col-span-2">
                         <label className="block text-xs font-semibold text-[#333] mb-1">Nome *</label>
                         <input value={itemForm.name} onChange={e => setItemForm(f => ({ ...f, name: e.target.value }))} placeholder="Ex: Frango Grelhado" required
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#2D5016] transition-all" />
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#333] mb-1">Preço (R$) *</label>
                         <input type="number" step="0.01" min="0" value={itemForm.price} onChange={e => setItemForm(f => ({ ...f, price: e.target.value }))} placeholder="0,00" required
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#2D5016] transition-all" />
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#333] mb-1">Categoria</label>
                         <input value={itemForm.category} onChange={e => setItemForm(f => ({ ...f, category: e.target.value }))} placeholder="Pratos, Lanches, Sucos…"
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#2D5016] transition-all" />
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
                       </div>
                       <div className="col-span-2">
                         <label className="block text-xs font-semibold text-[#333] mb-1">Descrição</label>
                         <input value={itemForm.description} onChange={e => setItemForm(f => ({ ...f, description: e.target.value }))} placeholder="Breve descrição do item"
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#2D5016] transition-all" />
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
                       </div>
                       <div className="col-span-2">
                         <ImageUpload currentUrl={itemForm.image_url || null} onUpload={url => setItemForm(f => ({ ...f, image_url: url }))} onRemove={() => setItemForm(f => ({ ...f, image_url: '' }))} folder="cardapio" aspectRatio="aspect-video" />
                       </div>
                       <div className="col-span-2 flex items-center gap-2">
-                        <input type="checkbox" id="available" checked={itemForm.available} onChange={e => setItemForm(f => ({ ...f, available: e.target.checked }))} className="w-4 h-4 accent-[#2D5016]" />
+                        <input type="checkbox" id="available" checked={itemForm.available} onChange={e => setItemForm(f => ({ ...f, available: e.target.checked }))} className="w-4 h-4 accent-[#d90b12]" />
                         <label htmlFor="available" className="text-sm text-[#555]">Disponível no cardápio</label>
                       </div>
                     </div>
@@ -390,21 +390,21 @@ export function RestaurantDashboard() {
                     <p className="text-xs text-[#888] -mt-1">Use as setas para escolher a ordem em que os itens aparecem para o cliente. Coloque os mais vendidos e os carros-chefes no topo.</p>
                     {Object.entries(menuItems.reduce<Record<string, MenuItem[]>>((acc, it) => { (acc[it.category] ??= []).push(it); return acc; }, {})).map(([cat, list]) => (
                       <div key={cat}>
-                        <p className="text-[11px] font-black uppercase tracking-widest text-[#6BA534] mb-2 px-1">{cat}</p>
+                        <p className="text-[11px] font-black uppercase tracking-widest text-[#e8590c] mb-2 px-1">{cat}</p>
                         <div className="space-y-2">
                           {list.map((item, idx) => (
                             <div key={item.id} className={`flex items-center gap-3 p-3 rounded-xl border ${item.available ? 'border-gray-100 bg-white' : 'border-gray-100 bg-gray-50 opacity-60'}`}>
                               <div className="flex flex-col shrink-0 -my-1">
-                                <button aria-label={`Subir ${item.name}`} disabled={idx === 0} onClick={() => moveItem(item, -1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#2D5016] disabled:opacity-25"><ChevronUp size={16} /></button>
-                                <button aria-label={`Descer ${item.name}`} disabled={idx === list.length - 1} onClick={() => moveItem(item, 1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#2D5016] disabled:opacity-25"><ChevronDown size={16} /></button>
+                                <button aria-label={`Subir ${item.name}`} disabled={idx === 0} onClick={() => moveItem(item, -1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#d90b12] disabled:opacity-25"><ChevronUp size={16} /></button>
+                                <button aria-label={`Descer ${item.name}`} disabled={idx === list.length - 1} onClick={() => moveItem(item, 1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#d90b12] disabled:opacity-25"><ChevronDown size={16} /></button>
                               </div>
                               {item.image_url && <img src={item.image_url} alt={item.name} className="w-12 h-12 object-cover rounded-lg shrink-0" />}
                               <div className="flex-1 min-w-0">
                                 <p className="font-semibold text-sm text-[#1a1a1a] truncate">{item.name}</p>
-                                <p className="text-xs text-[#6BA534]">R$ {Number(item.price).toFixed(2).replace('.', ',')}{!item.image_url && <span className="text-[#c08a2e]"> · sem foto</span>}</p>
+                                <p className="text-xs text-[#e8590c]">R$ {Number(item.price).toFixed(2).replace('.', ',')}{!item.image_url && <span className="text-[#c08a2e]"> · sem foto</span>}</p>
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
-                                <button onClick={() => openEditItem(item)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-[#2D5016] transition-colors"><Pencil size={15} /></button>
+                                <button onClick={() => openEditItem(item)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-[#d90b12] transition-colors"><Pencil size={15} /></button>
                                 <button onClick={() => handleDeleteItem(item.id)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-red-500 transition-colors"><Trash2 size={15} /></button>
                               </div>
                             </div>
@@ -463,7 +463,7 @@ const toDateInput = (iso: string | null) =>
 function promoStatus(p: Promotion): { label: string; cls: string } {
   if (!p.is_active) return { label: 'Pausada', cls: 'bg-gray-100 text-[#888]' };
   if (p.ends_at && new Date(p.ends_at).getTime() <= Date.now()) return { label: 'Encerrada', cls: 'bg-red-50 text-red-500' };
-  return { label: 'Ativa', cls: 'bg-[#e8f5e0] text-[#2D5016]' };
+  return { label: 'Ativa', cls: 'bg-[#e6f6ea] text-[#1b7a3a]' };
 }
 
 function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate, onToggle, onRemove }: {
@@ -590,20 +590,20 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
   };
 
   const TYPE_LABEL: Record<string, string> = { promo: 'Promoção', combo: 'Combo', desconto: 'Desconto' };
-  const inputCls = 'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all';
+  const inputCls = 'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all';
   const availableItems = menuItems.filter(i => i.available || i.id === form.menu_item_id);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
-          <Tag size={18} className="text-[#6BA534]" /> Promoções
+          <Tag size={18} className="text-[#e8590c]" /> Promoções
           <span className="text-xs font-normal text-[#aaa]">({promotions.length})</span>
         </h2>
         {editing === null && (
           <button
             onClick={openNew}
-            className="flex items-center gap-1.5 text-sm font-bold text-white bg-[#2D5016] hover:bg-[#3d6b1e] px-3 py-2 rounded-xl transition-colors"
+            className="flex items-center gap-1.5 text-sm font-bold text-white bg-[#d90b12] hover:bg-[#b8070d] px-3 py-2 rounded-xl transition-colors"
           >
             <Plus size={15} /> Nova promoção
           </button>
@@ -612,9 +612,9 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
 
       {/* Formulário (criar / editar) */}
       {editing !== null && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm p-5 space-y-4 border border-[#e8f5e0] animate-scale-in">
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm p-5 space-y-4 border border-[#fff3cc] animate-scale-in">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-sm text-[#2D5016]">{editing === 'new' ? 'Nova promoção' : 'Editar promoção'}</h3>
+            <h3 className="font-bold text-sm text-[#d90b12]">{editing === 'new' ? 'Nova promoção' : 'Editar promoção'}</h3>
             <button type="button" onClick={close} aria-label="Fechar" className="w-8 h-8 rounded-full flex items-center justify-center text-[#999] hover:bg-gray-100">
               <X size={16} />
             </button>
@@ -638,7 +638,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
 
           {/* Preço */}
           {linkedItem ? (
-            <div className="rounded-xl bg-[#f7faf4] border border-[#e8f5e0] p-3 space-y-3">
+            <div className="rounded-xl bg-[#fffbf0] border border-[#fff3cc] p-3 space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-[#777]">Preço normal</span>
                 <span className="font-bold text-[#1a1a1a]">{brl(Number(linkedItem.price))}</span>
@@ -656,7 +656,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
                 </div>
               </div>
               {autoBadge && (
-                <p className="text-xs text-[#2D5016]">
+                <p className="text-xs text-[#d90b12]">
                   Cliente vê <span className="line-through text-[#aaa]">{brl(basePrice)}</span>{' '}
                   <strong className="text-orange-500">{brl(promoNum)}</strong> · economia de {brl(basePrice - promoNum)}
                 </p>
@@ -728,7 +728,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
             const st = promoStatus(p);
             const busy = busyId === p.id;
             return (
-              <div key={p.id} className={`bg-white rounded-2xl shadow-sm p-4 ${editing === p.id ? 'ring-2 ring-[#2D5016]/20' : ''}`}>
+              <div key={p.id} className={`bg-white rounded-2xl shadow-sm p-4 ${editing === p.id ? 'ring-2 ring-[#d90b12]/20' : ''}`}>
                 <div className="flex items-start gap-3">
                   {(item?.image_url || p.image_url) && (
                     <img src={item?.image_url ?? p.image_url ?? ''} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" />
@@ -750,7 +750,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
                           {(item?.price ?? p.original_price) != null && (
                             <span className="text-xs text-[#bbb] line-through">{brl(Number(item?.price ?? p.original_price))}</span>
                           )}
-                          <span className="text-sm font-black text-[#2D5016]">{brl(Number(p.promo_price))}</span>
+                          <span className="text-sm font-black text-[#d90b12]">{brl(Number(p.promo_price))}</span>
                         </>
                       )}
                       {p.ends_at && (
@@ -763,11 +763,11 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
                 </div>
                 <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-50">
                   <button onClick={() => handleToggle(p)} disabled={busy}
-                    className={`flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 ${p.is_active ? 'bg-gray-100 text-[#555] hover:bg-gray-200' : 'bg-[#e8f5e0] text-[#2D5016] hover:bg-[#d8eecb]'}`}>
+                    className={`flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 ${p.is_active ? 'bg-gray-100 text-[#555] hover:bg-gray-200' : 'bg-[#fff3cc] text-[#d90b12] hover:bg-[#ffe9a8]'}`}>
                     {p.is_active ? <><EyeOff size={14} /> Pausar</> : <><Eye size={14} /> Ativar</>}
                   </button>
                   <button onClick={() => openEdit(p)} disabled={busy}
-                    className="flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[#2D5016] text-white hover:bg-[#3d6b1e] transition-colors disabled:opacity-40">
+                    className="flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[#d90b12] text-white hover:bg-[#b8070d] transition-colors disabled:opacity-40">
                     <Pencil size={14} /> Editar
                   </button>
                   <button onClick={() => handleRemove(p.id)} disabled={busy} aria-label="Remover promoção"

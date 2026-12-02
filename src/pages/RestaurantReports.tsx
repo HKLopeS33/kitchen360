@@ -18,7 +18,7 @@ import {
   type PeriodKey, type Tip,
 } from '../helpers/salesReport';
 
-const GREEN = '#6BA534';
+const GREEN = '#e8590c';
 
 function Card({ title, icon, children, right, id }: { title: string; icon: ReactNode; children: ReactNode; right?: ReactNode; id?: string }) {
   return (
@@ -33,7 +33,7 @@ function Card({ title, icon, children, right, id }: { title: string; icon: React
 }
 
 function Delta({ v }: { v: number | null }) {
-  if (v == null) return <span className="text-[11px] font-semibold text-[#6BA534]">novo</span>;
+  if (v == null) return <span className="text-[11px] font-semibold text-[#e8590c]">novo</span>;
   if (Math.abs(v) < 0.005) return <span className="text-[11px] text-[#888]">igual ao anterior</span>;
   const up = v > 0;
   const Icon = up ? TrendingUp : TrendingDown;
@@ -100,7 +100,7 @@ function Bars({ values, labels, format, height = 140, every = 1 }: {
 const LEVEL: Record<Tip['level'], { label: string; cls: string }> = {
   alta: { label: 'Importante', cls: 'bg-[#fdecea] text-[#9b2c1a]' },
   media: { label: 'Recomendado', cls: 'bg-[#fff4d6] text-[#7a5300]' },
-  baixa: { label: 'Dica', cls: 'bg-[#eef5e6] text-[#2D5016]' },
+  baixa: { label: 'Dica', cls: 'bg-[#fff6d9] text-[#d90b12]' },
 };
 
 /** Relatórios de vendas e dicas para o estabelecimento vender mais. */
@@ -187,7 +187,7 @@ export function RestaurantReports() {
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Link to="/configuracoes" aria-label="Voltar às configurações" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#4a5544] hover:bg-[#f1f5ec]">
+            <Link to="/configuracoes" aria-label="Voltar às configurações" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#4a4a4a] hover:bg-[#fff7dc]">
               <ArrowLeft size={20} />
             </Link>
             <span className="font-bold text-[#1a1a1a] truncate">Relatórios e vendas</span>
@@ -205,7 +205,7 @@ export function RestaurantReports() {
         ) : !restaurant || !report ? (
           <div className="bg-white rounded-2xl shadow-sm p-6 text-center text-sm text-[#555]">
             Cadastre seu estabelecimento primeiro.
-            <Link to="/meu-restaurante" className="block mt-3 font-semibold text-[#2D5016] hover:underline">Ir para o painel</Link>
+            <Link to="/meu-restaurante" className="block mt-3 font-semibold text-[#d90b12] hover:underline">Ir para o painel</Link>
           </div>
         ) : (
           <>
@@ -217,12 +217,12 @@ export function RestaurantReports() {
                   role="tab"
                   aria-selected={period === p.key}
                   onClick={() => setPeriod(p.key)}
-                  className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-colors ${period === p.key ? 'bg-[#2D5016] text-white' : 'bg-white text-[#4a5544] shadow-sm hover:bg-[#f1f5ec]'}`}
+                  className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-colors ${period === p.key ? 'bg-[#d90b12] text-white' : 'bg-white text-[#4a4a4a] shadow-sm hover:bg-[#fff7dc]'}`}
                 >
                   {p.label}
                 </button>
               ))}
-              <button onClick={downloadCsv} className="shrink-0 ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold text-[#2D5016] bg-white shadow-sm hover:bg-[#f1f5ec]">
+              <button onClick={downloadCsv} className="shrink-0 ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold text-[#d90b12] bg-white shadow-sm hover:bg-[#fff7dc]">
                 <Download size={14} /> Planilha
               </button>
             </div>
@@ -251,7 +251,7 @@ export function RestaurantReports() {
                       </div>
                       <p className="text-xs text-[#555] mt-1 leading-relaxed">{t.text}</p>
                       {t.action && (
-                        <Link to={t.action.to} className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-[#2D5016] hover:underline">
+                        <Link to={t.action.to} className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-[#d90b12] hover:underline">
                           {t.action.label} <ChevronRight size={13} />
                         </Link>
                       )}
@@ -262,7 +262,7 @@ export function RestaurantReports() {
             </Card>
 
             {/* Vendas por dia */}
-            <Card title="Faturamento por dia" icon={<CalendarDays size={18} className="text-[#6BA534]" />}>
+            <Card title="Faturamento por dia" icon={<CalendarDays size={18} className="text-[#e8590c]" />}>
               <Bars
                 values={report.days.map(d => d.revenue)}
                 labels={report.days.map(d => dayFmt(d.date))}
@@ -287,7 +287,7 @@ export function RestaurantReports() {
                             <span className="text-sm font-semibold text-[#1a1a1a] truncate">{it.name}</span>
                             <span className="text-xs text-[#555] tabular-nums shrink-0">{it.qty} un · {brl(it.revenue)}</span>
                           </div>
-                          <div className="h-1.5 bg-[#f1f5ec] rounded-full mt-1 overflow-hidden">
+                          <div className="h-1.5 bg-[#fff7dc] rounded-full mt-1 overflow-hidden">
                             <div className="h-full rounded-full" style={{ width: `${(it.qty / max) * 100}%`, background: GREEN }} />
                           </div>
                         </div>
@@ -299,7 +299,7 @@ export function RestaurantReports() {
             </Card>
 
             {/* Horários */}
-            <Card title="Quando seus clientes pedem" icon={<Clock size={18} className="text-[#6BA534]" />}>
+            <Card title="Quando seus clientes pedem" icon={<Clock size={18} className="text-[#e8590c]" />}>
               <p className="text-xs font-semibold text-[#666] mb-2">Por horário</p>
               <Bars
                 values={report.hours}
@@ -318,7 +318,7 @@ export function RestaurantReports() {
             </Card>
 
             {/* Clientes */}
-            <Card title="Clientes" icon={<Repeat size={18} className="text-[#6BA534]" />}>
+            <Card title="Clientes" icon={<Repeat size={18} className="text-[#e8590c]" />}>
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="rounded-xl bg-[#f7f5f0] p-3">
                   <span className="block text-xs text-[#666]">Novos no período</span>
@@ -345,7 +345,7 @@ export function RestaurantReports() {
             </Card>
 
             {/* Pagamentos e cancelamentos */}
-            <Card title="Pagamentos e cancelamentos" icon={<CreditCard size={18} className="text-[#6BA534]" />}>
+            <Card title="Pagamentos e cancelamentos" icon={<CreditCard size={18} className="text-[#e8590c]" />}>
               {report.pay.length === 0 ? (
                 <p className="text-sm text-[#888]">Nenhuma venda no período.</p>
               ) : (

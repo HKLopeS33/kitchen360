@@ -122,7 +122,7 @@ export function PaymentWaiting() {
     return (
       <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center gap-4 px-4">
         <h2 className="text-xl font-bold text-[#333]">Pedido não encontrado</h2>
-        <Link to="/restaurantes" className="text-[#2D5016] font-semibold hover:underline">Voltar aos estabelecimentos</Link>
+        <Link to="/restaurantes" className="text-[#d90b12] font-semibold hover:underline">Voltar aos estabelecimentos</Link>
       </div>
     );
   }
@@ -140,7 +140,7 @@ export function PaymentWaiting() {
     <div className="min-h-screen bg-[#f7f5f0]">
       <header className="bg-white border-b border-gray-100">
         <div className="max-w-md mx-auto px-4 h-14 flex items-center gap-3">
-          <Link to="/restaurantes" aria-label="Voltar" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#4a5544] hover:bg-[#f1f5ec]">
+          <Link to="/restaurantes" aria-label="Voltar" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#4a4a4a] hover:bg-[#fff7dc]">
             <ArrowLeft size={20} />
           </Link>
           <span className="font-bold text-[#1a1a1a]">Pagamento</span>
@@ -150,10 +150,10 @@ export function PaymentWaiting() {
       <main className="max-w-md mx-auto px-4 py-6 flex flex-col gap-4">
         {/* Pix ou cartão */}
         {!analysing && (
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-white shadow-[0_1px_6px_rgba(20,40,10,0.06)]">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-white shadow-[0_1px_6px_rgba(40,20,10,0.06)]">
             {([['pix', 'Pix', Smartphone], ['card', 'Cartão', CreditCard]] as const).map(([m, label, Icon]) => (
               <button key={m} onClick={() => { setModeChoice(m); setCardMessage(null); }}
-                className={`h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 ${mode === m ? 'bg-[#2D5016] text-white' : 'text-[#4a5544] hover:bg-[#f1f5ec]'}`}>
+                className={`h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 ${mode === m ? 'bg-[#d90b12] text-white' : 'text-[#4a4a4a] hover:bg-[#fff7dc]'}`}>
                 <Icon size={16} /> {label}
               </button>
             ))}
@@ -170,26 +170,26 @@ export function PaymentWaiting() {
               renewing={renewing}
             />
           ) : pixError ? (
-            <div className="bg-white rounded-3xl p-6 text-center flex flex-col items-center gap-3 shadow-[0_2px_16px_rgba(20,40,10,0.08)]">
+            <div className="bg-white rounded-3xl p-6 text-center flex flex-col items-center gap-3 shadow-[0_2px_16px_rgba(40,20,10,0.08)]">
               <AlertTriangle size={28} className="text-orange-500" />
-              <p className="text-sm text-[#4a5544]">{pixError}</p>
+              <p className="text-sm text-[#4a4a4a]">{pixError}</p>
               <button onClick={() => { setPixError(null); void loadPix(false); }}
-                className="h-11 px-5 rounded-full bg-[#2D5016] text-white text-sm font-bold">
+                className="h-11 px-5 rounded-full bg-[#d90b12] text-white text-sm font-bold">
                 Tentar de novo
               </button>
             </div>
           ) : (
-            <div className="bg-white rounded-3xl p-10 flex flex-col items-center gap-3 text-sm text-[#7a8274] shadow-[0_2px_16px_rgba(20,40,10,0.08)]">
-              <Loader2 size={24} className="animate-spin text-[#6BA534]" />
+            <div className="bg-white rounded-3xl p-10 flex flex-col items-center gap-3 text-sm text-[#7a7a7a] shadow-[0_2px_16px_rgba(40,20,10,0.08)]">
+              <Loader2 size={24} className="animate-spin text-[#e8590c]" />
               Gerando código Pix...
             </div>
           )
         ) : (
-          <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(20,40,10,0.08)] overflow-hidden animate-scale-in">
-            <div className="px-5 pt-5 pb-4 text-center border-b border-[#eceee8]">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#6BA534]">Pedido #{order.order_number}</p>
-              <p className="mt-1 text-3xl font-black text-[#1f3a0f] tabular-nums">{formatPrice(order.total)}</p>
-              {order.restaurant_name && <p className="mt-0.5 text-sm text-[#7a8274]">{order.restaurant_name}</p>}
+          <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(40,20,10,0.08)] overflow-hidden animate-scale-in">
+            <div className="px-5 pt-5 pb-4 text-center border-b border-[#eeebe4]">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#e8590c]">Pedido #{order.order_number}</p>
+              <p className="mt-1 text-3xl font-black text-[#5c0306] tabular-nums">{formatPrice(order.total)}</p>
+              {order.restaurant_name && <p className="mt-0.5 text-sm text-[#7a7a7a]">{order.restaurant_name}</p>}
             </div>
 
             <div className="p-4 flex flex-col gap-4">
@@ -198,12 +198,12 @@ export function PaymentWaiting() {
                   <div className="w-14 h-14 rounded-full bg-yellow-50 flex items-center justify-center">
                     <Clock size={26} className="text-yellow-500" />
                   </div>
-                  <p className="text-sm text-[#4a5544] px-2">{cardMessage?.text ?? 'Pagamento em análise pelo Mercado Pago. Avisaremos assim que for aprovado.'}</p>
-                  <p className="text-xs text-[#8a9483]">Pode sair desta tela: o pedido segue sozinho quando for aprovado.</p>
+                  <p className="text-sm text-[#4a4a4a] px-2">{cardMessage?.text ?? 'Pagamento em análise pelo Mercado Pago. Avisaremos assim que for aprovado.'}</p>
+                  <p className="text-xs text-[#8a8a8a]">Pode sair desta tela: o pedido segue sozinho quando for aprovado.</p>
                 </div>
               ) : (
                 <>
-                  <p className="text-xs text-center text-[#7a8274]">
+                  <p className="text-xs text-center text-[#7a7a7a]">
                     Cartão de crédito. As opções de parcelamento aparecem depois que você digita o número do cartão.
                   </p>
 
@@ -214,12 +214,12 @@ export function PaymentWaiting() {
                   )}
 
                   {publicKey === undefined ? (
-                    <div className="py-10 flex justify-center"><Loader2 size={22} className="animate-spin text-[#6BA534]" /></div>
+                    <div className="py-10 flex justify-center"><Loader2 size={22} className="animate-spin text-[#e8590c]" /></div>
                   ) : publicKey === null ? (
-                    <div className="py-6 text-center text-sm text-[#4a5544] flex flex-col items-center gap-3">
+                    <div className="py-6 text-center text-sm text-[#4a4a4a] flex flex-col items-center gap-3">
                       <AlertTriangle size={24} className="text-orange-500" />
                       Este estabelecimento ainda não ativou o pagamento com cartão no app.
-                      <button onClick={() => setModeChoice('pix')} className="h-11 px-5 rounded-full bg-[#2D5016] text-white text-sm font-bold">
+                      <button onClick={() => setModeChoice('pix')} className="h-11 px-5 rounded-full bg-[#d90b12] text-white text-sm font-bold">
                         Pagar com Pix
                       </button>
                     </div>
@@ -240,7 +240,7 @@ export function PaymentWaiting() {
           </div>
         )}
 
-        <p className="text-xs text-center text-[#8a9483] px-4">
+        <p className="text-xs text-center text-[#8a8a8a] px-4">
           O pedido só é enviado ao estabelecimento depois que o pagamento for confirmado.
         </p>
       </main>

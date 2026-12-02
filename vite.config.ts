@@ -15,7 +15,7 @@ export default defineConfig({
         name: 'Pá Pum — Delivery da sua cidade',
         short_name: 'Pá Pum',
         description: 'Peça dos estabelecimentos da sua cidade, com pagamento online via Pix ou cartão de crédito.',
-        theme_color: '#2D5016',
+        theme_color: '#D90B12',
         background_color: '#f7f5f0',
         display: 'standalone',
         orientation: 'portrait',

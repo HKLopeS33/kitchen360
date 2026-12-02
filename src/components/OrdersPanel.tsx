@@ -16,7 +16,7 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
   awaiting_payment: 'bg-orange-50 text-orange-600 border-orange-200',
   pending:   'bg-yellow-50 text-yellow-700 border-yellow-200',
   preparing: 'bg-blue-50 text-blue-700 border-blue-200',
-  ready:     'bg-[#e8f5e0] text-[#2D5016] border-[#b5dcaa]',
+  ready:     'bg-[#e6f6ea] text-[#1b7a3a] border-[#bfe5c9]',
   delivered: 'bg-gray-50 text-gray-500 border-gray-200',
   cancelled: 'bg-red-50 text-red-600 border-red-200',
 };
@@ -73,7 +73,7 @@ function OrderCard({ order, onUpdateStatus }: { order: Order; onUpdateStatus: (i
         className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-black text-[#2D5016] text-lg shrink-0">#{order.order_number}</span>
+          <span className="font-black text-[#d90b12] text-lg shrink-0">#{order.order_number}</span>
           <div className="min-w-0 text-left">
             <p className="font-semibold text-sm text-[#1a1a1a] truncate">{order.client_name}</p>
             <p className="text-xs text-[#aaa]">{formatDate(order.created_at)}</p>
@@ -83,7 +83,7 @@ function OrderCard({ order, onUpdateStatus }: { order: Order; onUpdateStatus: (i
           <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${STATUS_COLORS[order.status]}`}>
             {STATUS_LABELS[order.status]}
           </span>
-          <span className="font-bold text-sm text-[#2D5016]">{formatPrice(order.total)}</span>
+          <span className="font-bold text-sm text-[#d90b12]">{formatPrice(order.total)}</span>
           {expanded ? <ChevronUp size={16} className="text-[#aaa]" /> : <ChevronDown size={16} className="text-[#aaa]" />}
         </div>
       </button>
@@ -98,7 +98,7 @@ function OrderCard({ order, onUpdateStatus }: { order: Order; onUpdateStatus: (i
               {order.items.map((item, i) => (
                 <div key={i} className="flex justify-between text-sm">
                   <span className="text-[#444]">
-                    <span className="font-bold text-[#2D5016]">{item.quantity}×</span> {item.name}
+                    <span className="font-bold text-[#d90b12]">{item.quantity}×</span> {item.name}
                   </span>
                   <span className="text-[#666]">{formatPrice(item.price * item.quantity)}</span>
                 </div>
@@ -106,7 +106,7 @@ function OrderCard({ order, onUpdateStatus }: { order: Order; onUpdateStatus: (i
             </div>
             <div className="border-t border-gray-100 mt-2 pt-2 flex justify-between font-bold text-sm">
               <span>Total</span>
-              <span className="text-[#2D5016]">{formatPrice(order.total)}</span>
+              <span className="text-[#d90b12]">{formatPrice(order.total)}</span>
             </div>
           </div>
 
@@ -133,7 +133,7 @@ function OrderCard({ order, onUpdateStatus }: { order: Order; onUpdateStatus: (i
                 <button
                   onClick={handleAdvance}
                   disabled={updating}
-                  className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-b from-[#356019] to-[#2D5016] text-white text-sm font-semibold py-2.5 rounded-xl shadow-[0_2px_10px_rgba(45,80,22,0.25)] hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-b from-[#c4080f] to-[#d90b12] text-white text-sm font-semibold py-2.5 rounded-xl shadow-[0_2px_10px_rgba(217,11,18,0.25)] hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-50"
                 >
                   <CheckCircle size={16} />
                   {NEXT_LABEL[order.status]}
@@ -169,19 +169,19 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
-          <Package size={18} className="text-[#6BA534]" /> Pedidos
+          <Package size={18} className="text-[#e8590c]" /> Pedidos
         </h2>
         <div className="flex bg-gray-100 rounded-xl p-1 gap-1">
           <button
             onClick={() => setTab('active')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              tab === 'active' ? 'bg-white text-[#2D5016] shadow-sm' : 'text-[#777] hover:text-[#333]'
+              tab === 'active' ? 'bg-white text-[#d90b12] shadow-sm' : 'text-[#777] hover:text-[#333]'
             }`}
           >
             <Clock size={13} />
             Ativos
             {activeOrders.length > 0 && (
-              <span className="bg-[#2D5016] text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-black">
+              <span className="bg-[#d90b12] text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-black">
                 {activeOrders.length}
               </span>
             )}
@@ -189,7 +189,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
           <button
             onClick={() => setTab('history')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              tab === 'history' ? 'bg-white text-[#2D5016] shadow-sm' : 'text-[#777] hover:text-[#333]'
+              tab === 'history' ? 'bg-white text-[#d90b12] shadow-sm' : 'text-[#777] hover:text-[#333]'
             }`}
           >
             <History size={13} />

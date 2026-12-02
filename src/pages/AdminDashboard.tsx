@@ -21,7 +21,7 @@ function daysLeft(d: string | null) {
 
 const STATUS_META: Record<Restaurant['subscription_status'], { label: string; dot: string; text: string }> = {
   trial:     { label: 'Teste',     dot: 'bg-blue-400',   text: 'text-blue-600' },
-  active:    { label: 'Ativo',     dot: 'bg-[#6BA534]',  text: 'text-[#2D5016]' },
+  active:    { label: 'Ativo',     dot: 'bg-[#e8590c]',  text: 'text-[#d90b12]' },
   past_due:  { label: 'Vencido',   dot: 'bg-orange-400', text: 'text-orange-600' },
   suspended: { label: 'Suspenso',  dot: 'bg-red-400',    text: 'text-red-500' },
 };
@@ -126,15 +126,15 @@ export function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6f3]">
+    <div className="min-h-screen bg-[#f5f3ef]">
       {/* Header */}
-      <header className="bg-[#2D5016] sticky top-0 z-10">
+      <header className="bg-[#d90b12] sticky top-0 z-10">
         <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-3.5 flex items-center justify-between">
           <Link to="/restaurantes" className="flex items-center gap-2 text-white font-bold">
             <span className="bg-white rounded-lg px-1.5 py-0.5 flex"><img src={logo} alt="" className="h-7 w-auto object-contain" /></span> Admin
           </Link>
           <div className="flex items-center gap-2">
-            <ShieldCheck size={15} className="text-[#9fd66c]" />
+            <ShieldCheck size={15} className="text-[#ffd000]" />
             <span className="text-sm text-white/80 font-medium">Admin</span>
             <span className="text-white/30 mx-1">·</span>
             <button onClick={logout} className="flex items-center gap-1 text-sm text-white/70 hover:text-white transition-colors">
@@ -150,7 +150,7 @@ export function AdminDashboard() {
         <div className="grid grid-cols-4 gap-2">
           {[
             { label: 'Em teste',  value: counts.trial,     bg: 'bg-white', num: 'text-blue-500' },
-            { label: 'Ativos',    value: counts.active,    bg: 'bg-white', num: 'text-[#2D5016]' },
+            { label: 'Ativos',    value: counts.active,    bg: 'bg-white', num: 'text-[#d90b12]' },
             { label: 'Vencidos',  value: counts.past_due,  bg: 'bg-white', num: 'text-orange-500' },
             { label: 'Suspensos', value: counts.suspended, bg: 'bg-white', num: 'text-red-500' },
           ].map(s => (
@@ -170,10 +170,10 @@ export function AdminDashboard() {
                 <span className="text-sm text-[#888]">R$</span>
                 <input
                   value={feeInput} onChange={e => setFeeInput(e.target.value)} inputMode="decimal"
-                  className="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm font-bold w-24 outline-none focus:border-[#2D5016] transition-all"
+                  className="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm font-bold w-24 outline-none focus:border-[#d90b12] transition-all"
                 />
                 <button onClick={handleSaveFee} disabled={savingFee}
-                  className="w-8 h-8 rounded-lg bg-[#2D5016] text-white flex items-center justify-center hover:bg-[#3d6b1e] disabled:opacity-50">
+                  className="w-8 h-8 rounded-lg bg-[#d90b12] text-white flex items-center justify-center hover:bg-[#b8070d] disabled:opacity-50">
                   <Check size={14} />
                 </button>
                 <button onClick={() => { setEditingFee(false); setFeeInput(String(fee)); }}
@@ -189,7 +189,7 @@ export function AdminDashboard() {
           </div>
           {!editingFee && (
             <button onClick={() => setEditingFee(true)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-[#6BA534] hover:text-[#2D5016] bg-[#f0f8e8] hover:bg-[#e4f4d4] px-3 py-2 rounded-xl transition-colors shrink-0">
+              className="flex items-center gap-1.5 text-xs font-semibold text-[#e8590c] hover:text-[#d90b12] bg-[#fff8e1] hover:bg-[#ffefbf] px-3 py-2 rounded-xl transition-colors shrink-0">
               <Pencil size={12} /> Editar
             </button>
           )}
@@ -201,7 +201,7 @@ export function AdminDashboard() {
         {/* Token MP do admin para receber mensalidades */}
         <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <CreditCard size={15} className="text-[#6BA534]" />
+            <CreditCard size={15} className="text-[#e8590c]" />
             <p className="text-sm font-bold text-[#1a1a1a]">Recebimento de mensalidades</p>
           </div>
           <p className="text-xs text-[#999] leading-relaxed">
@@ -214,7 +214,7 @@ export function AdminDashboard() {
                 value={adminToken}
                 onChange={e => setAdminToken(e.target.value)}
                 placeholder={tokenConfigured ? 'Token salvo — cole um novo para trocar' : 'APP_USR-xxxxxxxxxxxxxxxx'}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 pr-10 text-sm font-mono outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 pr-10 text-sm font-mono outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
               />
               <button type="button" onClick={() => setShowToken(s => !s)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[#aaa] hover:text-[#555]">
@@ -222,12 +222,12 @@ export function AdminDashboard() {
               </button>
             </div>
             <button onClick={handleSaveToken} disabled={savingToken}
-              className="flex items-center gap-1 text-xs font-bold px-3 py-2 rounded-xl bg-[#2D5016] text-white hover:bg-[#3d6b1e] disabled:opacity-50 transition-colors shrink-0">
+              className="flex items-center gap-1 text-xs font-bold px-3 py-2 rounded-xl bg-[#d90b12] text-white hover:bg-[#b8070d] disabled:opacity-50 transition-colors shrink-0">
               <Check size={13} /> Salvar
             </button>
           </div>
           {tokenConfigured ? (
-            <p className="text-[11px] text-[#6BA534] flex items-center gap-1">
+            <p className="text-[11px] text-[#e8590c] flex items-center gap-1">
               <CheckCircle2 size={11} /> Token configurado — pagamentos ativos
             </p>
           ) : (
@@ -242,10 +242,10 @@ export function AdminDashboard() {
                 value={publicKey}
                 onChange={e => setPublicKey(e.target.value)}
                 placeholder="APP_USR-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                className="flex-1 min-w-0 border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-mono outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all"
+                className="flex-1 min-w-0 border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-mono outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
               />
               <button onClick={handleSavePublicKey} disabled={savingKey}
-                className="flex items-center gap-1 text-xs font-bold px-3 py-2 rounded-xl bg-[#2D5016] text-white hover:bg-[#3d6b1e] disabled:opacity-50 transition-colors shrink-0">
+                className="flex items-center gap-1 text-xs font-bold px-3 py-2 rounded-xl bg-[#d90b12] text-white hover:bg-[#b8070d] disabled:opacity-50 transition-colors shrink-0">
                 <Check size={13} /> Salvar
               </button>
             </div>
@@ -255,8 +255,8 @@ export function AdminDashboard() {
         {/* Lista de estabelecimentos */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Store size={15} className="text-[#6BA534]" />
-            <h2 className="font-bold text-[#1a1a1a] text-sm">Estabelecimentos <span className="text-[#6b7465] font-normal">({restaurants.length})</span></h2>
+            <Store size={15} className="text-[#e8590c]" />
+            <h2 className="font-bold text-[#1a1a1a] text-sm">Estabelecimentos <span className="text-[#6b6b6b] font-normal">({restaurants.length})</span></h2>
           </div>
           <div className="flex gap-1.5 mb-3">
             {([
@@ -266,7 +266,7 @@ export function AdminDashboard() {
             ] as const).map(([key, label, n]) => (
               <button key={key} onClick={() => setListFilter(key)}
                 className={`h-8 px-3 rounded-full text-xs font-semibold transition-colors ${
-                  listFilter === key ? 'bg-[#2D5016] text-white' : 'bg-white text-[#5c6556] hover:bg-[#f1f5ec]'
+                  listFilter === key ? 'bg-[#d90b12] text-white' : 'bg-white text-[#5e5e5e] hover:bg-[#fff7dc]'
                 }`}>
                 {label} <span className="opacity-70">{n}</span>
               </button>
@@ -301,16 +301,16 @@ export function AdminDashboard() {
                         <span className="font-semibold text-[#1a1a1a] text-sm truncate">{r.name}</span>
                         <span className={`text-[10px] font-bold shrink-0 ${status.text}`}>{status.label}</span>
                         {r.hidden_by_admin && (
-                          <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-gray-100 text-[#5c6556] flex items-center gap-0.5">
+                          <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-gray-100 text-[#5e5e5e] flex items-center gap-0.5">
                             <EyeOff size={10} /> Oculta
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-1 mt-0.5 ml-4 text-[11px] text-[#aaa]">
-                        <Clock size={10} className={expired ? 'text-red-400' : 'text-[#6BA534]'} />
+                        <Clock size={10} className={expired ? 'text-red-400' : 'text-[#e8590c]'} />
                         <span>{isTrial ? 'Teste' : 'Pago'} até {formatDate(refDate)}</span>
                         {remaining !== null && (
-                          <span className={`font-bold ${expired ? 'text-red-400' : remaining <= 5 ? 'text-orange-400' : 'text-[#6BA534]'}`}>
+                          <span className={`font-bold ${expired ? 'text-red-400' : remaining <= 5 ? 'text-orange-400' : 'text-[#e8590c]'}`}>
                             · {expired ? 'expirado' : `${remaining}d`}
                           </span>
                         )}
@@ -324,21 +324,21 @@ export function AdminDashboard() {
                         title={r.hidden_by_admin ? 'Mostrar no app' : 'Ocultar do app'}
                         aria-label={r.hidden_by_admin ? 'Mostrar no app' : 'Ocultar do app'}
                         className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${
-                          r.hidden_by_admin ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-gray-100 text-[#5c6556] hover:bg-gray-200'
+                          r.hidden_by_admin ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-gray-100 text-[#5e5e5e] hover:bg-gray-200'
                         }`}>
                         {r.hidden_by_admin ? <Eye size={14} /> : <EyeOff size={14} />}
                       </button>
                       <button
                         onClick={() => handleAction('pay', r)} disabled={busyId === r.id}
                         title="Registrar pagamento (+30 dias)"
-                        className="w-8 h-8 rounded-xl bg-[#2D5016] text-white flex items-center justify-center hover:bg-[#3d6b1e] transition-colors disabled:opacity-40">
+                        className="w-8 h-8 rounded-xl bg-[#d90b12] text-white flex items-center justify-center hover:bg-[#b8070d] transition-colors disabled:opacity-40">
                         <CheckCircle2 size={14} />
                       </button>
                       {r.subscription_status === 'suspended' ? (
                         <button
                           onClick={() => handleAction('reactivate', r)} disabled={busyId === r.id}
                           title="Reativar"
-                          className="w-8 h-8 rounded-xl bg-[#e8f5e0] text-[#2D5016] flex items-center justify-center hover:bg-[#d4edbc] transition-colors disabled:opacity-40">
+                          className="w-8 h-8 rounded-xl bg-[#fff3cc] text-[#d90b12] flex items-center justify-center hover:bg-[#ffe8a3] transition-colors disabled:opacity-40">
                           <RotateCcw size={14} />
                         </button>
                       ) : (

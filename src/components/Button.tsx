@@ -9,13 +9,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses = {
   primary:
-    'bg-gradient-to-b from-[#356019] to-[#2D5016] text-white shadow-[0_2px_10px_rgba(45,80,22,0.28)] hover:shadow-[0_4px_16px_rgba(45,80,22,0.38)] hover:brightness-110 active:brightness-95',
+    'bg-gradient-to-b from-[#c4080f] to-[#d90b12] text-white shadow-[0_2px_10px_rgba(217,11,18,0.28)] hover:shadow-[0_4px_16px_rgba(217,11,18,0.38)] hover:brightness-110 active:brightness-95',
   secondary:
-    'bg-gradient-to-b from-[#7bb944] to-[#6BA534] text-white shadow-[0_2px_10px_rgba(107,165,52,0.28)] hover:shadow-[0_4px_16px_rgba(107,165,52,0.38)] hover:brightness-110',
+    'bg-gradient-to-b from-[#7bb944] to-[#e8590c] text-white shadow-[0_2px_10px_rgba(232,89,12,0.28)] hover:shadow-[0_4px_16px_rgba(232,89,12,0.38)] hover:brightness-110',
   outline:
-    'border-2 border-[#2D5016] text-[#2D5016] bg-white hover:bg-[#e8f5e0] hover:border-[#3d6b1e]',
+    'border-2 border-[#d90b12] text-[#d90b12] bg-white hover:bg-[#fff3cc] hover:border-[#b8070d]',
   ghost:
-    'text-[#2D5016] hover:bg-[#e8f5e0]',
+    'text-[#d90b12] hover:bg-[#fff3cc]',
   danger:
     'bg-gradient-to-b from-red-500 to-red-600 text-white shadow-[0_2px_10px_rgba(239,68,68,0.28)] hover:shadow-[0_4px_16px_rgba(239,68,68,0.38)] hover:brightness-110',
 };

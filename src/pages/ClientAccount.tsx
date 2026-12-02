@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Leaf, MapPin, User, LogOut, Mail, Phone, Lock } from 'lucide-react';
+import { ArrowLeft, Zap, MapPin, User, LogOut, Mail, Phone, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
 import { PhoneAppCard } from '../components/PhoneAppCard';
@@ -69,7 +69,7 @@ function ClientAccountForm() {
             <ArrowLeft size={22} />
           </Link>
           <span className="font-bold text-[#1a1a1a] flex items-center gap-2">
-            <Leaf size={18} className="text-[#6BA534]" /> Meu perfil
+            <Zap size={18} className="text-[#e8590c]" /> Meu perfil
           </span>
         </div>
       </header>
@@ -80,17 +80,17 @@ function ClientAccountForm() {
 
           <div>
             <label className="flex items-center gap-1.5 text-sm font-semibold text-[#333] mb-1.5">
-              <User size={14} className="text-[#6BA534]" /> Nome
+              <User size={14} className="text-[#e8590c]" /> Nome
             </label>
             <input
               value={name} onChange={e => setName(e.target.value)} placeholder="Seu nome completo"
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
           </div>
 
           <div>
             <label className="flex items-center gap-1.5 text-sm font-semibold text-[#333] mb-1.5">
-              <Mail size={14} className="text-[#6BA534]" /> E-mail
+              <Mail size={14} className="text-[#e8590c]" /> E-mail
             </label>
             <input
               value={user?.email ?? ''} disabled
@@ -101,22 +101,22 @@ function ClientAccountForm() {
 
           <div>
             <label className="flex items-center gap-1.5 text-sm font-semibold text-[#333] mb-1.5">
-              <Phone size={14} className="text-[#6BA534]" /> Telefone / WhatsApp
+              <Phone size={14} className="text-[#e8590c]" /> Telefone / WhatsApp
             </label>
             <input
               value={phone} onChange={e => setPhone(e.target.value)} placeholder="(87) 99999-9999"
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
           </div>
 
           <div>
             <label className="flex items-center gap-1.5 text-sm font-semibold text-[#333] mb-1.5">
-              <MapPin size={14} className="text-[#6BA534]" /> Endereço de entrega
+              <MapPin size={14} className="text-[#e8590c]" /> Endereço de entrega
             </label>
             <textarea
               value={address} onChange={e => setAddress(e.target.value)} placeholder="Rua, número, bairro, complemento..."
               rows={3}
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all resize-none"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all resize-none"
             />
             <p className="text-xs text-[#aaa] mt-1">Esse endereço será preenchido automaticamente nos seus pedidos.</p>
           </div>
@@ -127,14 +127,14 @@ function ClientAccountForm() {
 
         <form onSubmit={handlePasswordSubmit} className="bg-white rounded-2xl shadow-sm p-5 space-y-4 animate-fade-in-up">
           <h2 className="font-bold text-[#1a1a1a] text-sm flex items-center gap-1.5">
-            <Lock size={14} className="text-[#6BA534]" /> Alterar senha
+            <Lock size={14} className="text-[#e8590c]" /> Alterar senha
           </h2>
           <div>
             <label className="text-sm font-semibold text-[#333] mb-1.5 block">Nova senha</label>
             <input
               type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)}
               placeholder="Mínimo de 6 caracteres"
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
           </div>
           <div>
@@ -142,7 +142,7 @@ function ClientAccountForm() {
             <input
               type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
               placeholder="Repita a nova senha"
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
           </div>
           <Button type="submit" fullWidth loading={pwLoading} variant="secondary">Alterar senha</Button>

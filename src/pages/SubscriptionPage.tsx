@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Leaf, ShieldCheck, Clock, CheckCircle2, AlertTriangle, XCircle, CreditCard, Smartphone } from 'lucide-react';
+import { ArrowLeft, Zap, ShieldCheck, Clock, CheckCircle2, AlertTriangle, XCircle, CreditCard, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase, invokeFunction } from '../lib/supabase';
 import { useAuth } from '../helpers/useAuth';
@@ -108,7 +108,7 @@ export function SubscriptionPage() {
     ? { icon: <Clock size={24} className="text-blue-500" />, label: 'Período de teste', color: 'text-blue-500', bg: 'bg-blue-50', border: 'border-blue-100', desc: `Você tem ${remaining ?? 0} dia${remaining === 1 ? '' : 's'} grátis restante${remaining === 1 ? '' : 's'}.` }
     : remaining !== null && remaining <= 10
     ? { icon: <AlertTriangle size={24} className="text-yellow-500" />, label: 'Vencimento próximo', color: 'text-yellow-600', bg: 'bg-yellow-50', border: 'border-yellow-100', desc: `Seu acesso vence em ${remaining} dia${remaining === 1 ? '' : 's'}. Renove para não perder continuidade.` }
-    : { icon: <CheckCircle2 size={24} className="text-[#2D5016]" />, label: 'Assinatura ativa', color: 'text-[#2D5016]', bg: 'bg-[#e8f5e0]', border: 'border-[#c5e0a0]', desc: 'Sua loja está ativa e visível para todos os clientes.' };
+    : { icon: <CheckCircle2 size={24} className="text-[#1b7a3a]" />, label: 'Assinatura ativa', color: 'text-[#1b7a3a]', bg: 'bg-[#e6f6ea]', border: 'border-[#bfe5c9]', desc: 'Sua loja está ativa e visível para todos os clientes.' };
 
   const handlePay = async () => {
     if (!restaurant || !user) return;
@@ -151,7 +151,7 @@ export function SubscriptionPage() {
             <ArrowLeft size={22} />
           </Link>
           <span className="font-bold text-[#1a1a1a] flex items-center gap-2">
-            <Leaf size={18} className="text-[#6BA534]" /> Minha assinatura
+            <Zap size={18} className="text-[#e8590c]" /> Minha assinatura
           </span>
         </div>
       </header>
@@ -166,7 +166,7 @@ export function SubscriptionPage() {
               onRenew={handlePay}
               renewing={loading}
             />
-            <button onClick={() => setPix(null)} className="w-full h-10 text-sm font-semibold text-[#2D5016]">
+            <button onClick={() => setPix(null)} className="w-full h-10 text-sm font-semibold text-[#d90b12]">
               Escolher outra forma de pagamento
             </button>
           </div>
@@ -174,11 +174,11 @@ export function SubscriptionPage() {
 
         {cardOpen && (
           <div className="space-y-3">
-            <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(20,40,10,0.08)] overflow-hidden animate-scale-in">
-              <div className="px-5 pt-5 pb-4 text-center border-b border-[#eceee8]">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#6BA534]">Mensalidade — 30 dias</p>
-                <p className="mt-1 text-3xl font-black text-[#1f3a0f] tabular-nums">R$ {Number(fee).toFixed(2).replace('.', ',')}</p>
-                <p className="mt-0.5 text-sm text-[#7a8274]">Cartão de crédito</p>
+            <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(40,20,10,0.08)] overflow-hidden animate-scale-in">
+              <div className="px-5 pt-5 pb-4 text-center border-b border-[#eeebe4]">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#e8590c]">Mensalidade — 30 dias</p>
+                <p className="mt-1 text-3xl font-black text-[#5c0306] tabular-nums">R$ {Number(fee).toFixed(2).replace('.', ',')}</p>
+                <p className="mt-0.5 text-sm text-[#7a7a7a]">Cartão de crédito</p>
               </div>
               <div className="p-4 flex flex-col gap-4">
                 {cardMessage && (
@@ -187,9 +187,9 @@ export function SubscriptionPage() {
                   </div>
                 )}
                 {cardMessage?.tone === 'info' ? null : adminPublicKey === undefined ? (
-                  <div className="py-10 text-center text-sm text-[#7a8274]">Carregando...</div>
+                  <div className="py-10 text-center text-sm text-[#7a7a7a]">Carregando...</div>
                 ) : adminPublicKey === null ? (
-                  <p className="py-6 text-center text-sm text-[#4a5544]">
+                  <p className="py-6 text-center text-sm text-[#4a4a4a]">
                     O pagamento com cartão ainda não foi ativado pelo administrador. Use o Pix.
                   </p>
                 ) : (
@@ -205,7 +205,7 @@ export function SubscriptionPage() {
                 )}
               </div>
             </div>
-            <button onClick={() => { setCardOpen(false); setCardMessage(null); }} className="w-full h-10 text-sm font-semibold text-[#2D5016]">
+            <button onClick={() => { setCardOpen(false); setCardMessage(null); }} className="w-full h-10 text-sm font-semibold text-[#d90b12]">
               Escolher outra forma de pagamento
             </button>
           </div>
@@ -225,7 +225,7 @@ export function SubscriptionPage() {
         {/* Detalhes */}
         <div className="bg-white rounded-2xl shadow-sm p-5 space-y-4 animate-fade-in-up">
           <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2">
-            <ShieldCheck size={16} className="text-[#6BA534]" /> Detalhes da assinatura
+            <ShieldCheck size={16} className="text-[#e8590c]" /> Detalhes da assinatura
           </h3>
           <div className="space-y-3 text-sm">
             <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
@@ -238,11 +238,11 @@ export function SubscriptionPage() {
             </div>
             <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
               <span className="text-[#777]">Valor da mensalidade</span>
-              <span className="font-black text-[#2D5016] text-base">R$ {Number(fee).toFixed(2).replace('.', ',')}</span>
+              <span className="font-black text-[#d90b12] text-base">R$ {Number(fee).toFixed(2).replace('.', ',')}</span>
             </div>
             <div className="flex justify-between items-center gap-3 py-2.5 border-b border-gray-50">
               <span className="text-[#777]">Comissão por pedido pago pelo app</span>
-              <span className="font-semibold text-[#1a1a1a] text-right">{pctLabel(commissionPct)} <span className="block text-[11px] font-normal text-[#6b7465]">separada pelo Mercado Pago</span></span>
+              <span className="font-semibold text-[#1a1a1a] text-right">{pctLabel(commissionPct)} <span className="block text-[11px] font-normal text-[#6b6b6b]">separada pelo Mercado Pago</span></span>
             </div>
             <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
               <span className="text-[#777]">{isTrial ? 'Teste grátis até' : 'Acesso válido até'}</span>
@@ -251,7 +251,7 @@ export function SubscriptionPage() {
             {remaining !== null && !expired && !suspended && (
               <div className="flex justify-between items-center py-2.5">
                 <span className="text-[#777]">Dias restantes</span>
-                <span className={`font-bold ${remaining <= 10 ? 'text-yellow-600' : 'text-[#2D5016]'}`}>{remaining} dia{remaining === 1 ? '' : 's'}</span>
+                <span className={`font-bold ${remaining <= 10 ? 'text-yellow-600' : 'text-[#d90b12]'}`}>{remaining} dia{remaining === 1 ? '' : 's'}</span>
               </div>
             )}
           </div>
@@ -269,7 +269,7 @@ export function SubscriptionPage() {
             'Suporte via WhatsApp',
           ].map((item, i) => (
             <div key={i} className="flex items-start gap-2 py-1.5">
-              <CheckCircle2 size={14} className="text-[#6BA534] mt-0.5 shrink-0" />
+              <CheckCircle2 size={14} className="text-[#e8590c] mt-0.5 shrink-0" />
               <span className="text-sm text-[#555]">{item}</span>
             </div>
           ))}
@@ -285,14 +285,14 @@ export function SubscriptionPage() {
               <button
                 key={opt.id}
                 onClick={() => setMethod(opt.id)}
-                className={`w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all ${method === opt.id ? 'border-[#2D5016] bg-[#f0f8e8]' : 'border-gray-100 hover:border-gray-200'}`}
+                className={`w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all ${method === opt.id ? 'border-[#d90b12] bg-[#fff8e1]' : 'border-gray-100 hover:border-gray-200'}`}
               >
-                <span className={`${method === opt.id ? 'text-[#2D5016]' : 'text-[#aaa]'}`}>{opt.icon}</span>
+                <span className={`${method === opt.id ? 'text-[#d90b12]' : 'text-[#aaa]'}`}>{opt.icon}</span>
                 <div className="text-left">
-                  <p className={`font-semibold text-sm ${method === opt.id ? 'text-[#2D5016]' : 'text-[#333]'}`}>{opt.label}</p>
+                  <p className={`font-semibold text-sm ${method === opt.id ? 'text-[#d90b12]' : 'text-[#333]'}`}>{opt.label}</p>
                   <p className="text-xs text-[#aaa]">{opt.desc}</p>
                 </div>
-                <div className={`ml-auto w-4 h-4 rounded-full border-2 flex items-center justify-center ${method === opt.id ? 'border-[#2D5016] bg-[#2D5016]' : 'border-gray-300'}`}>
+                <div className={`ml-auto w-4 h-4 rounded-full border-2 flex items-center justify-center ${method === opt.id ? 'border-[#d90b12] bg-[#d90b12]' : 'border-gray-300'}`}>
                   {method === opt.id && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                 </div>
               </button>
@@ -302,7 +302,7 @@ export function SubscriptionPage() {
           <div className="flex items-center justify-between pt-1">
             <div>
               <p className="text-xs text-[#aaa]">Total a pagar</p>
-              <p className="text-2xl font-black text-[#2D5016]">R$ {Number(fee).toFixed(2).replace('.', ',')}</p>
+              <p className="text-2xl font-black text-[#d90b12]">R$ {Number(fee).toFixed(2).replace('.', ',')}</p>
             </div>
             <Button onClick={handlePay} loading={loading} size="lg">
               Pagar agora →

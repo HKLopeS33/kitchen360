@@ -68,7 +68,7 @@ export function CardPaymentForm({ publicKey, amount, email, method, maxInstallme
         customization: {
           visual: {
             hideFormTitle: true,
-            style: { theme: 'default', customVariables: { baseColor: '#2D5016', borderRadiusLarge: '16px' } },
+            style: { theme: 'default', customVariables: { baseColor: '#d90b12', borderRadiusLarge: '16px' } },
           },
           paymentMethods: {
             maxInstallments,
@@ -99,21 +99,21 @@ export function CardPaymentForm({ publicKey, amount, email, method, maxInstallme
   return (
     <div>
       {state === 'loading' && (
-        <div className="py-10 flex flex-col items-center gap-2 text-sm text-[#7a8274]">
-          <Loader2 size={22} className="animate-spin text-[#6BA534]" />
+        <div className="py-10 flex flex-col items-center gap-2 text-sm text-[#7a7a7a]">
+          <Loader2 size={22} className="animate-spin text-[#e8590c]" />
           Carregando formulário seguro...
         </div>
       )}
       {state === 'error' && (
-        <div className="py-8 flex flex-col items-center gap-2 text-center text-sm text-[#4a5544]">
+        <div className="py-8 flex flex-col items-center gap-2 text-center text-sm text-[#4a4a4a]">
           <AlertTriangle size={22} className="text-orange-500" />
           Não foi possível carregar o formulário de cartão agora. Tente de novo em instantes ou pague com Pix.
         </div>
       )}
       <div id={containerId} />
       {state === 'ready' && (
-        <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-[#8a9483]">
-          <ShieldCheck size={13} className="text-[#6BA534]" />
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-[#8a8a8a]">
+          <ShieldCheck size={13} className="text-[#e8590c]" />
           Dados do cartão protegidos pelo Mercado Pago — não ficam salvos no Pá Pum.
         </p>
       )}

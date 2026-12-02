@@ -1,7 +1,7 @@
 import { useParams, Link, Navigate } from 'react-router-dom';
 import {
   CheckCircle2, Clock, ChefHat, PackageCheck, Truck, XCircle,
-  ArrowLeft, MapPin, Store, Leaf, MessageCircle,
+  ArrowLeft, MapPin, Store, Zap, MessageCircle,
 } from 'lucide-react';
 import { useOrderTracking, type OrderStatus } from '../helpers/useOrders';
 
@@ -36,7 +36,7 @@ export function OrderTracking() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#f7f5f0] flex items-center justify-center">
-        <div className="flex items-center gap-2 text-[#aaa] text-sm"><div className="w-4 h-4 border-2 border-[#6BA534] border-t-transparent rounded-full animate-spin" />Carregando pedido...</div>
+        <div className="flex items-center gap-2 text-[#aaa] text-sm"><div className="w-4 h-4 border-2 border-[#e8590c] border-t-transparent rounded-full animate-spin" />Carregando pedido...</div>
       </div>
     );
   }
@@ -46,7 +46,7 @@ export function OrderTracking() {
       <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center gap-4 px-4">
         <XCircle size={56} className="text-gray-300" />
         <h2 className="text-xl font-bold text-[#333]">Pedido não encontrado</h2>
-        <Link to="/restaurantes" className="text-[#2D5016] font-semibold hover:underline">Voltar aos estabelecimentos</Link>
+        <Link to="/restaurantes" className="text-[#d90b12] font-semibold hover:underline">Voltar aos estabelecimentos</Link>
       </div>
     );
   }
@@ -67,7 +67,7 @@ export function OrderTracking() {
             <ArrowLeft size={22} />
           </Link>
           <span className="font-bold text-[#1a1a1a] flex items-center gap-2">
-            <Leaf size={18} className="text-[#6BA534]" /> Acompanhar pedido
+            <Zap size={18} className="text-[#e8590c]" /> Acompanhar pedido
           </span>
         </div>
       </header>
@@ -78,16 +78,16 @@ export function OrderTracking() {
         <div className="bg-white rounded-2xl shadow-sm p-5 flex items-center justify-between animate-fade-in-up">
           <div>
             <p className="text-xs text-[#999] mb-0.5">Pedido</p>
-            <p className="text-2xl font-black bg-gradient-to-r from-[#2D5016] to-[#6BA534] bg-clip-text text-transparent">#{order.order_number}</p>
+            <p className="text-2xl font-black bg-gradient-to-r from-[#d90b12] to-[#e8590c] bg-clip-text text-transparent">#{order.order_number}</p>
             <p className="text-xs text-[#aaa] mt-1">{formatDate(order.created_at)}</p>
             {order.restaurant_name && (
-              <Link to={`/restaurantes/${order.restaurant_id}`} className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-[#2D5016] hover:underline">
-                <Store size={14} className="text-[#6BA534]" /> {order.restaurant_name}
+              <Link to={`/restaurantes/${order.restaurant_id}`} className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-[#d90b12] hover:underline">
+                <Store size={14} className="text-[#e8590c]" /> {order.restaurant_name}
               </Link>
             )}
           </div>
           <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${
-            cancelled ? 'bg-red-50 text-red-600' : 'bg-[#e8f5e0] text-[#2D5016]'
+            cancelled ? 'bg-red-50 text-red-600' : 'bg-[#e6f6ea] text-[#1b7a3a]'
           }`}>
             {cancelled ? 'Cancelado' : STEPS[currentIndex]?.label}
           </span>
@@ -114,7 +114,7 @@ export function OrderTracking() {
               {/* Linha vertical de progresso */}
               {currentIndex > 0 && (
                 <div
-                  className="absolute left-5 top-5 w-0.5 bg-[#2D5016] -translate-x-1/2 transition-all"
+                  className="absolute left-5 top-5 w-0.5 bg-[#d90b12] -translate-x-1/2 transition-all"
                   style={{ height: `calc(${(currentIndex / (STEPS.length - 1)) * 100}% - ${currentIndex === STEPS.length - 1 ? '40px' : '0px'})` }}
                 />
               )}
@@ -126,15 +126,15 @@ export function OrderTracking() {
                     <div key={step.key} className="flex items-center gap-4">
                       {/* Indicador */}
                       <div className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${
-                        done ? 'bg-gradient-to-b from-[#356019] to-[#2D5016] text-white shadow-[0_2px_10px_rgba(45,80,22,0.3)]' : 'bg-gray-100 text-gray-300'
-                      } ${active ? 'ring-4 ring-[#e8f5e0] scale-110' : ''}`}>
+                        done ? 'bg-gradient-to-b from-[#c4080f] to-[#d90b12] text-white shadow-[0_2px_10px_rgba(217,11,18,0.3)]' : 'bg-gray-100 text-gray-300'
+                      } ${active ? 'ring-4 ring-[#fff3cc] scale-110' : ''}`}>
                         {step.icon}
                       </div>
                       {/* Texto */}
                       <div>
                         <p className={`font-bold text-sm leading-tight ${done ? 'text-[#1a1a1a]' : 'text-[#bbb]'}`}>
                           {step.label}
-                          {active && <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold text-[#6BA534] uppercase tracking-wide align-middle"><Clock size={11} className="animate-pulse" /> Agora</span>}
+                          {active && <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold text-[#e8590c] uppercase tracking-wide align-middle"><Clock size={11} className="animate-pulse" /> Agora</span>}
                         </p>
                         <p className={`text-xs mt-0.5 leading-snug ${done ? 'text-[#888]' : 'text-[#ccc]'}`}>{step.desc}</p>
                       </div>
@@ -149,7 +149,7 @@ export function OrderTracking() {
         {/* Detalhes do pedido */}
         <div className="bg-white rounded-2xl shadow-sm p-5 space-y-4 animate-fade-in-up">
           <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2">
-            <Store size={16} className="text-[#6BA534]" /> Itens do pedido
+            <Store size={16} className="text-[#e8590c]" /> Itens do pedido
           </h3>
           <div className="space-y-2">
             {order.items.map((item, i) => (
@@ -161,14 +161,14 @@ export function OrderTracking() {
           </div>
           <div className="border-t border-gray-100 pt-3 flex items-center justify-between">
             <span className="text-[#666] font-medium text-sm">Total</span>
-            <span className="text-xl font-black text-[#2D5016]">{formatPrice(order.total)}</span>
+            <span className="text-xl font-black text-[#d90b12]">{formatPrice(order.total)}</span>
           </div>
         </div>
 
         {/* Endereço */}
         <div className="bg-white rounded-2xl shadow-sm p-5 animate-fade-in-up">
           <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2 mb-2">
-            <MapPin size={16} className="text-[#6BA534]" /> Entrega
+            <MapPin size={16} className="text-[#e8590c]" /> Entrega
           </h3>
           <p className="text-sm text-[#666]">{order.delivery_address}</p>
           {order.notes && <p className="text-xs text-[#999] mt-1.5">Obs: {order.notes}</p>}
@@ -188,7 +188,7 @@ export function OrderTracking() {
         )}
 
         <Link to="/restaurantes"
-          className="flex items-center justify-center gap-2 text-sm font-semibold text-[#2D5016] hover:underline py-2">
+          className="flex items-center justify-center gap-2 text-sm font-semibold text-[#d90b12] hover:underline py-2">
           <ArrowLeft size={15} /> Voltar aos estabelecimentos
         </Link>
       </main>

@@ -97,7 +97,7 @@ export function Cart() {
         <ShoppingCart size={64} className="text-gray-200" />
         <h2 className="text-2xl font-bold text-[#333]">Indisponível para estabelecimentos</h2>
         <p className="text-[#888]">Contas de estabelecimento não podem fazer pedidos nem pagamentos. Use uma conta de cliente para comprar.</p>
-        <Link to="/restaurantes" className="mt-2 bg-gradient-to-b from-[#356019] to-[#2D5016] text-white px-8 py-3 rounded-xl font-semibold shadow-[0_2px_10px_rgba(45,80,22,0.28)] hover:brightness-110 active:scale-95 transition-all">
+        <Link to="/restaurantes" className="mt-2 bg-gradient-to-b from-[#c4080f] to-[#d90b12] text-white px-8 py-3 rounded-xl font-semibold shadow-[0_2px_10px_rgba(217,11,18,0.28)] hover:brightness-110 active:scale-95 transition-all">
           Voltar
         </Link>
       </div>
@@ -110,7 +110,7 @@ export function Cart() {
         <ShoppingCart size={64} className="text-gray-200" />
         <h2 className="text-2xl font-bold text-[#333]">Seu carrinho está vazio</h2>
         <p className="text-[#888] text-center">Escolha um restaurante e adicione itens ao carrinho</p>
-        <Link to="/restaurantes" className="mt-2 bg-gradient-to-b from-[#356019] to-[#2D5016] text-white px-8 py-3 rounded-xl font-semibold shadow-[0_2px_10px_rgba(45,80,22,0.28)] hover:brightness-110 active:scale-95 transition-all">
+        <Link to="/restaurantes" className="mt-2 bg-gradient-to-b from-[#c4080f] to-[#d90b12] text-white px-8 py-3 rounded-xl font-semibold shadow-[0_2px_10px_rgba(217,11,18,0.28)] hover:brightness-110 active:scale-95 transition-all">
           Ver restaurantes
         </Link>
       </div>
@@ -136,20 +136,20 @@ export function Cart() {
       <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-6 space-y-4">
         {restaurantId && (
           <Link to={`/restaurantes/${restaurantId}`}
-            className="flex items-center gap-2 text-sm text-[#2D5016] font-semibold hover:underline">
+            className="flex items-center gap-2 text-sm text-[#d90b12] font-semibold hover:underline">
             <Store size={15} /> Adicionar mais itens
           </Link>
         )}
 
         {/* Itens */}
-        <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(20,40,10,0.06)] divide-y divide-[#f0f2ec] overflow-hidden animate-fade-in-up">
+        <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(40,20,10,0.06)] divide-y divide-[#f2efe9] overflow-hidden animate-fade-in-up">
           {items.map(({ item, quantity }, idx) => (
             <div key={item.id} style={{ animationDelay: `${idx * 50}ms` }} className="flex items-center gap-3 p-4 animate-fade-in-up">
               {item.image_url ? (
-                <img src={item.image_url} alt={item.name} className="w-14 h-14 object-cover rounded-2xl shrink-0 ring-1 ring-[#f0f2ec]" />
+                <img src={item.image_url} alt={item.name} className="w-14 h-14 object-cover rounded-2xl shrink-0 ring-1 ring-[#f2efe9]" />
               ) : (
-                <div className="w-14 h-14 rounded-2xl bg-[#e8f5e0] flex items-center justify-center shrink-0">
-                  <ShoppingCart size={20} className="text-[#6BA534]" />
+                <div className="w-14 h-14 rounded-2xl bg-[#fff3cc] flex items-center justify-center shrink-0">
+                  <ShoppingCart size={20} className="text-[#e8590c]" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
@@ -158,17 +158,17 @@ export function Cart() {
               </div>
               <div className="flex items-center gap-1.5 shrink-0 bg-[#f7f5f0] rounded-full p-1">
                 <button onClick={() => updateQty(item.id, quantity - 1)}
-                  className="w-7 h-7 rounded-full bg-white text-[#2D5016] flex items-center justify-center shadow-sm hover:bg-[#e8f5e0] transition-colors">
+                  className="w-7 h-7 rounded-full bg-white text-[#d90b12] flex items-center justify-center shadow-sm hover:bg-[#fff3cc] transition-colors">
                   <Minus size={13} />
                 </button>
-                <span className="font-black text-[#2D5016] w-5 text-center text-sm">{quantity}</span>
+                <span className="font-black text-[#d90b12] w-5 text-center text-sm">{quantity}</span>
                 <button onClick={() => updateQty(item.id, quantity + 1)}
-                  className="w-7 h-7 rounded-full bg-[#2D5016] text-white flex items-center justify-center shadow-sm hover:bg-[#3d6b1e] transition-colors">
+                  className="w-7 h-7 rounded-full bg-[#d90b12] text-white flex items-center justify-center shadow-sm hover:bg-[#b8070d] transition-colors">
                   <Plus size={13} />
                 </button>
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0 w-20">
-                <span className="font-black text-[#2D5016] text-sm">{formatPrice(Number(item.price) * quantity)}</span>
+                <span className="font-black text-[#d90b12] text-sm">{formatPrice(Number(item.price) * quantity)}</span>
                 <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-red-400 transition-colors">
                   <Trash2 size={14} />
                 </button>
@@ -178,25 +178,25 @@ export function Cart() {
         </div>
 
         {/* Resumo de valores */}
-        <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(20,40,10,0.06)] p-5 space-y-2.5 animate-fade-in-up">
+        <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(40,20,10,0.06)] p-5 space-y-2.5 animate-fade-in-up">
           <div className="flex justify-between text-sm">
             <span className="text-[#999] font-medium">Subtotal</span>
             <span className="text-[#444] font-semibold">{formatPrice(totalPrice)}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-[#999] font-medium">Taxa de entrega</span>
-            <span className="text-[#6BA534] font-semibold">A combinar</span>
+            <span className="text-[#e8590c] font-semibold">A combinar</span>
           </div>
-          <div className="border-t border-dashed border-[#e3ede0] pt-2.5 flex justify-between items-center">
+          <div className="border-t border-dashed border-[#f0e6cf] pt-2.5 flex justify-between items-center">
             <span className="text-[#1a1a1a] font-bold">Total</span>
-            <span className="text-2xl font-black text-[#2D5016]">{formatPrice(totalPrice)}</span>
+            <span className="text-2xl font-black text-[#d90b12]">{formatPrice(totalPrice)}</span>
           </div>
         </div>
 
         {/* Checkout */}
-        <form onSubmit={handleCheckout} className="bg-white rounded-3xl p-6 shadow-[0_2px_16px_rgba(20,40,10,0.06)] space-y-5 animate-fade-in-up">
+        <form onSubmit={handleCheckout} className="bg-white rounded-3xl p-6 shadow-[0_2px_16px_rgba(40,20,10,0.06)] space-y-5 animate-fade-in-up">
           <h2 className="font-black text-[#1a1a1a] text-lg flex items-center gap-2">
-            <FileText size={18} className="text-[#6BA534]" /> Dados da entrega
+            <FileText size={18} className="text-[#e8590c]" /> Dados da entrega
           </h2>
 
           {/* Endereço */}
@@ -204,7 +204,7 @@ export function Cart() {
             <label className="block text-sm font-semibold text-[#333] mb-1.5">Endereço de entrega *</label>
             <input value={address} onChange={e => setAddress(e.target.value)}
               placeholder="Rua, número, bairro" required
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
           </div>
 
@@ -213,7 +213,7 @@ export function Cart() {
             <label className="block text-sm font-semibold text-[#333] mb-1.5">Observações (opcional)</label>
             <input value={notes} onChange={e => setNotes(e.target.value)}
               placeholder="Ex: sem cebola, ponto da carne..."
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#2D5016] focus:ring-2 focus:ring-[#2D5016]/10 transition-all"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
           </div>
 
@@ -228,21 +228,21 @@ export function Cart() {
                   onClick={() => setPaymentMethod(opt.id)}
                   className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left ${
                     paymentMethod === opt.id
-                      ? 'border-[#2D5016] bg-[#e8f5e0] glow-brand'
-                      : 'border-gray-200 hover:border-[#bcd9a4] bg-white'
+                      ? 'border-[#d90b12] bg-[#fff3cc] glow-brand'
+                      : 'border-gray-200 hover:border-[#f2cf73] bg-white'
                   }`}
                 >
-                  <span className={paymentMethod === opt.id ? 'text-[#2D5016]' : 'text-[#aaa]'}>
+                  <span className={paymentMethod === opt.id ? 'text-[#d90b12]' : 'text-[#aaa]'}>
                     {opt.icon}
                   </span>
                   <div className="flex-1">
-                    <p className={`font-semibold text-sm ${paymentMethod === opt.id ? 'text-[#2D5016]' : 'text-[#333]'}`}>
+                    <p className={`font-semibold text-sm ${paymentMethod === opt.id ? 'text-[#d90b12]' : 'text-[#333]'}`}>
                       {opt.label}
                     </p>
                     <p className="text-xs text-[#888]">{opt.desc}</p>
                   </div>
                   <div className={`w-4 h-4 rounded-full border-2 shrink-0 ${
-                    paymentMethod === opt.id ? 'border-[#2D5016] bg-[#2D5016]' : 'border-gray-300'
+                    paymentMethod === opt.id ? 'border-[#d90b12] bg-[#d90b12]' : 'border-gray-300'
                   }`} />
                 </button>
               ))}

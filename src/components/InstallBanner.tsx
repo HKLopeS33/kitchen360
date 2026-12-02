@@ -24,7 +24,7 @@ export function InstallBanner() {
   };
 
   return (
-    <div className="rounded-2xl bg-[#2D5016] text-white p-4 shadow-[0_6px_20px_rgba(20,40,10,0.18)] animate-fade-in-up">
+    <div className="rounded-2xl bg-[#d90b12] text-white p-4 shadow-[0_6px_20px_rgba(40,20,10,0.18)] animate-fade-in-up">
       <div className="flex items-center gap-3">
         <span className="w-12 h-12 rounded-2xl bg-white shrink-0 flex items-center justify-center shadow-sm">
           <img src={logo} alt="Pá Pum" className="w-9 h-9 object-contain" />
@@ -39,7 +39,7 @@ export function InstallBanner() {
       </div>
 
       {canInstall ? (
-        <button onClick={() => void install()} className="mt-3 w-full h-10 rounded-full bg-white text-[#2D5016] text-sm font-bold flex items-center justify-center gap-1.5">
+        <button onClick={() => void install()} className="mt-3 w-full h-10 rounded-full bg-white text-[#d90b12] text-sm font-bold flex items-center justify-center gap-1.5">
           <Download size={15} /> Instalar app
         </button>
       ) : showHow ? (
@@ -57,7 +57,7 @@ export function InstallBanner() {
           )}
         </ol>
       ) : (
-        <button onClick={() => setShowHow(true)} className="mt-3 w-full h-10 rounded-full bg-white text-[#2D5016] text-sm font-bold">
+        <button onClick={() => setShowHow(true)} className="mt-3 w-full h-10 rounded-full bg-white text-[#d90b12] text-sm font-bold">
           Como instalar
         </button>
       )}

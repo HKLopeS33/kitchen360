@@ -29,7 +29,7 @@ function Section({ title, icon, children, right }: { title: string; icon: ReactN
 function RowLink({ to, icon, title, desc }: { to: string; icon: ReactNode; title: string; desc: string }) {
   return (
     <Link to={to} className="flex items-center gap-3 px-1 py-3 border-b border-gray-50 last:border-0 hover:bg-[#f7f5f0] rounded-xl transition-colors">
-      <span className="w-9 h-9 rounded-full bg-[#f1f5ec] text-[#2D5016] flex items-center justify-center shrink-0">{icon}</span>
+      <span className="w-9 h-9 rounded-full bg-[#fff7dc] text-[#d90b12] flex items-center justify-center shrink-0">{icon}</span>
       <span className="flex-1 min-w-0">
         <span className="block text-sm font-semibold text-[#1a1a1a]">{title}</span>
         <span className="block text-xs text-[#888] truncate">{desc}</span>
@@ -71,7 +71,7 @@ export function RestaurantSettings() {
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Link to="/meu-restaurante" aria-label="Voltar ao painel" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#4a5544] hover:bg-[#f1f5ec]">
+            <Link to="/meu-restaurante" aria-label="Voltar ao painel" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#4a4a4a] hover:bg-[#fff7dc]">
               <ArrowLeft size={20} />
             </Link>
             <span className="font-bold text-[#1a1a1a] truncate">Configurações</span>
@@ -89,12 +89,12 @@ export function RestaurantSettings() {
         ) : !restaurant ? (
           <div className="bg-white rounded-2xl shadow-sm p-6 text-center text-sm text-[#555]">
             Cadastre seu estabelecimento primeiro.
-            <Link to="/meu-restaurante" className="block mt-3 font-semibold text-[#2D5016] hover:underline">Ir para o painel</Link>
+            <Link to="/meu-restaurante" className="block mt-3 font-semibold text-[#d90b12] hover:underline">Ir para o painel</Link>
           </div>
         ) : (
           <>
             {/* ── Vendas ── */}
-            <Section title="Vendas" icon={<BarChart3 size={18} className="text-[#6BA534]" />}>
+            <Section title="Vendas" icon={<BarChart3 size={18} className="text-[#e8590c]" />}>
               <div className="flex flex-col">
                 <RowLink to="/configuracoes/relatorios" icon={<BarChart3 size={16} />} title="Relatórios de vendas" desc="Faturamento, pedidos, mais vendidos, horários e clientes" />
                 <RowLink to="/configuracoes/relatorios#dicas" icon={<Lightbulb size={16} />} title="Dicas para vender mais" desc="O que melhorar na sua loja, com base nos seus dados" />
@@ -111,7 +111,7 @@ export function RestaurantSettings() {
             <AlertSettings prefs={prefs} setPrefs={setPrefs} />
 
             {/* ── Loja e conta ── */}
-            <Section title="Loja e conta" icon={<Store size={18} className="text-[#6BA534]" />}>
+            <Section title="Loja e conta" icon={<Store size={18} className="text-[#e8590c]" />}>
               <div className="flex flex-col">
                 <RowLink to="/configuracoes/estabelecimento" icon={<Store size={16} />} title="Dados do estabelecimento" desc="Nome, categoria, horário, endereço, foto e entrega" />
                 <RowLink to={`/restaurantes/${restaurant.id}`} icon={<OpenIcon size={16} />} title="Ver minha loja" desc="Como os clientes veem seu cardápio" />

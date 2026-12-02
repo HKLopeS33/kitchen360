@@ -6,11 +6,11 @@ import { useActivePromotions } from '../helpers/usePromotions';
 const TYPE_COLORS: Record<string, string> = {
   promo:    'bg-orange-400',
   combo:    'bg-purple-500',
-  desconto: 'bg-[#2D5016]',
+  desconto: 'bg-[#d90b12]',
 };
 
 const BG_GRADIENTS = [
-  'from-[#2D5016] to-[#4a8526]',
+  'from-[#d90b12] to-[#e30613]',
   'from-[#1a3d6b] to-[#2d6abf]',
   'from-[#6b1a1a] to-[#bf2d2d]',
   'from-[#5c3d00] to-[#b37a00]',
@@ -38,7 +38,7 @@ export function PromotionsCarousel() {
     <div>
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-black text-[#1a1a1a] text-base flex items-center gap-1.5">
-          <Tag size={16} className="text-[#6BA534]" /> Promoções da semana
+          <Tag size={16} className="text-[#e8590c]" /> Promoções da semana
         </h2>
         <span className="text-xs text-[#999]">{promotions.length} oferta{promotions.length !== 1 ? 's' : ''}</span>
       </div>
@@ -46,7 +46,7 @@ export function PromotionsCarousel() {
       <div ref={scrollRef} className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-none -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0">
         {promotions.map((p, idx) => {
           const grad = BG_GRADIENTS[idx % BG_GRADIENTS.length];
-          const badgeBg = TYPE_COLORS[p.type] ?? 'bg-[#2D5016]';
+          const badgeBg = TYPE_COLORS[p.type] ?? 'bg-[#d90b12]';
 
           return (
             <Link

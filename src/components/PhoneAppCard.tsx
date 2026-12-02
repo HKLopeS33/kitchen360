@@ -54,13 +54,13 @@ export function PhoneAppCard({ userId, audience }: { userId: string; audience: '
   return (
     <section className="bg-white rounded-2xl shadow-sm p-5 flex flex-col gap-4 animate-fade-in-up">
       <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
-        <Smartphone size={18} className="text-[#6BA534]" /> App no celular
+        <Smartphone size={18} className="text-[#e8590c]" /> App no celular
       </h2>
 
       {/* Instalar */}
-      <div className={`rounded-xl border px-4 py-3 ${installed ? 'border-[#cfe3bd] bg-[#f3f9ec]' : 'border-gray-200'}`}>
+      <div className={`rounded-xl border px-4 py-3 ${installed ? 'border-[#bfe5c9] bg-[#f0faf2]' : 'border-gray-200'}`}>
         {installed ? (
-          <p className="text-sm font-semibold text-[#2D5016] flex items-center gap-2">
+          <p className="text-sm font-semibold text-[#1b7a3a] flex items-center gap-2">
             <CheckCircle2 size={16} /> App instalado neste aparelho
           </p>
         ) : (
@@ -72,7 +72,7 @@ export function PhoneAppCard({ userId, audience }: { userId: string; audience: '
               </div>
               {canInstall && (
                 <button onClick={() => void install()}
-                  className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full bg-[#2D5016] text-white">
+                  className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full bg-[#d90b12] text-white">
                   <Download size={14} /> Instalar
                 </button>
               )}
@@ -81,13 +81,13 @@ export function PhoneAppCard({ userId, audience }: { userId: string; audience: '
               <ol className="mt-3 text-xs text-[#555] space-y-1.5">
                 {ios ? (
                   <>
-                    <li className="flex items-center gap-1.5">1. No Safari, toque em <Share size={14} className="text-[#2D5016]" /> <strong>Compartilhar</strong></li>
-                    <li className="flex items-center gap-1.5">2. Toque em <PlusSquare size={14} className="text-[#2D5016]" /> <strong>Adicionar à Tela de Início</strong></li>
+                    <li className="flex items-center gap-1.5">1. No Safari, toque em <Share size={14} className="text-[#d90b12]" /> <strong>Compartilhar</strong></li>
+                    <li className="flex items-center gap-1.5">2. Toque em <PlusSquare size={14} className="text-[#d90b12]" /> <strong>Adicionar à Tela de Início</strong></li>
                     <li>3. Abra o app pelo ícone novo e ative as notificações abaixo</li>
                   </>
                 ) : (
                   <>
-                    <li className="flex items-center gap-1.5">1. Toque no menu <MoreVertical size={14} className="text-[#2D5016]" /> do navegador</li>
+                    <li className="flex items-center gap-1.5">1. Toque no menu <MoreVertical size={14} className="text-[#d90b12]" /> do navegador</li>
                     <li>2. Toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong></li>
                   </>
                 )}
@@ -98,11 +98,11 @@ export function PhoneAppCard({ userId, audience }: { userId: string; audience: '
       </div>
 
       {/* Notificações */}
-      <div className={`rounded-xl border px-4 py-3 ${push === 'on' ? 'border-[#cfe3bd] bg-[#f3f9ec]' : 'border-gray-200'}`}>
+      <div className={`rounded-xl border px-4 py-3 ${push === 'on' ? 'border-[#bfe5c9] bg-[#f0faf2]' : 'border-gray-200'}`}>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-start gap-2.5">
             {push === 'on'
-              ? <BellRing size={18} className="text-[#2D5016] mt-0.5 shrink-0" />
+              ? <BellRing size={18} className="text-[#1b7a3a] mt-0.5 shrink-0" />
               : <BellOff size={18} className="text-[#999] mt-0.5 shrink-0" />}
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[#1a1a1a]">Notificações no celular</p>
@@ -119,14 +119,14 @@ export function PhoneAppCard({ userId, audience }: { userId: string; audience: '
           </div>
           {push === 'off' && (
             <button onClick={turnOn} disabled={busy}
-              className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full bg-[#2D5016] text-white disabled:opacity-60">
+              className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full bg-[#d90b12] text-white disabled:opacity-60">
               {busy && <Loader2 size={13} className="animate-spin" />} Ativar
             </button>
           )}
         </div>
         {push === 'on' && (
           <div className="mt-3 flex items-center gap-4">
-            <button onClick={test} disabled={busy} className="text-xs font-semibold text-[#2D5016] hover:underline disabled:opacity-60">
+            <button onClick={test} disabled={busy} className="text-xs font-semibold text-[#d90b12] hover:underline disabled:opacity-60">
               Enviar notificação de teste
             </button>
             <button onClick={turnOff} disabled={busy} className="text-xs font-semibold text-[#999] hover:text-red-500 disabled:opacity-60">

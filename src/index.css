@@ -6,14 +6,14 @@
    O reset (margin/padding/box-sizing) já vem do preflight do Tailwind. */
 
 :root {
-  --brand: #2D5016;
-  --brand-light: #6BA534;
-  --brand-bg: #e8f5e0;
+  --brand: #d90b12;
+  --brand-light: #e8590c;
+  --brand-bg: #fff3cc;
   --surface: #ffffff;
   --bg: #f7f5f0;
-  --shadow-sm: 0 1px 2px rgba(20, 40, 10, 0.04), 0 1px 6px rgba(20, 40, 10, 0.04);
-  --shadow-md: 0 4px 16px rgba(20, 40, 10, 0.08), 0 2px 6px rgba(20, 40, 10, 0.05);
-  --shadow-lg: 0 12px 32px rgba(20, 40, 10, 0.12), 0 4px 12px rgba(20, 40, 10, 0.06);
+  --shadow-sm: 0 1px 2px rgba(40, 20, 10, 0.04), 0 1px 6px rgba(40, 20, 10, 0.04);
+  --shadow-md: 0 4px 16px rgba(40, 20, 10, 0.08), 0 2px 6px rgba(40, 20, 10, 0.05);
+  --shadow-lg: 0 12px 32px rgba(40, 20, 10, 0.12), 0 4px 12px rgba(40, 20, 10, 0.06);
 }
 
 @layer base {
@@ -29,8 +29,8 @@ body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-color: var(--bg);
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(107, 165, 52, 0.06), transparent 40%),
-    radial-gradient(circle at 100% 0%, rgba(45, 80, 22, 0.05), transparent 35%);
+    radial-gradient(circle at 0% 0%, rgba(232, 89, 12, 0.06), transparent 40%),
+    radial-gradient(circle at 100% 0%, rgba(217, 11, 18, 0.05), transparent 35%);
   background-attachment: fixed;
   color: #1a1a1a;
   -webkit-font-smoothing: antialiased;
@@ -49,10 +49,10 @@ a { text-decoration: none; color: inherit; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(45, 80, 22, 0.18);
+  background: rgba(217, 11, 18, 0.18);
   border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(45, 80, 22, 0.32); }
+::-webkit-scrollbar-thumb:hover { background: rgba(217, 11, 18, 0.32); }
 
 /* Foco acessível e elegante em todos os elementos interativos */
 :focus-visible {
@@ -109,7 +109,7 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: #eef0e9;
+  background: #f0ede6;
   border-radius: 12px;
 }
 .skeleton::after {
@@ -132,6 +132,6 @@ button:active:not(:disabled) { transform: scale(0.97); }
 
 /* Efeito de destaque suave (glow) usado em elementos ativos/selecionados */
 .glow-brand {
-  box-shadow: 0 0 0 4px rgba(107, 165, 52, 0.14);
+  box-shadow: 0 0 0 4px rgba(232, 89, 12, 0.14);
 }
 }

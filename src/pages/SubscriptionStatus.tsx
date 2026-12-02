@@ -63,7 +63,7 @@ export function SubscriptionStatus() {
 
   return (
     <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center px-6 py-12">
-      <Link to="/meu-restaurante" className="flex items-center gap-2 text-[#2D5016] font-bold text-lg mb-8">
+      <Link to="/meu-restaurante" className="flex items-center gap-2 text-[#d90b12] font-bold text-lg mb-8">
         <img src={logo} alt="Pá Pum" className="h-12 w-auto object-contain" />
       </Link>
 
@@ -72,12 +72,12 @@ export function SubscriptionStatus() {
         {/* Verificando */}
         {verified === 'loading' && (
           <>
-            <Loader2 size={48} className="text-[#6BA534] mx-auto mb-4 animate-spin" />
+            <Loader2 size={48} className="text-[#e8590c] mx-auto mb-4 animate-spin" />
             <h2 className="text-xl font-black text-[#1a1a1a] mb-2">Verificando pagamento…</h2>
             <p className="text-sm text-[#888]">Aguarde enquanto confirmamos com o Mercado Pago.</p>
             <div className="mt-4 flex justify-center gap-1">
               {Array.from({ length: 3 }).map((_, i) => (
-                <span key={i} className="w-2 h-2 rounded-full bg-[#6BA534] animate-bounce"
+                <span key={i} className="w-2 h-2 rounded-full bg-[#e8590c] animate-bounce"
                   style={{ animationDelay: `${i * 150}ms` }} />
               ))}
             </div>
@@ -87,19 +87,19 @@ export function SubscriptionStatus() {
         {/* Confirmado */}
         {verified === 'confirmed' && (
           <>
-            <div className="w-16 h-16 rounded-full bg-[#e8f5e0] flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 size={32} className="text-[#2D5016]" />
+            <div className="w-16 h-16 rounded-full bg-[#e6f6ea] flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 size={32} className="text-[#1b7a3a]" />
             </div>
-            <h2 className="text-xl font-black text-[#2D5016] mb-2">Pagamento confirmado!</h2>
+            <h2 className="text-xl font-black text-[#d90b12] mb-2">Pagamento confirmado!</h2>
             <p className="text-sm text-[#666] leading-relaxed mb-4">
               Sua assinatura foi renovada com sucesso. Sua loja está ativa e visível para todos os clientes.
             </p>
-            <div className="bg-[#f0f8e8] rounded-2xl py-3 px-4 mb-5">
+            <div className="bg-[#fff8e1] rounded-2xl py-3 px-4 mb-5">
               <p className="text-xs text-[#888] mb-0.5">Acesso garantido até</p>
-              <p className="font-black text-[#2D5016] text-lg">{formatDate(validUntil)}</p>
+              <p className="font-black text-[#d90b12] text-lg">{formatDate(validUntil)}</p>
             </div>
             <Link to="/meu-restaurante"
-              className="block w-full py-3 bg-[#2D5016] text-white font-bold rounded-2xl hover:bg-[#3d6b1e] transition-colors">
+              className="block w-full py-3 bg-[#d90b12] text-white font-bold rounded-2xl hover:bg-[#b8070d] transition-colors">
               Ir para meu painel
             </Link>
           </>
@@ -120,7 +120,7 @@ export function SubscriptionStatus() {
               Se o pagamento for aprovado, sua assinatura será renovada automaticamente. Não é necessário pagar novamente.
             </p>
             <Link to="/meu-restaurante"
-              className="block w-full py-3 bg-[#2D5016] text-white font-bold rounded-2xl hover:bg-[#3d6b1e] transition-colors">
+              className="block w-full py-3 bg-[#d90b12] text-white font-bold rounded-2xl hover:bg-[#b8070d] transition-colors">
               Voltar ao painel
             </Link>
           </>
@@ -140,7 +140,7 @@ export function SubscriptionStatus() {
               Você pode tentar novamente a qualquer momento pela página "Minha assinatura".
             </p>
             <Link to="/assinatura"
-              className="block w-full py-3 bg-[#2D5016] text-white font-bold rounded-2xl hover:bg-[#3d6b1e] transition-colors mb-3">
+              className="block w-full py-3 bg-[#d90b12] text-white font-bold rounded-2xl hover:bg-[#b8070d] transition-colors mb-3">
               Tentar novamente
             </Link>
             <Link to="/meu-restaurante" className="block text-sm text-[#aaa] hover:text-[#666] transition-colors">

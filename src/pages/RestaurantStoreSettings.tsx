@@ -38,7 +38,7 @@ export function RestaurantStoreSettings() {
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Link to="/configuracoes" aria-label="Voltar às configurações" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#4a5544] hover:bg-[#f1f5ec]">
+            <Link to="/configuracoes" aria-label="Voltar às configurações" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#4a4a4a] hover:bg-[#fff7dc]">
               <ArrowLeft size={20} />
             </Link>
             <span className="font-bold text-[#1a1a1a] truncate">Dados do estabelecimento</span>
@@ -56,12 +56,12 @@ export function RestaurantStoreSettings() {
         ) : !restaurant ? (
           <div className="bg-white rounded-2xl shadow-sm p-6 text-center text-sm text-[#555]">
             Cadastre seu estabelecimento primeiro.
-            <Link to="/meu-restaurante" className="block mt-3 font-semibold text-[#2D5016] hover:underline">Ir para o painel</Link>
+            <Link to="/meu-restaurante" className="block mt-3 font-semibold text-[#d90b12] hover:underline">Ir para o painel</Link>
           </div>
         ) : (
           <div className="bg-white rounded-2xl shadow-sm p-6 animate-fade-in-up">
             <h2 className="font-bold text-[#1a1a1a] mb-1 flex items-center gap-2">
-              <Store size={18} className="text-[#6BA534]" /> {restaurant.name}
+              <Store size={18} className="text-[#e8590c]" /> {restaurant.name}
             </h2>
             <p className="text-xs text-[#888] mb-5">É assim que seu estabelecimento aparece para os clientes.</p>
             <RestaurantDetailsForm restaurant={restaurant} onSubmit={save} submitLabel="Salvar alterações" />

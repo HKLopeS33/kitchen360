@@ -37,26 +37,26 @@ export function MercadoPagoReturn() {
 
   return (
     <div className="min-h-screen bg-[#f7f5f0] flex items-center justify-center px-4">
-      <div className="w-full max-w-sm bg-white rounded-3xl shadow-[0_2px_16px_rgba(20,40,10,0.08)] p-8 text-center flex flex-col items-center gap-3">
+      <div className="w-full max-w-sm bg-white rounded-3xl shadow-[0_2px_16px_rgba(40,20,10,0.08)] p-8 text-center flex flex-col items-center gap-3">
         {state === 'working' && (
           <>
-            <Loader2 size={32} className="animate-spin text-[#6BA534]" />
-            <p className="text-sm text-[#3f4a38]">Concluindo a conexão com o Mercado Pago...</p>
+            <Loader2 size={32} className="animate-spin text-[#e8590c]" />
+            <p className="text-sm text-[#3d3d3d]">Concluindo a conexão com o Mercado Pago...</p>
           </>
         )}
         {state === 'done' && (
           <>
-            <div className="w-14 h-14 rounded-full bg-[#e8f5e0] flex items-center justify-center">
-              <CheckCircle2 size={28} className="text-[#2D5016]" />
+            <div className="w-14 h-14 rounded-full bg-[#e6f6ea] flex items-center justify-center">
+              <CheckCircle2 size={28} className="text-[#1b7a3a]" />
             </div>
             <h1 className="text-lg font-black text-[#1a1a1a]">Mercado Pago conectado!</h1>
-            <p className="text-sm text-[#5c6556]">Seus clientes já podem pagar por Pix e cartão. O dinheiro cai direto na sua conta.</p>
+            <p className="text-sm text-[#5e5e5e]">Seus clientes já podem pagar por Pix e cartão. O dinheiro cai direto na sua conta.</p>
             {!user && (
-              <p className="text-xs text-[#5c6556] bg-[#f3f9ec] rounded-xl px-3 py-2">
+              <p className="text-xs text-[#5e5e5e] bg-[#fff9e6] rounded-xl px-3 py-2">
                 Se você conectou pelo app instalado, pode fechar esta página e voltar ao app.
               </p>
             )}
-            <Link to="/configuracoes" className="mt-2 h-11 px-6 rounded-full bg-[#2D5016] text-white text-sm font-bold flex items-center">
+            <Link to="/configuracoes" className="mt-2 h-11 px-6 rounded-full bg-[#d90b12] text-white text-sm font-bold flex items-center">
               Voltar às configurações
             </Link>
           </>
@@ -64,8 +64,8 @@ export function MercadoPagoReturn() {
         {state === 'error' && (
           <>
             <AlertTriangle size={30} className="text-orange-500" />
-            <p className="text-sm text-[#3f4a38]">{message}</p>
-            <Link to="/configuracoes" className="mt-2 h-11 px-6 rounded-full bg-[#2D5016] text-white text-sm font-bold flex items-center">
+            <p className="text-sm text-[#3d3d3d]">{message}</p>
+            <Link to="/configuracoes" className="mt-2 h-11 px-6 rounded-full bg-[#d90b12] text-white text-sm font-bold flex items-center">
               Voltar às configurações
             </Link>
           </>

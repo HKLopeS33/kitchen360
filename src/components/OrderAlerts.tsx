@@ -12,7 +12,7 @@ export function NewOrderBanner({ alerts, onView }: { alerts: NewOrderAlert[]; on
     <div className="fixed inset-x-0 top-0 z-[70] safe-px pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none">
       <button
         onClick={onView}
-        className="pointer-events-auto mx-auto max-w-md w-full flex items-center gap-3 rounded-2xl bg-[#2D5016] text-white px-4 py-3 shadow-[0_10px_30px_rgba(20,40,10,0.35)] animate-scale-in text-left"
+        className="pointer-events-auto mx-auto max-w-md w-full flex items-center gap-3 rounded-2xl bg-[#d90b12] text-white px-4 py-3 shadow-[0_10px_30px_rgba(40,20,10,0.35)] animate-scale-in text-left"
       >
         <span className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
           <BellRing size={20} className="animate-bounce" />
@@ -27,7 +27,7 @@ export function NewOrderBanner({ alerts, onView }: { alerts: NewOrderAlert[]; on
               : alerts.map(a => `#${a.order_number}`).join(' · ')}
           </span>
         </span>
-        <span className="shrink-0 flex items-center gap-0.5 text-xs font-bold bg-white text-[#2D5016] rounded-full pl-3 pr-2 py-1.5">
+        <span className="shrink-0 flex items-center gap-0.5 text-xs font-bold bg-white text-[#d90b12] rounded-full pl-3 pr-2 py-1.5">
           Ver <ChevronRight size={14} />
         </span>
       </button>
@@ -44,11 +44,11 @@ export function AlertSettings({ prefs, setPrefs }: { prefs: AlertPrefs; setPrefs
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-bold text-sm text-[#1a1a1a] flex items-center gap-2">
-            <BellRing size={16} className="text-[#6BA534]" /> Alertas de pedido novo
+            <BellRing size={16} className="text-[#e8590c]" /> Alertas de pedido novo
           </p>
           <p className="text-xs text-[#888] mt-0.5">Campainha com o painel aberto. Com o app fechado, use as notificações no celular.</p>
         </div>
-        <button onClick={testSound} className="shrink-0 text-xs font-semibold text-[#2D5016] hover:underline">
+        <button onClick={testSound} className="shrink-0 text-xs font-semibold text-[#d90b12] hover:underline">
           Testar som
         </button>
       </div>
@@ -57,15 +57,15 @@ export function AlertSettings({ prefs, setPrefs }: { prefs: AlertPrefs; setPrefs
         <button
           onClick={() => { unlockAudio(); setPrefs({ ...prefs, sound: !prefs.sound }); }}
           className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
-            prefs.sound ? 'border-[#cfe3bd] bg-[#f3f9ec]' : 'border-gray-200 bg-white'
+            prefs.sound ? 'border-[#f5dc9a] bg-[#fff9e6]' : 'border-gray-200 bg-white'
           }`}
         >
-          {prefs.sound ? <Volume2 size={18} className="text-[#2D5016]" /> : <VolumeX size={18} className="text-[#999]" />}
+          {prefs.sound ? <Volume2 size={18} className="text-[#d90b12]" /> : <VolumeX size={18} className="text-[#999]" />}
           <span className="flex-1 min-w-0">
             <span className="block text-sm font-semibold text-[#1a1a1a]">Som</span>
             <span className="block text-[11px] text-[#888]">{prefs.sound ? 'Ligado: toca até você ver o pedido' : 'Desligado'}</span>
           </span>
-          <span className={`w-9 h-5 rounded-full relative transition-colors ${prefs.sound ? 'bg-[#2D5016]' : 'bg-gray-300'}`}>
+          <span className={`w-9 h-5 rounded-full relative transition-colors ${prefs.sound ? 'bg-[#d90b12]' : 'bg-gray-300'}`}>
             <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${prefs.sound ? 'left-[18px]' : 'left-0.5'}`} />
           </span>
         </button>

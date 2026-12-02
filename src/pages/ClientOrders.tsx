@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Leaf, Package, ChevronRight, Store } from 'lucide-react';
+import { ArrowLeft, Zap, Package, ChevronRight, Store } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { useClientOrders, type OrderStatus } from '../helpers/useOrders';
 
@@ -16,7 +16,7 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
   awaiting_payment: 'bg-orange-50 text-orange-600',
   pending: 'bg-yellow-50 text-yellow-700',
   preparing: 'bg-blue-50 text-blue-700',
-  ready: 'bg-[#e8f5e0] text-[#2D5016]',
+  ready: 'bg-[#e6f6ea] text-[#1b7a3a]',
   delivered: 'bg-gray-100 text-gray-500',
   cancelled: 'bg-red-50 text-red-600',
 };
@@ -38,7 +38,7 @@ export function ClientOrders() {
             <ArrowLeft size={22} />
           </Link>
           <span className="font-bold text-[#1a1a1a] flex items-center gap-2">
-            <Leaf size={18} className="text-[#6BA534]" /> Meus pedidos
+            <Zap size={18} className="text-[#e8590c]" /> Meus pedidos
           </span>
         </div>
       </header>
@@ -55,11 +55,11 @@ export function ClientOrders() {
           </div>
         ) : orders.length === 0 ? (
           <div className="text-center py-20 animate-fade-in">
-            <div className="w-20 h-20 rounded-full bg-[#e8f5e0] flex items-center justify-center mx-auto mb-4">
-              <Package size={32} className="text-[#6BA534]" />
+            <div className="w-20 h-20 rounded-full bg-[#fff3cc] flex items-center justify-center mx-auto mb-4">
+              <Package size={32} className="text-[#e8590c]" />
             </div>
             <p className="text-[#888] text-lg font-semibold">Você ainda não fez pedidos</p>
-            <Link to="/restaurantes" className="inline-block mt-4 text-sm font-semibold text-[#2D5016] hover:underline">
+            <Link to="/restaurantes" className="inline-block mt-4 text-sm font-semibold text-[#d90b12] hover:underline">
               Ver estabelecimentos
             </Link>
           </div>
@@ -74,10 +74,10 @@ export function ClientOrders() {
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#e8f5e0] flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#fff3cc] flex items-center justify-center shrink-0">
                       {order.restaurant_image
                         ? <img src={order.restaurant_image} alt="" className="w-full h-full object-cover" loading="lazy" />
-                        : <Store size={20} className="text-[#6BA534]" />}
+                        : <Store size={20} className="text-[#e8590c]" />}
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-[#1a1a1a] truncate">{order.restaurant_name ?? 'Estabelecimento'}</p>
@@ -91,7 +91,7 @@ export function ClientOrders() {
                     <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${STATUS_COLORS[order.status]}`}>
                       {STATUS_LABELS[order.status]}
                     </span>
-                    <span className="font-black text-[#2D5016] text-sm">{formatPrice(order.total)}</span>
+                    <span className="font-black text-[#d90b12] text-sm">{formatPrice(order.total)}</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-end mt-1 text-[#bbb]">

@@ -12,7 +12,7 @@ function timeAgo(dateStr: string) {
 }
 
 const TYPE_ICON: Record<AppNotification['type'], React.ReactNode> = {
-  new_order:    <ShoppingBag size={14} className="text-[#2D5016]" />,
+  new_order:    <ShoppingBag size={14} className="text-[#d90b12]" />,
   order_status: <ShoppingBag size={14} className="text-blue-500" />,
   promotion:    <Tag size={14} className="text-orange-500" />,
   system:       <Info size={14} className="text-[#999]" />,
@@ -53,10 +53,10 @@ export function NotificationBell({ userId, onOpen }: Props) {
     <div className="relative" ref={panelRef}>
       <button
         onClick={() => setOpen(o => !o)}
-        className="relative flex items-center justify-center w-10 h-10 rounded-full bg-[#f1f5ec] hover:bg-[#e3ede0] transition-colors"
+        className="relative flex items-center justify-center w-10 h-10 rounded-full bg-[#fff7dc] hover:bg-[#f0e6cf] transition-colors"
         aria-label="Notificações"
       >
-        <Bell size={18} className="text-[#2D5016]" />
+        <Bell size={18} className="text-[#d90b12]" />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 ring-2 ring-white text-white text-[10px] font-black flex items-center justify-center leading-none">
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -71,7 +71,7 @@ export function NotificationBell({ userId, onOpen }: Props) {
             <h3 className="font-bold text-[#1a1a1a] text-sm">Notificações</h3>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
-                <button onClick={markAllRead} className="text-[11px] text-[#6BA534] font-semibold hover:text-[#2D5016] flex items-center gap-1">
+                <button onClick={markAllRead} className="text-[11px] text-[#e8590c] font-semibold hover:text-[#d90b12] flex items-center gap-1">
                   <CheckCheck size={12} /> Marcar todas
                 </button>
               )}
@@ -93,7 +93,7 @@ export function NotificationBell({ userId, onOpen }: Props) {
                 <button
                   key={n.id}
                   onClick={() => handleClick(n)}
-                  className={`w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-[#f7f5f0] transition-colors border-b border-gray-50 last:border-0 ${!n.read ? 'bg-[#f0f8e8]' : ''}`}
+                  className={`w-full text-left flex items-start gap-3 px-4 py-3 hover:bg-[#f7f5f0] transition-colors border-b border-gray-50 last:border-0 ${!n.read ? 'bg-[#fff8e1]' : ''}`}
                 >
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${!n.read ? 'bg-white shadow-sm' : 'bg-gray-100'}`}>
                     {TYPE_ICON[n.type]}
@@ -103,7 +103,7 @@ export function NotificationBell({ userId, onOpen }: Props) {
                     {n.body && <p className="text-[11px] text-[#888] mt-0.5 line-clamp-2">{n.body}</p>}
                     <p className="text-[10px] text-[#bbb] mt-1">{timeAgo(n.created_at)}</p>
                   </div>
-                  {!n.read && <Circle size={7} className="text-[#6BA534] fill-[#6BA534] mt-1.5 shrink-0" />}
+                  {!n.read && <Circle size={7} className="text-[#e8590c] fill-[#e8590c] mt-1.5 shrink-0" />}
                 </button>
               ))
             )}

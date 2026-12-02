@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Leaf, Eye, EyeOff, Lock, Loader2 } from 'lucide-react';
+import { Zap, Eye, EyeOff, Lock, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase, RECOVERY_FLAG, RECOVERY_ERROR } from '../lib/supabase';
 import { Button } from '../components/Button';
@@ -88,25 +88,25 @@ export function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center px-6 py-8 overflow-hidden bg-gradient-to-br from-[#1f3d0f] via-[#2D5016] to-[#4a8526]">
+    <div className="min-h-screen relative flex items-center justify-center px-6 py-8 overflow-hidden bg-gradient-to-br from-[#6e0408] via-[#d90b12] to-[#e30613]">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 -left-24 w-80 h-80 rounded-full bg-[#6BA534]/25 blur-3xl" />
-        <div className="absolute -bottom-40 -right-28 w-96 h-96 rounded-full bg-[#9fd66c]/20 blur-3xl" />
-        <Leaf size={140} className="absolute -bottom-8 -left-10 text-white/5 rotate-[-18deg]" />
-        <Leaf size={100} className="absolute top-10 right-16 text-white/5 rotate-[24deg]" />
+        <div className="absolute -top-32 -left-24 w-80 h-80 rounded-full bg-[#e8590c]/25 blur-3xl" />
+        <div className="absolute -bottom-40 -right-28 w-96 h-96 rounded-full bg-[#ffd000]/20 blur-3xl" />
+        <Zap size={140} className="absolute -bottom-8 -left-10 text-white/5 rotate-[-18deg]" />
+        <Zap size={100} className="absolute top-10 right-16 text-white/5 rotate-[24deg]" />
       </div>
 
       <div className="relative w-full max-w-sm mx-auto text-center">
         <div className="flex flex-col items-center mb-6 animate-fade-in-up px-2">
           <img src={logo} alt="Pá Pum" className="w-48 sm:w-56 h-auto object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] mb-3" />
-          <p className="text-sm text-[#cfe9b8] font-medium mt-0.5 text-center leading-snug">Pediu, pá pum, chegou!</p>
+          <p className="text-sm text-[#ffe48a] font-medium mt-0.5 text-center leading-snug">Pediu, pá pum, chegou!</p>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-[0_24px_64px_rgba(15,30,8,0.35)] p-6 sm:p-8 text-left animate-scale-in border border-white/40">
+        <div className="bg-white rounded-3xl shadow-[0_24px_64px_rgba(60,10,10,0.35)] p-6 sm:p-8 text-left animate-scale-in border border-white/40">
           {status === 'confirm' ? (
             <div className="text-center py-4 space-y-4">
-              <div className="w-14 h-14 rounded-full bg-[#eef5e6] flex items-center justify-center mx-auto">
-                <Lock size={26} className="text-[#2D5016]" />
+              <div className="w-14 h-14 rounded-full bg-[#fff6d9] flex items-center justify-center mx-auto">
+                <Lock size={26} className="text-[#d90b12]" />
               </div>
               <h2 className="text-xl font-black text-[#1a1a1a]">Redefinir sua senha</h2>
               <p className="text-sm text-[#666] leading-relaxed">Toque em continuar para escolher uma senha nova.</p>
@@ -116,7 +116,7 @@ export function ResetPassword() {
             </div>
           ) : status === 'checking' ? (
             <div className="text-center py-8 space-y-3">
-              <Loader2 size={30} className="animate-spin text-[#6BA534] mx-auto" />
+              <Loader2 size={30} className="animate-spin text-[#e8590c] mx-auto" />
               <p className="text-sm text-[#666]">Conferindo o link...</p>
             </div>
           ) : !ready ? (
@@ -129,14 +129,14 @@ export function ResetPassword() {
                 {reason} Solicite um novo link e abra o e-mail mais recente.
               </p>
               <Link to="/esqueci-senha"
-                className="inline-block mt-2 text-sm font-bold text-[#2D5016] hover:underline">
+                className="inline-block mt-2 text-sm font-bold text-[#d90b12] hover:underline">
                 Reenviar link
               </Link>
             </div>
           ) : (
             <>
               <h2 className="text-2xl font-black text-[#1a1a1a] mb-1 text-center">Nova senha</h2>
-              <p className="text-sm text-[#6BA534] font-semibold mb-6 text-center">
+              <p className="text-sm text-[#e8590c] font-semibold mb-6 text-center">
                 Escolha uma nova senha para sua conta
               </p>
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -147,10 +147,10 @@ export function ResetPassword() {
                       type={showPw ? 'text' : 'password'} value={newPassword}
                       onChange={e => setNewPassword(e.target.value)}
                       placeholder="Mínimo de 6 caracteres" required
-                      className="w-full border-2 border-[#e3ede0] rounded-xl px-4 py-3 pr-11 text-sm outline-none focus:border-[#6BA534] focus:ring-4 focus:ring-[#6BA534]/12 transition-all"
+                      className="w-full border-2 border-[#f0e6cf] rounded-xl px-4 py-3 pr-11 text-sm outline-none focus:border-[#e8590c] focus:ring-4 focus:ring-[#e8590c]/12 transition-all"
                     />
                     <button type="button" onClick={() => setShowPw(!showPw)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#aaa] hover:text-[#2D5016] transition-colors">
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#aaa] hover:text-[#d90b12] transition-colors">
                       {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
                     </button>
                   </div>
@@ -161,7 +161,7 @@ export function ResetPassword() {
                     type="password" value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
                     placeholder="Repita a nova senha" required
-                    className="w-full border-2 border-[#e3ede0] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#6BA534] focus:ring-4 focus:ring-[#6BA534]/12 transition-all"
+                    className="w-full border-2 border-[#f0e6cf] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#e8590c] focus:ring-4 focus:ring-[#e8590c]/12 transition-all"
                   />
                 </div>
                 <Button type="submit" fullWidth loading={loading} size="lg">Redefinir senha</Button>

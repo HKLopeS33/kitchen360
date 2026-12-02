@@ -36,9 +36,9 @@ export function OwnerMenu() {
         onClick={() => setOpen(o => !o)}
         aria-label="Minha conta"
         aria-expanded={open}
-        className="flex items-center gap-1 h-10 pl-1 pr-2 rounded-full bg-[#f1f5ec] hover:bg-[#e3ede0] text-[#2D5016]"
+        className="flex items-center gap-1 h-10 pl-1 pr-2 rounded-full bg-[#fff7dc] hover:bg-[#f0e6cf] text-[#d90b12]"
       >
-        <span className="w-8 h-8 rounded-full bg-[#2D5016] text-white text-sm font-bold flex items-center justify-center uppercase">
+        <span className="w-8 h-8 rounded-full bg-[#d90b12] text-white text-sm font-bold flex items-center justify-center uppercase">
           {user.name?.trim()?.[0] ?? <User size={15} />}
         </span>
         <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -49,13 +49,13 @@ export function OwnerMenu() {
           <div className="px-4 py-2.5 border-b border-gray-100 mb-1">
             <p className="text-sm font-bold text-[#1a1a1a] truncate">{user.name ?? 'Minha conta'}</p>
             <p className="text-[11px] text-[#888] truncate">{user.email}</p>
-            <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-[#2D5016] bg-[#e8f5e0] px-2 py-0.5 rounded-full">
+            <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-[#d90b12] bg-[#fff3cc] px-2 py-0.5 rounded-full">
               <Store size={11} /> Estabelecimento
             </p>
           </div>
           {links.map(({ to, label, icon: Icon }) => (
             <Link key={to} to={to} onClick={() => setOpen(false)} className={item}>
-              <Icon size={15} className="text-[#6BA534]" /> {label}
+              <Icon size={15} className="text-[#e8590c]" /> {label}
             </Link>
           ))}
           <div className="border-t border-gray-100 my-1" />
