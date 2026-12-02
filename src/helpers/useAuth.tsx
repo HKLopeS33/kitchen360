@@ -14,16 +14,52 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-// Tenta buscar o perfil com retries (o trigger do Supabase pode demorar alguns ms)
+/* Perfil guardado no aparelho: se a conexão com o servidor falhar, o app
+   continua funcionando com o último perfil conhecido (sem tela em branco). */
+const PROFILE_CACHE = 'profile-cache';
+function cachedProfile(userId: string): Profile | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROFILE_CACHE) || 'null');
+    return p && p.id === userId ? p : null;
+  } catch { return null; }
+}
+function saveProfileCache(p: Profile | null) {
+  try { p ? localStorage.setItem(PROFILE_CACHE, JSON.stringify(p)) : localStorage.removeItem(PROFILE_CACHE); } catch { /* ignore */ }
+}
+
+const REQUEST_TIMEOUT_MS = 8000;
+let offlineToastShown = false;
+
+/**
+ * Busca o perfil. Repete algumas vezes quando o perfil ainda não existe
+ * (logo após o cadastro, o trigger do Supabase leva alguns ms). Cada tentativa
+ * desiste em 8 s; se o servidor não responder, usa o perfil guardado.
+ */
 async function fetchProfile(userId: string): Promise<Profile | null> {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle();
-    if (data) return data;
-    // Aguarda antes de tentar novamente
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .abortSignal(ctrl.signal)
+        .maybeSingle();
+      if (data) { saveProfileCache(data); return data; }
+      if (error) throw error; // falha de rede/servidor: não adianta repetir 5 vezes
+    } catch {
+      const cached = cachedProfile(userId);
+      if (!offlineToastShown) {
+        offlineToastShown = true;
+        void import('sonner').then(({ toast }) =>
+          toast.error('Conexão lenta com o servidor. Algumas informações podem demorar a aparecer.', { duration: 6000 }));
+      }
+      if (cached) return cached;
+      if (attempt >= 1) return null;
+    } finally {
+      clearTimeout(t);
+    }
     await new Promise(r => setTimeout(r, 300));
   }
   return null;
@@ -40,8 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Verifica sessão inicial
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user && mounted.current) {
+        // Mostra o app na hora com o perfil guardado; atualiza em seguida.
+        const cached = cachedProfile(session.user.id);
+        if (cached) { setUser(cached); setIsLoading(false); }
         const profile = await fetchProfile(session.user.id);
-        if (mounted.current) setUser(profile);
+        if (mounted.current && profile) setUser(profile);
       }
       if (mounted.current) setIsLoading(false);
     });
@@ -51,13 +90,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!mounted.current) return;
 
       if (session?.user) {
-        setIsLoading(true);
+        const cached = cachedProfile(session.user.id);
+        if (cached) setUser(prev => prev?.id === cached.id ? prev : cached);
+        else setIsLoading(true);
         const profile = await fetchProfile(session.user.id);
         if (mounted.current) {
-          setUser(profile);
+          if (profile) setUser(profile);
+          else if (!cached) setUser(null);
           setIsLoading(false);
         }
       } else {
+        saveProfileCache(null);
         setUser(null);
         setIsLoading(false);
       }
@@ -102,6 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select()
       .single();
     if (error) throw new Error(error.message);
+    saveProfileCache(updated as Profile);
     if (mounted.current) setUser(updated as Profile);
   };
 
