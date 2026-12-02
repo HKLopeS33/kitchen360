@@ -1,7 +1,10 @@
-import { useState } from 'react';
-import { Clock, CheckCircle, XCircle, ChevronDown, ChevronUp, Package, History } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Clock, CheckCircle, XCircle, ChevronDown, ChevronUp, Package, History, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRestaurantOrders, type Order, type OrderStatus } from '../helpers/useOrders';
+import { OrderChat, chatOpen } from './OrderChat';
+import { useUnreadChats } from '../helpers/useOrderChat';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   awaiting_payment: 'Aguardando pagamento',
@@ -38,7 +41,9 @@ function formatDate(d: string) {
   return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-function OrderCard({ order, onUpdateStatus }: { order: Order; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void> }) {
+function OrderCard({ order, onUpdateStatus, unread, onChat }: {
+  order: Order; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>; unread: number; onChat: () => void;
+}) {
   const [expanded, setExpanded] = useState(false);
   const [updating, setUpdating] = useState(false);
 
@@ -74,6 +79,11 @@ function OrderCard({ order, onUpdateStatus }: { order: Order; onUpdateStatus: (i
       >
         <div className="flex items-center gap-3 min-w-0">
           <span className="font-black text-[#d90b12] text-lg shrink-0">#{order.order_number}</span>
+          {unread > 0 && (
+            <span className="shrink-0 inline-flex items-center gap-1 h-6 px-2 rounded-full bg-[#ffd000] text-[#1a1a1a] text-[11px] font-black animate-pulse">
+              <MessageCircle size={12} /> {unread}
+            </span>
+          )}
           <div className="min-w-0 text-left">
             <p className="font-semibold text-sm text-[#1a1a1a] truncate">{order.client_name}</p>
             <p className="text-xs text-[#aaa]">{formatDate(order.created_at)}</p>
@@ -126,6 +136,14 @@ function OrderCard({ order, onUpdateStatus }: { order: Order; onUpdateStatus: (i
             <p className="text-xs text-[#aaa]">{order.client_email}</p>
           </div>
 
+          {/* Chat com o cliente */}
+          <button onClick={onChat}
+            className="w-full flex items-center justify-center gap-2 border-2 border-[#f5dc9a] bg-[#fff9e6] text-[#7a4d00] text-sm font-semibold py-2.5 rounded-xl hover:bg-[#fff3cc] transition-colors">
+            <MessageCircle size={16} />
+            {chatOpen(order.status, order.created_at) ? 'Conversar com o cliente' : 'Ver conversa'}
+            {unread > 0 && <span className="ml-1 min-w-[20px] h-5 px-1.5 rounded-full bg-[#d90b12] text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
+          </button>
+
           {/* Ações */}
           {(next || order.status === 'pending' || order.status === 'preparing') && (
             <div className="flex gap-2 pt-1">
@@ -161,8 +179,23 @@ interface OrdersPanelProps {
 }
 
 export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
-  const { activeOrders, historyOrders, isLoading, updateStatus } = useRestaurantOrders(restaurantId);
+  const { orders, activeOrders, historyOrders, isLoading, updateStatus } = useRestaurantOrders(restaurantId);
   const [tab, setTab] = useState<'active' | 'history'>('active');
+  const { unread, refresh: refreshUnread } = useUnreadChats('restaurant', restaurantId);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [chatOrderId, setChatOrderId] = useState<string | null>(searchParams.get('chat'));
+  const chatOrder = orders.find(o => o.id === chatOrderId) ?? null;
+  // Aviso de mensagem (sino/celular) abre direto a conversa: /meu-restaurante?chat=<pedido>
+  useEffect(() => {
+    const c = searchParams.get('chat');
+    if (c) setChatOrderId(c);
+  }, [searchParams]);
+  const closeChat = () => {
+    setChatOrderId(null);
+    if (searchParams.has('chat')) { searchParams.delete('chat'); setSearchParams(searchParams, { replace: true }); }
+    void refreshUnread();
+  };
+  const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
 
   return (
     <div className="bg-white rounded-2xl shadow-sm p-6 mt-5 animate-fade-in-up">
@@ -170,6 +203,11 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
       <div className="flex items-center justify-between mb-5">
         <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
           <Package size={18} className="text-[#e8590c]" /> Pedidos
+          {totalUnread > 0 && (
+            <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-[#ffd000] text-[#1a1a1a] text-[11px] font-black">
+              <MessageCircle size={12} /> {totalUnread} {totalUnread === 1 ? 'mensagem' : 'mensagens'}
+            </span>
+          )}
         </h2>
         <div className="flex bg-gray-100 rounded-xl p-1 gap-1">
           <button
@@ -214,7 +252,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         ) : (
           <div className="space-y-3">
             {activeOrders.map(order => (
-              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} />
+              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} />
             ))}
           </div>
         )
@@ -227,10 +265,22 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         ) : (
           <div className="space-y-3">
             {historyOrders.map(order => (
-              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} />
+              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} />
             ))}
           </div>
         )
+      )}
+
+      {chatOrder && (
+        <OrderChat
+          orderId={chatOrder.id}
+          orderNumber={chatOrder.order_number}
+          myRole="restaurant"
+          title={chatOrder.client_name || 'Cliente'}
+          subtitle={`Pedido #${chatOrder.order_number} · ${chatOrder.delivery_address}`}
+          closed={!chatOpen(chatOrder.status, chatOrder.created_at)}
+          onClose={closeChat}
+        />
       )}
     </div>
   );

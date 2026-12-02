@@ -152,7 +152,11 @@ export function RestaurantDashboard() {
             </Link>
             <NotificationBell
               userId={user.id}
-              onOpen={(n) => { if (n.type === 'new_order' || n.type === 'order_status') { viewNewOrders(); return true; } return false; }}
+              onOpen={(n) => {
+                if (n.type === 'new_order' || n.type === 'order_status') { viewNewOrders(); return true; }
+                if (n.data?.kind === 'chat' && n.data?.order_id) { setTab('pedidos'); navigate(`/meu-restaurante?chat=${n.data.order_id}`); return true; }
+                return false;
+              }}
             />
             <OwnerMenu />
           </div>

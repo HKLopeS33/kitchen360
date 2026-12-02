@@ -46,6 +46,7 @@ type Notif = { id: string; user_id: string; type: string; title: string; body: s
 
 function targetUrl(n: Notif) {
   const d = n.data ?? {};
+  if (typeof d.url === 'string' && d.url.startsWith('/')) return d.url;
   if (n.type === 'new_order') return '/meu-restaurante';
   if (n.type === 'system' && d.kind === 'low_rating') return '/admin?aba=avaliacoes';
   if (n.type === 'order_status') return d.restaurant_id ? '/meu-restaurante' : d.order_id ? `/pedido/${d.order_id}` : '/meus-pedidos';

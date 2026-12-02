@@ -1,10 +1,14 @@
-import { useParams, Link, Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams, Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2, Clock, ChefHat, PackageCheck, Truck, XCircle,
   ArrowLeft, MapPin, Store, Zap, MessageCircle,
 } from 'lucide-react';
 import { useOrderTracking, type OrderStatus } from '../helpers/useOrders';
 import { OrderReview } from '../components/OrderReview';
+import { OrderChat, chatOpen } from '../components/OrderChat';
+import { useUnreadChats } from '../helpers/useOrderChat';
+import { useAuth } from '../helpers/useAuth';
 
 const STEPS: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
   { key: 'pending',   label: 'Pedido recebido',   desc: 'O estabelecimento recebeu seu pedido e vai confirmá-lo em instantes.', icon: <CheckCircle2 size={20} /> },
@@ -33,6 +37,17 @@ function buildWhatsAppUrl(order: { order_number: number; total: number; created_
 export function OrderTracking() {
   const { id } = useParams<{ id: string }>();
   const { order, isLoading, notFound } = useOrderTracking(id ?? null);
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showChat, setShowChat] = useState(searchParams.get('chat') === '1');
+  const { unread, refresh: refreshUnread } = useUnreadChats('client', user?.id ?? null);
+  // Aviso de resposta da loja abre a conversa (/pedido/:id?chat=1).
+  useEffect(() => { if (searchParams.get('chat') === '1') setShowChat(true); }, [searchParams]);
+  const closeChat = () => {
+    setShowChat(false);
+    if (searchParams.has('chat')) setSearchParams({}, { replace: true });
+    void refreshUnread();
+  };
 
   if (isLoading) {
     return (
@@ -147,6 +162,30 @@ export function OrderTracking() {
           </div>
         )}
 
+        {/* Chat com a loja */}
+        {user && (
+          <button onClick={() => setShowChat(true)}
+            className="relative flex items-center justify-center gap-2.5 w-full py-3.5 bg-[#d90b12] hover:bg-[#b8070d] text-white font-bold rounded-2xl shadow-sm transition-colors animate-fade-in-up">
+            <MessageCircle size={18} />
+            {chatOpen(order.status, order.created_at) ? 'Conversar com a loja' : 'Ver conversa com a loja'}
+            {!!unread[order.id] && (
+              <span className="absolute right-4 min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#ffd000] text-[#1a1a1a] text-xs font-black flex items-center justify-center">
+                {unread[order.id]}
+              </span>
+            )}
+          </button>
+        )}
+        {showChat && (
+          <OrderChat
+            orderId={order.id}
+            orderNumber={order.order_number}
+            myRole="client"
+            title={order.restaurant_name ?? 'Estabelecimento'}
+            closed={!chatOpen(order.status, order.created_at)}
+            onClose={closeChat}
+          />
+        )}
+
         {/* Avaliação (depois de entregue) */}
         {order.status === 'delivered' && <OrderReview orderId={order.id} restaurantName={order.restaurant_name} />}
 
@@ -184,10 +223,10 @@ export function OrderTracking() {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2.5 w-full py-3.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold rounded-2xl shadow-sm transition-colors animate-fade-in-up"
+            className="flex items-center justify-center gap-2 w-full py-3 bg-white border border-[#25D366]/40 text-[#128c4a] hover:bg-[#f0fbf4] font-semibold text-sm rounded-2xl transition-colors animate-fade-in-up"
           >
-            <MessageCircle size={18} />
-            Falar com o estabelecimento
+            <MessageCircle size={16} />
+            Falar pelo WhatsApp
           </a>
         )}
 

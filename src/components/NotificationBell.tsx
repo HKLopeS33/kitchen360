@@ -44,6 +44,8 @@ export function NotificationBell({ userId, onOpen }: Props) {
     if (!n.read) await markRead(n.id);
     setOpen(false);
     if (onOpen?.(n)) return;
+    // Avisos que já trazem o endereço certo (ex.: mensagem do chat do pedido).
+    if (typeof n.data?.url === 'string' && n.data.url.startsWith('/')) { navigate(n.data.url); return; }
     if (n.type === 'new_order' && n.data?.order_id) navigate('/meu-restaurante');
     if (n.type === 'order_status' && n.data?.order_id) navigate(`/pedido/${n.data.order_id}`);
     if (n.type === 'promotion' && n.data?.restaurant_id) navigate(`/restaurantes/${n.data.restaurant_id}`);
