@@ -205,6 +205,13 @@ Deno.serve(async (req) => {
     const adminToken = secret?.value?.trim();
     const monthlyFee = Number(feeRow?.value ?? 49.90);
 
+    // Taxas pendentes da loja (ex.: pedido não aceito a tempo) entram nesta cobrança.
+    const { data: pendingCharges } = await supabase.from('store_charges')
+      .select('amount').eq('restaurant_id', restaurantId).eq('status', 'pending');
+    const pendingFees = Math.round((pendingCharges ?? []).reduce((t, c) => t + Number(c.amount || 0), 0) * 100) / 100;
+    const totalDue = Math.round((monthlyFee + pendingFees) * 100) / 100;
+    const chargeTitle = `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}${pendingFees > 0 ? ` + taxas (R$ ${pendingFees.toFixed(2).replace('.', ',')})` : ''}`;
+
     if (!adminToken) {
       return ok({ error: 'O administrador ainda não configurou o token de pagamento. Entre em contato.' });
     }
@@ -212,8 +219,8 @@ Deno.serve(async (req) => {
     const extra = buildExtra({
       fullName: String(profile?.name || payerName),
       phone: String(profile?.phone ?? ''),
-      title: `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}`,
-      amount: monthlyFee,
+      title: chargeTitle,
+      amount: totalDue,
       createdAt: user.created_at,
       deviceId: typeof deviceId === 'string' ? deviceId : undefined,
     });
@@ -221,8 +228,8 @@ Deno.serve(async (req) => {
     // Pix dentro do app: devolve QR Code / copia-e-cola em vez de link.
     if (paymentMethod === 'pix') {
       const pix = await createPix(adminToken, {
-        amount: monthlyFee,
-        description: `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}`,
+        amount: totalDue,
+        description: chargeTitle,
         email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@florestaja.com',
         firstName: String(payerName ?? 'Responsável'),
         externalRef: `sub_${restaurantId}`,
@@ -231,15 +238,15 @@ Deno.serve(async (req) => {
         extra,
       });
       if (!pix) return ok({ error: 'Não foi possível gerar o Pix. Verifique o token de pagamento do administrador.' });
-      return ok({ pix, monthlyFee });
+      return ok({ pix, monthlyFee: totalDue, pendingFees });
     }
 
     // Cartão dentro do app: cobra na hora e, se aprovado, já renova.
     if ((paymentMethod === 'credit_card' || paymentMethod === 'debit_card') && card) {
       const result = await createCardPayment(adminToken, card as CardForm, {
-        amount: monthlyFee,
+        amount: totalDue,
         maxInstallments: 1,
-        description: `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}`,
+        description: chargeTitle,
         email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@florestaja.com',
         externalRef: `sub_${restaurantId}`,
         notificationUrl: `${SUPABASE_URL}/functions/v1/payment-webhook?src=sub`,
@@ -263,6 +270,9 @@ Deno.serve(async (req) => {
             last_subscription_payment_id: result.paymentId,
           }).eq('id', restaurantId);
           if (subErr) console.error('Erro ao renovar assinatura:', subErr);
+          if (result.amount - monthlyFee > 0.001) {
+            await supabase.rpc('settle_store_charges', { p_restaurant: restaurantId, p_amount: result.amount - monthlyFee, p_payment: String(result.paymentId) });
+          }
         }
       }
       return ok({ card: { status: result.status, statusDetail: result.statusDetail } });
@@ -272,9 +282,9 @@ Deno.serve(async (req) => {
     const preference: Record<string, unknown> = {
       items: [{
         id: `sub_${restaurantId}`,
-        title: `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}`,
+        title: chargeTitle,
         quantity: 1,
-        unit_price: Number(monthlyFee.toFixed(2)),
+        unit_price: Number(totalDue.toFixed(2)),
         currency_id: 'BRL',
       }],
       payer: {
@@ -331,7 +341,8 @@ Deno.serve(async (req) => {
       preferenceId: pref.id,
       checkoutUrl:  pref.init_point,
       sandboxUrl:   pref.sandbox_init_point,
-      monthlyFee,
+      monthlyFee: totalDue,
+      pendingFees,
     });
 
   } catch (err) {

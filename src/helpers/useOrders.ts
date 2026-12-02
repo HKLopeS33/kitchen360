@@ -26,6 +26,9 @@ export interface Order {
   created_at: string;
   payment_method?: string;
   payment_status?: string;
+  pending_since?: string | null;
+  cancel_reason?: string | null;
+  refund_status?: string | null;
   // campos extras do join (só em useOrderTracking)
   restaurant_name?: string;
   restaurant_phone?: string;

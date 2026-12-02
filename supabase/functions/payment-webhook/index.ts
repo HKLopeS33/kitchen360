@@ -146,6 +146,11 @@ Deno.serve(async (req) => {
         .eq('id', restaurantId);
       if (subErr) console.error('Erro ao renovar assinatura:', subErr);
       else console.log('Assinatura renovada até:', base.toISOString());
+      // O que foi pago acima da mensalidade quita as taxas pendentes da loja.
+      if (paid - fee > 0.001) {
+        const { error: feeErr } = await db.rpc('settle_store_charges', { p_restaurant: restaurantId, p_amount: paid - fee, p_payment: String(id) });
+        if (feeErr) console.error('Erro ao quitar taxas:', feeErr);
+      }
       return new Response('ok', { status: 200 });
     }
 

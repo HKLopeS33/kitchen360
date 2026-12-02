@@ -5,6 +5,35 @@ import { toast } from 'sonner';
 import { useRestaurantOrders, type Order, type OrderStatus } from '../helpers/useOrders';
 import { OrderChat, chatOpen } from './OrderChat';
 import { useUnreadChats } from '../helpers/useOrderChat';
+import { supabase } from '../lib/supabase';
+
+/** Tempo para aceitar o pedido antes do cancelamento automático. */
+function useAutoCancelMinutes() {
+  const [min, setMin] = useState(5);
+  useEffect(() => {
+    void supabase.from('app_settings').select('value').eq('key', 'auto_cancel_minutes').maybeSingle()
+      .then(({ data }) => { const n = Number(data?.value); if (n > 0) setMin(n); });
+  }, []);
+  return min;
+}
+
+/** "Aceite em 3:42" — conta regressiva até o cancelamento automático. */
+function AcceptCountdown({ since, minutes }: { since: string; minutes: number }) {
+  const deadline = new Date(since).getTime() + minutes * 60 * 1000;
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = Math.max(0, Math.floor((deadline - now) / 1000));
+  const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, '0');
+  const urgent = left <= 60;
+  return (
+    <div className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold ${urgent ? 'bg-[#d90b12] text-white animate-pulse' : 'bg-[#fff3cc] text-[#7a4d00]'}`}>
+      <Clock size={13} />
+      {left > 0
+        ? <span>Aceite em <b className="tabular-nums">{mm}:{ss}</b> — depois disso o pedido é cancelado, estornado e a loja fecha.</span>
+        : <span>Tempo esgotado: o pedido será cancelado automaticamente.</span>}
+    </div>
+  );
+}
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   awaiting_payment: 'Aguardando pagamento',
@@ -41,8 +70,8 @@ function formatDate(d: string) {
   return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-function OrderCard({ order, onUpdateStatus, unread, onChat }: {
-  order: Order; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>; unread: number; onChat: () => void;
+function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes }: {
+  order: Order; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>; unread: number; onChat: () => void; acceptMinutes: number;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -71,6 +100,12 @@ function OrderCard({ order, onUpdateStatus, unread, onChat }: {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden card-hover animate-fade-in-up">
+      {order.status === 'pending' && <AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} />}
+      {order.status === 'cancelled' && order.cancel_reason === 'auto_timeout' && (
+        <div className="px-4 py-2 text-xs font-semibold bg-gray-100 text-[#555]">
+          Cancelado automaticamente: não foi aceito a tempo{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}.
+        </div>
+      )}
       {/* Header do card */}
       <button
         type="button"
@@ -182,6 +217,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
   const { orders, activeOrders, historyOrders, isLoading, updateStatus } = useRestaurantOrders(restaurantId);
   const [tab, setTab] = useState<'active' | 'history'>('active');
   const { unread, refresh: refreshUnread } = useUnreadChats('restaurant', restaurantId);
+  const acceptMinutes = useAutoCancelMinutes();
   const [searchParams, setSearchParams] = useSearchParams();
   const [chatOrderId, setChatOrderId] = useState<string | null>(searchParams.get('chat'));
   const chatOrder = orders.find(o => o.id === chatOrderId) ?? null;
@@ -252,7 +288,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         ) : (
           <div className="space-y-3">
             {activeOrders.map(order => (
-              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} />
+              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} acceptMinutes={acceptMinutes} />
             ))}
           </div>
         )
@@ -265,7 +301,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         ) : (
           <div className="space-y-3">
             {historyOrders.map(order => (
-              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} />
+              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} acceptMinutes={acceptMinutes} />
             ))}
           </div>
         )
