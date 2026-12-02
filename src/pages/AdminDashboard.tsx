@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Leaf, LogOut, ShieldCheck, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff } from 'lucide-react';
+import { LogOut, ShieldCheck, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
 import { AdminCommissionCard } from '../components/AdminCommissionCard';
 import { useAdminSubscriptions, useMonthlyFee } from '../helpers/useRestaurants';
 import { supabase } from '../lib/supabase';
 import type { Restaurant } from '../lib/supabase';
+import logo from '../assets/logo.webp';
 
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')} /mês`; }
 function formatDate(d: string | null) {
@@ -130,7 +131,7 @@ export function AdminDashboard() {
       <header className="bg-[#2D5016] sticky top-0 z-10">
         <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-3.5 flex items-center justify-between">
           <Link to="/restaurantes" className="flex items-center gap-2 text-white font-bold">
-            <Leaf size={18} className="text-[#9fd66c]" /> Floresta Já
+            <span className="bg-white rounded-lg px-1.5 py-0.5 flex"><img src={logo} alt="" className="h-7 w-auto object-contain" /></span> Admin
           </Link>
           <div className="flex items-center gap-2">
             <ShieldCheck size={15} className="text-[#9fd66c]" />

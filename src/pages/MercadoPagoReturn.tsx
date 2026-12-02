@@ -4,7 +4,7 @@ import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 import { invokeFunction } from '../lib/supabase';
 
-/** Volta do Mercado Pago depois que a loja autoriza o Floresta Já. */
+/** Volta do Mercado Pago depois que a loja autoriza o Pá Pum. */
 export function MercadoPagoReturn() {
   const [params] = useSearchParams();
   const { user, isLoading } = useAuth();

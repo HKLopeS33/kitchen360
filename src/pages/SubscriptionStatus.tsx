@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, XCircle, Clock, Loader2, Leaf } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import logo from '../assets/logo.webp';
 
 export function SubscriptionStatus() {
   const [params] = useSearchParams();
@@ -63,7 +64,7 @@ export function SubscriptionStatus() {
   return (
     <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center px-6 py-12">
       <Link to="/meu-restaurante" className="flex items-center gap-2 text-[#2D5016] font-bold text-lg mb-8">
-        <Leaf size={20} className="text-[#6BA534]" /> Floresta Já
+        <img src={logo} alt="Pá Pum" className="h-12 w-auto object-contain" />
       </Link>
 
       <div className="w-full max-w-sm bg-white rounded-3xl shadow-sm p-7 text-center animate-fade-in-up">

@@ -23,7 +23,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
     body: (
       <>
         <P>
-          O <strong>Floresta Já</strong> ("nós", "nosso" ou "app") respeita a sua privacidade e está
+          O <strong>Pá Pum</strong> ("nós", "nosso" ou "app") respeita a sua privacidade e está
           comprometido em proteger os dados pessoais dos seus usuários, em conformidade com a
           <strong> Lei Geral de Proteção de Dados (LGPD – Lei nº 13.709/2018)</strong>. Esta política
           explica quais informações coletamos, como as usamos e quais são os seus direitos.
@@ -90,7 +90,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
   ajuda: {
     title: 'Central de Ajuda',
-    subtitle: 'Tire suas dúvidas sobre o Floresta Já',
+    subtitle: 'Tire suas dúvidas sobre o Pá Pum',
     body: (
       <>
         <SectionTitle>Como faço um pedido?</SectionTitle>
@@ -164,12 +164,12 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
   parcerias: {
     title: 'Parcerias',
-    subtitle: 'Cadastre seu estabelecimento no Floresta Já',
+    subtitle: 'Cadastre seu estabelecimento no Pá Pum',
     body: (
       <>
         <P>
-          Tem um restaurante, mercado, loja de conveniência ou farmácia em Floresta - PE? Junte-se
-          ao Floresta Já e alcance ainda mais clientes na sua região!
+          Tem um restaurante, mercado, loja de conveniência ou farmácia na sua cidade? Junte-se
+          ao Pá Pum e alcance ainda mais clientes na sua região!
         </P>
         <SectionTitle>Vantagens de ser parceiro</SectionTitle>
         <ul>
@@ -194,12 +194,12 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
   'trabalhe-conosco': {
     title: 'Trabalhe Conosco',
-    subtitle: 'Faça parte do time Floresta Já',
+    subtitle: 'Faça parte do time Pá Pum',
     body: (
       <>
         <P>
           Estamos sempre em busca de pessoas apaixonadas por tecnologia, gastronomia e por levar o
-          melhor de Floresta - PE até a porta de cada cliente.
+          melhor da cidade até a porta de cada cliente.
         </P>
         <SectionTitle>Oportunidades</SectionTitle>
         <ul>
@@ -219,11 +219,11 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
   'politica-assinatura': {
     title: 'Política de uso e assinatura',
-    subtitle: 'Como funciona o acesso de estabelecimentos à plataforma Floresta Já',
+    subtitle: 'Como funciona o acesso de estabelecimentos à plataforma Pá Pum',
     body: (
       <>
         <P>
-          Para manter o Floresta Já no ar — servidores, suporte, melhorias contínuas e
+          Para manter o Pá Pum no ar — servidores, suporte, melhorias contínuas e
           divulgação para novos clientes — o plano dos estabelecimentos parceiros tem duas
           partes: uma <strong>mensalidade fixa</strong> e uma <strong>comissão sobre os pedidos
           pagos pelo app</strong>. Os valores são os mesmos para todos e aparecem na tela de

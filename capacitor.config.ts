@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'br.com.florestaja.app',
-  appName: 'Floresta Já',
+  appName: 'Pá Pum',
   webDir: 'dist',
   server: {
     url: 'https://florestaja.netlify.app',

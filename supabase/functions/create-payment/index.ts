@@ -329,7 +329,7 @@ Deno.serve(async (req) => {
       const key = `${order.id}_pix_${Date.now()}`;
       const pix = await createPix(mpToken, {
         amount: Number(order.total),
-        description: `Pedido #${order.order_number} — Floresta Já`,
+        description: `Pedido #${order.order_number} — Pá Pum`,
         email: user.email ?? '',
         firstName: String(user.user_metadata?.name ?? 'Cliente'),
         externalRef: String(order.order_number),
@@ -351,7 +351,7 @@ Deno.serve(async (req) => {
       const result = await createCardPayment(mpToken, card as CardForm, {
         amount: Number(order.total),
         maxInstallments: paymentMethod === 'debit_card' ? 1 : 12,
-        description: `Pedido #${order.order_number} — Floresta Já`,
+        description: `Pedido #${order.order_number} — Pá Pum`,
         email: user.email ?? '',
         externalRef: String(order.order_number),
         notificationUrl,

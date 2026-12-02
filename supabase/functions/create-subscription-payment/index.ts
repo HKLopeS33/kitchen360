@@ -212,7 +212,7 @@ Deno.serve(async (req) => {
     const extra = buildExtra({
       fullName: String(profile?.name || payerName),
       phone: String(profile?.phone ?? ''),
-      title: `Mensalidade Floresta Já — ${restaurantName ?? 'Estabelecimento'}`,
+      title: `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}`,
       amount: monthlyFee,
       createdAt: user.created_at,
       deviceId: typeof deviceId === 'string' ? deviceId : undefined,
@@ -222,7 +222,7 @@ Deno.serve(async (req) => {
     if (paymentMethod === 'pix') {
       const pix = await createPix(adminToken, {
         amount: monthlyFee,
-        description: `Mensalidade Floresta Já — ${restaurantName ?? 'Estabelecimento'}`,
+        description: `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}`,
         email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@florestaja.com',
         firstName: String(payerName ?? 'Responsável'),
         externalRef: `sub_${restaurantId}`,
@@ -239,7 +239,7 @@ Deno.serve(async (req) => {
       const result = await createCardPayment(adminToken, card as CardForm, {
         amount: monthlyFee,
         maxInstallments: 1,
-        description: `Mensalidade Floresta Já — ${restaurantName ?? 'Estabelecimento'}`,
+        description: `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}`,
         email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@florestaja.com',
         externalRef: `sub_${restaurantId}`,
         notificationUrl: `${SUPABASE_URL}/functions/v1/payment-webhook?src=sub`,
@@ -272,7 +272,7 @@ Deno.serve(async (req) => {
     const preference: Record<string, unknown> = {
       items: [{
         id: `sub_${restaurantId}`,
-        title: `Mensalidade Floresta Já — ${restaurantName ?? 'Estabelecimento'}`,
+        title: `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}`,
         quantity: 1,
         unit_price: Number(monthlyFee.toFixed(2)),
         currency_id: 'BRL',

@@ -12,9 +12,9 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
         id: '/',
-        name: 'Floresta Já — Tudo da sua cidade',
-        short_name: 'Floresta Já',
-        description: 'Peça dos estabelecimentos de Floresta - PE, com pagamento online via Pix ou cartão de crédito.',
+        name: 'Pá Pum — Delivery da sua cidade',
+        short_name: 'Pá Pum',
+        description: 'Peça dos estabelecimentos da sua cidade, com pagamento online via Pix ou cartão de crédito.',
         theme_color: '#2D5016',
         background_color: '#f7f5f0',
         display: 'standalone',

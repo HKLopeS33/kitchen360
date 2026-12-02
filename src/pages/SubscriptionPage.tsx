@@ -234,7 +234,7 @@ export function SubscriptionPage() {
             </div>
             <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
               <span className="text-[#777]">Plano</span>
-              <span className="font-semibold text-[#1a1a1a]">Mensal — Floresta Já</span>
+              <span className="font-semibold text-[#1a1a1a]">Mensal — Pá Pum</span>
             </div>
             <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
               <span className="text-[#777]">Valor da mensalidade</span>
@@ -261,7 +261,7 @@ export function SubscriptionPage() {
         <div className="bg-white rounded-2xl shadow-sm p-5 animate-fade-in-up">
           <h3 className="font-bold text-[#1a1a1a] mb-3 text-sm">O que está incluso</h3>
           {[
-            'Loja visível para todos os clientes de Floresta - PE',
+            'Loja visível para todos os clientes da sua cidade',
             'Cardápio digital ilimitado com fotos e categorias',
             'Recebimento de pedidos em tempo real',
             'Pagamentos online via Pix e cartão de crédito',

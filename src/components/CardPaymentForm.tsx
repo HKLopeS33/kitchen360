@@ -114,7 +114,7 @@ export function CardPaymentForm({ publicKey, amount, email, method, maxInstallme
       {state === 'ready' && (
         <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-[#8a9483]">
           <ShieldCheck size={13} className="text-[#6BA534]" />
-          Dados do cartão protegidos pelo Mercado Pago — não ficam salvos no Floresta Já.
+          Dados do cartão protegidos pelo Mercado Pago — não ficam salvos no Pá Pum.
         </p>
       )}
     </div>

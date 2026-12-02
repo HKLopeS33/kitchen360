@@ -21,6 +21,9 @@ const SHOW_SPLASH = shouldShow();
 
 /* Vídeo de abertura. Ao trocar o vídeo, mude o nome do arquivo (v2, v3…)
    para os aparelhos baixarem o novo. */
+// Vídeo desligado: o atual ainda tem a marca antiga (Floresta Já).
+// Com um vídeo novo do Pá Pum, coloque em public/splash/ e ligue USE_VIDEO.
+const USE_VIDEO = false;
 const VIDEO_URL = '/splash/intro-v1.mp4';
 const VIDEO_CACHE = 'splash-v1';
 // Parte útil do quadro (o resto do vídeo é borda preta), em pixels do vídeo.
@@ -29,7 +32,7 @@ const CONTENT = { x: 437, y: 38, w: 406, h: 660 };
 const BG = '#01362a'; // cor das bordas do vídeo: sem "piscar" preto antes de tocar
 
 const WAIT_VIDEO_MS = 3000; // 1ª abertura: espera o vídeo baixar; se demorar, usa a splash estática
-const STATIC_MS = 1100;
+const STATIC_MS = 1400;
 const FADE_MS = 350;
 
 /** Vídeo guardado no aparelho depois da 1ª vez (sem baixar a cada abertura). */
@@ -85,7 +88,7 @@ export function SplashScreen() {
     let decided = false;
     const fallback = () => { if (!decided) { decided = true; setTimeout(finish, STATIC_MS); } };
 
-    if (reducedMotion()) { fallback(); return; }
+    if (!USE_VIDEO || reducedMotion()) { fallback(); return; }
 
     const timer = setTimeout(fallback, WAIT_VIDEO_MS);
     void loadVideo().then(blob => {
@@ -141,8 +144,8 @@ export function SplashScreen() {
       ref={boxRef}
       onClick={videoSrc ? finish : undefined}
       className={`fixed inset-0 z-[9999] overflow-hidden transition-opacity ${fading ? 'opacity-0' : 'opacity-100'}`}
-      style={{ background: videoSrc ? BG : 'radial-gradient(circle at 30% 20%, #3d6b1e, #1f3a0f 70%)', transitionDuration: `${FADE_MS}ms` }}
-      aria-label="Abertura do Floresta Já"
+      style={{ background: videoSrc ? BG : 'radial-gradient(circle at 50% 40%, #ffffff, #fff4c2 75%)', transitionDuration: `${FADE_MS}ms` }}
+      aria-label="Abertura do Pá Pum"
     >
       {videoSrc ? (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden"
@@ -159,14 +162,9 @@ export function SplashScreen() {
           />
         </div>
       ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center gap-5">
-          <div className="w-28 h-28 rounded-[2rem] bg-[#eafbe0] shadow-[0_8px_32px_rgba(0,0,0,0.25)] flex items-center justify-center animate-scale-in">
-            <img src={logo} alt="" width={80} height={80} className="w-20 h-20 object-contain" />
-          </div>
-          <div className="text-center animate-fade-in-up" style={{ animationDelay: '120ms' }}>
-            <h1 className="text-3xl font-black text-white tracking-tight">Floresta Já</h1>
-            <p className="text-sm text-[#bfe0a0] font-semibold mt-1">Sabores de Floresta - PE, na sua porta</p>
-          </div>
+        <div className="w-full h-full flex flex-col items-center justify-center gap-4 px-8">
+          <img src={logo} alt="Pá Pum" width={520} height={394} className="w-64 sm:w-80 h-auto object-contain animate-scale-in drop-shadow-[0_10px_24px_rgba(0,0,0,0.18)]" />
+          <p className="text-base font-black text-[#1a1a1a] animate-fade-in-up" style={{ animationDelay: '150ms' }}>Pediu, pá pum, chegou!</p>
         </div>
       )}
     </div>

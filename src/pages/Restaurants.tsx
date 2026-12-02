@@ -82,8 +82,7 @@ export function Restaurants() {
       <header className="bg-white/95 backdrop-blur-md border-b border-[#eceee8] sticky top-0 z-30">
         <div className={`${CONTAINER} h-16 flex items-center justify-between gap-3`}>
           <Link to="/" className="flex items-center gap-2 min-w-0">
-            <img src={logo} alt="" width={28} height={32} className="h-8 w-auto object-contain shrink-0" />
-            <span className="font-black text-[17px] text-[#2D5016] tracking-tight truncate">Floresta Já</span>
+            <img src={logo} alt="Pá Pum" width={56} height={42} className="h-11 w-auto object-contain shrink-0" />
           </Link>
 
           <div className="flex items-center gap-2 shrink-0">

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Leaf, Store, ToggleLeft, ToggleRight,
+  Store, ToggleLeft, ToggleRight,
   Eye, Plus, Trash2, Pencil, X, Check,
   Package, UtensilsCrossed, EyeOff,
   Share2, Copy, ShieldCheck, Tag, Calendar, ChevronRight, ChevronUp, ChevronDown,
@@ -22,6 +22,7 @@ import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect
 import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
 import { unlockAudio } from '../helpers/orderAlerts';
 import type { MenuItem } from '../lib/supabase';
+import logo from '../assets/logo.webp';
 
 type Tab = 'pedidos' | 'cardapio' | 'promocoes';
 
@@ -142,7 +143,7 @@ export function RestaurantDashboard() {
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-4 flex items-center justify-between">
           <Link to="/restaurantes" className="flex items-center gap-2 text-[#2D5016] font-bold text-lg">
-            <Leaf size={22} className="text-[#6BA534]" /> Floresta Já
+            <img src={logo} alt="Pá Pum" className="h-10 w-auto object-contain" />
           </Link>
           <div className="flex items-center gap-2">
             <Link to="/restaurantes"
@@ -287,7 +288,7 @@ export function RestaurantDashboard() {
                   const url = `${window.location.origin}/restaurantes/${restaurant.id}`;
                   try {
                     if (navigator.share) {
-                      await navigator.share({ title: restaurant.name, text: `Confira ${restaurant.name} no Floresta Já!`, url });
+                      await navigator.share({ title: restaurant.name, text: `Confira ${restaurant.name} no Pá Pum!`, url });
                     } else {
                       await navigator.clipboard.writeText(url);
                       toast.success('Link copiado!');

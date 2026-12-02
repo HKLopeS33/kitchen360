@@ -4,7 +4,7 @@
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { title: event.data && event.data.text() }; }
-  const title = data.title || 'Floresta Já';
+  const title = data.title || 'Pá Pum';
   const urgent = data.type === 'new_order';
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
