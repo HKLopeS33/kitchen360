@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase, type Restaurant } from '../lib/supabase';
 
 export function useRestaurants() {
@@ -29,15 +29,18 @@ export function useMyRestaurant(ownerId: string | null) {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const loadedOnce = useRef(false);
   const fetch = useCallback(async () => {
     if (!ownerId) { setIsLoading(false); return; }
-    setIsLoading(true);
-    const { data } = await supabase
+    // Atualizações em segundo plano não mostram o "carregando" de novo.
+    if (!loadedOnce.current) setIsLoading(true);
+    const { data, error } = await supabase
       .from('restaurants')
       .select('*')
       .eq('owner_id', ownerId)
       .maybeSingle();
-    setRestaurant(data ?? null);
+    if (!error || !loadedOnce.current) setRestaurant(data ?? null);
+    loadedOnce.current = true;
     setIsLoading(false);
   }, [ownerId]);
 

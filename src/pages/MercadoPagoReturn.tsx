@@ -21,11 +21,8 @@ export function MercadoPagoReturn() {
       setMessage('A conexão foi cancelada no Mercado Pago.');
       return;
     }
-    if (!user) {
-      setState('error');
-      setMessage('Entre na conta do estabelecimento e tente conectar de novo.');
-      return;
-    }
+    // Não exige login: no app instalado esta página costuma abrir no navegador
+    // do celular, onde a loja não está logada (a função confere pelo "state").
     sent.current = true;
     invokeFunction('mp-connect', { body: { action: 'finish', code, state: st } })
       .then(({ data, error }) => {
@@ -36,7 +33,7 @@ export function MercadoPagoReturn() {
           setState('done');
         }
       });
-  }, [params, user, isLoading]);
+  }, [params, isLoading]);
 
   return (
     <div className="min-h-screen bg-[#f7f5f0] flex items-center justify-center px-4">
@@ -54,6 +51,11 @@ export function MercadoPagoReturn() {
             </div>
             <h1 className="text-lg font-black text-[#1a1a1a]">Mercado Pago conectado!</h1>
             <p className="text-sm text-[#5c6556]">Seus clientes já podem pagar por Pix e cartão. O dinheiro cai direto na sua conta.</p>
+            {!user && (
+              <p className="text-xs text-[#5c6556] bg-[#f3f9ec] rounded-xl px-3 py-2">
+                Se você conectou pelo app instalado, pode fechar esta página e voltar ao app.
+              </p>
+            )}
             <Link to="/configuracoes" className="mt-2 h-11 px-6 rounded-full bg-[#2D5016] text-white text-sm font-bold flex items-center">
               Voltar às configurações
             </Link>

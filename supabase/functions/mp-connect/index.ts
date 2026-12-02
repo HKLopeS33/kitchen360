@@ -41,22 +41,30 @@ Deno.serve(async (req) => {
       return ok({ error: 'A conexão com o Mercado Pago ainda não foi configurada pelo administrador.' });
     }
 
-    const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-    const { data: auth } = await db.auth.getUser(jwt);
-    const user = auth?.user;
-    if (!user) return ok({ error: 'Faça login para continuar.' });
-
-    const { data: restaurant } = await db.from('restaurants').select('id').eq('owner_id', user.id).maybeSingle();
-    if (!restaurant) return ok({ error: 'Cadastre seu estabelecimento antes de conectar o Mercado Pago.' });
-
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
+
+    // O retorno ('finish') não exige login: no app instalado o Mercado Pago abre
+    // no navegador do celular, onde a loja não está logada. A loja é identificada
+    // pelo "state" (aleatório, de uso único, vale 20 min), criado no 'start' por
+    // quem estava logado.
+    let user: { id: string } | null = null;
+    let restaurant: { id: string } | null = null;
+    if (action !== 'finish') {
+      const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+      const { data: auth } = await db.auth.getUser(jwt);
+      user = auth?.user ?? null;
+      if (!user) return ok({ error: 'Faça login para continuar.' });
+      const { data: r } = await db.from('restaurants').select('id').eq('owner_id', user.id).maybeSingle();
+      restaurant = r;
+      if (!restaurant) return ok({ error: 'Cadastre seu estabelecimento antes de conectar o Mercado Pago.' });
+    }
 
     // ── Início: gera o link de autorização ──
     if (action === 'start') {
       const state = crypto.randomUUID();
       await db.from('mp_oauth_states').delete().lt('created_at', new Date(Date.now() - STATE_TTL_MS).toISOString());
-      const { error } = await db.from('mp_oauth_states').insert({ state, restaurant_id: restaurant.id, user_id: user.id });
+      const { error } = await db.from('mp_oauth_states').insert({ state, restaurant_id: restaurant!.id, user_id: user!.id });
       if (error) throw error;
       const url = new URL('https://auth.mercadopago.com.br/authorization');
       url.searchParams.set('client_id', CLIENT_ID);
@@ -75,10 +83,12 @@ Deno.serve(async (req) => {
 
       const { data: st } = await db.from('mp_oauth_states').select('restaurant_id, user_id, created_at').eq('state', state).maybeSingle();
       await db.from('mp_oauth_states').delete().eq('state', state);
-      if (!st || st.user_id !== user.id || st.restaurant_id !== restaurant.id
-          || Date.now() - new Date(st.created_at).getTime() > STATE_TTL_MS) {
-        return ok({ error: 'Este link de conexão expirou ou não é seu. Tente conectar de novo.' });
+      if (!st || Date.now() - new Date(st.created_at).getTime() > STATE_TTL_MS) {
+        return ok({ error: 'Este link de conexão expirou. Volte ao app e toque em "Conectar com Mercado Pago" de novo.' });
       }
+      const { data: owner } = await db.from('restaurants').select('id').eq('id', st.restaurant_id).eq('owner_id', st.user_id).maybeSingle();
+      if (!owner) return ok({ error: 'Estabelecimento não encontrado. Tente conectar de novo.' });
+      restaurant = owner;
 
       const res = await fetch('https://api.mercadopago.com/oauth/token', {
         method: 'POST',
@@ -94,7 +104,14 @@ Deno.serve(async (req) => {
       const text = await res.text();
       if (!res.ok) {
         console.error('MP oauth error:', res.status, text.slice(0, 400));
-        return ok({ error: 'O Mercado Pago não confirmou a conexão. Tente de novo.' });
+        let why = '';
+        try { const j = JSON.parse(text); why = String(j.message || j.error || '').slice(0, 160); } catch { /* sem detalhe */ }
+        const sameAccount = /same|mesm|own|propr/i.test(why);
+        return ok({
+          error: sameAccount
+            ? 'A conta Mercado Pago usada é a mesma da plataforma. Conecte com a conta Mercado Pago da loja.'
+            : `O Mercado Pago não confirmou a conexão${why ? ` (${why})` : ''}. Tente de novo.`,
+        });
       }
       const t = JSON.parse(text) as {
         access_token: string; refresh_token?: string; public_key?: string; user_id?: number | string;
@@ -104,7 +121,7 @@ Deno.serve(async (req) => {
 
       const expiresAt = new Date(Date.now() + (Number(t.expires_in) || 15552000) * 1000).toISOString();
       const { error: e1 } = await db.from('restaurant_secrets').upsert({
-        restaurant_id: restaurant.id,
+        restaurant_id: restaurant!.id,
         mp_access_token: t.access_token,
         mp_refresh_token: t.refresh_token ?? null,
         mp_user_id: t.user_id != null ? String(t.user_id) : null,
@@ -118,7 +135,7 @@ Deno.serve(async (req) => {
         mp_public_key: t.public_key ?? null,
         mp_oauth_connected: true,
         mp_connected_at: new Date().toISOString(),
-      }).eq('id', restaurant.id);
+      }).eq('id', restaurant!.id);
       if (e2) throw e2;
 
       return ok({ connected: true, liveMode: t.live_mode ?? null });
@@ -126,8 +143,8 @@ Deno.serve(async (req) => {
 
     // ── Desconectar ──
     if (action === 'disconnect') {
-      await db.from('restaurant_secrets').delete().eq('restaurant_id', restaurant.id);
-      await db.from('restaurants').update({ mp_public_key: null, mp_oauth_connected: false, mp_connected_at: null }).eq('id', restaurant.id);
+      await db.from('restaurant_secrets').delete().eq('restaurant_id', restaurant!.id);
+      await db.from('restaurants').update({ mp_public_key: null, mp_oauth_connected: false, mp_connected_at: null }).eq('id', restaurant!.id);
       return ok({ connected: false });
     }
 

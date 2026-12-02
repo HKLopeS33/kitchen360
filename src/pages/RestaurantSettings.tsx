@@ -55,6 +55,15 @@ export function RestaurantSettings() {
   }, [user, authLoading, navigate]);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
+
+  // Ao voltar para o app (ex.: depois de conectar o Mercado Pago no navegador),
+  // atualiza a situação da loja.
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') refetch(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', onVisible); };
+  }, [refetch]);
   if (authLoading || !user) return null;
 
   return (
