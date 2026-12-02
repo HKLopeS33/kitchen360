@@ -17,6 +17,7 @@ import { OrdersPanel } from '../components/OrdersPanel';
 import { NotificationBell } from '../components/NotificationBell';
 import { OwnerMenu } from '../components/OwnerMenu';
 import { RestaurantDetailsForm, type RestaurantDetails } from '../components/RestaurantDetailsForm';
+import { ItemOptionsEditor } from '../components/ItemOptionsEditor';
 import { NewOrderBanner } from '../components/OrderAlerts';
 import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect';
 import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
@@ -88,7 +89,13 @@ export function RestaurantDashboard() {
     try {
       const payload = { name: itemForm.name.trim(), description: itemForm.description.trim(), price: Number(itemForm.price), category: itemForm.category.trim() || 'Geral', image_url: itemForm.image_url || null, available: itemForm.available };
       if (editingItem) { await updateItem(editingItem.id, payload); toast.success('Item atualizado!'); }
-      else { await createItem(payload); toast.success('Item adicionado!'); }
+      else {
+        // Item novo: o formulário continua aberto para cadastrar os complementos.
+        const created = await createItem(payload);
+        setEditingItem(created);
+        toast.success('Item adicionado! Se quiser, cadastre os complementos abaixo.');
+        return;
+      }
       setShowItemForm(false);
     } catch (err: any) { toast.error(err.message); }
     finally { setSavingItem(false); }
@@ -383,6 +390,12 @@ export function RestaurantDashboard() {
                       <Check size={15} /> {editingItem ? 'Salvar alterações' : 'Adicionar ao cardápio'}
                     </Button>
                   </form>
+                )}
+                {showItemForm && editingItem && (
+                  <div className="-mt-3 mb-5"><ItemOptionsEditor menuItemId={editingItem.id} /></div>
+                )}
+                {showItemForm && !editingItem && (
+                  <p className="-mt-3 mb-5 text-xs text-[#888] px-1">Depois de adicionar o item, você pode cadastrar complementos (ex.: escolha do pão, adicionais com preço).</p>
                 )}
 
                 {loadingMenu ? (

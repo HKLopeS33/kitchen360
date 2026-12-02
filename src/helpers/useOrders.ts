@@ -9,6 +9,10 @@ export interface OrderItem {
   category: string;
   price: number;
   quantity: number;
+  /** Complementos escolhidos (o banco confere e recalcula o preço). */
+  options?: { id: string; group?: string; name: string; price: number }[];
+  note?: string;
+  original_price?: number;
 }
 
 export interface Order {

@@ -196,9 +196,13 @@ export function OrderTracking() {
           </h3>
           <div className="space-y-2">
             {order.items.map((item, i) => (
-              <div key={i} className="flex items-center justify-between text-sm">
-                <span className="text-[#555]">{item.quantity}× {item.name}</span>
-                <span className="font-semibold text-[#333]">{formatPrice(item.price * item.quantity)}</span>
+              <div key={i} className="flex items-start justify-between gap-3 text-sm">
+                <span className="text-[#555] min-w-0">
+                  {item.quantity}× {item.name}
+                  {!!item.options?.length && <span className="block text-xs text-[#888]">{item.options.map(o => o.name).join(', ')}</span>}
+                  {item.note && <span className="block text-xs text-[#888] italic">Obs.: {item.note}</span>}
+                </span>
+                <span className="font-semibold text-[#333] shrink-0">{formatPrice(item.price * item.quantity)}</span>
               </div>
             ))}
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, Plus, Minus, X, ChevronRight, Trash2 } from 'lucide-react';
-import { useCart } from '../helpers/useCart';
+import { useCart, lineSummary } from '../helpers/useCart';
 
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 
@@ -72,8 +72,11 @@ export function FloatingCart() {
             </div>
 
             <ul className="flex-1 overflow-y-auto px-5 divide-y divide-[#eeebe4] border-y border-[#eeebe4]">
-              {items.map(({ item, quantity }) => (
-                <li key={item.id} className="flex items-center gap-3 py-3">
+              {items.map(line => {
+                const { item, quantity } = line;
+                const summary = lineSummary(line);
+                return (
+                <li key={line.key} className="flex items-center gap-3 py-3">
                   {item.image_url ? (
                     <img src={item.image_url} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" />
                   ) : (
@@ -81,21 +84,23 @@ export function FloatingCart() {
                   )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-[#1a1a1a] truncate">{item.name}</p>
-                    <p className="text-xs text-[#8a8a8a] tabular-nums">{formatPrice(Number(item.price) * quantity)}</p>
+                    {summary && <p className="text-[11px] text-[#7a7a7a] line-clamp-2">{summary}</p>}
+                    <p className="text-xs text-[#8a8a8a] tabular-nums">{formatPrice(line.unitPrice * quantity)}</p>
                   </div>
                   <div className="flex items-center gap-1 bg-[#fff7dc] rounded-full p-1 shrink-0">
-                    <button onClick={() => updateQty(item.id, quantity - 1)} aria-label={`Diminuir ${item.name}`}
+                    <button onClick={() => updateQty(line.key, quantity - 1)} aria-label={`Diminuir ${item.name}`}
                       className="w-7 h-7 rounded-full bg-white text-[#d90b12] flex items-center justify-center shadow-sm">
                       {quantity === 1 ? <Trash2 size={13} /> : <Minus size={14} />}
                     </button>
                     <span className="w-6 text-center text-sm font-bold tabular-nums">{quantity}</span>
-                    <button onClick={() => updateQty(item.id, quantity + 1)} aria-label={`Aumentar ${item.name}`}
+                    <button onClick={() => updateQty(line.key, quantity + 1)} aria-label={`Aumentar ${item.name}`}
                       className="w-7 h-7 rounded-full bg-[#d90b12] text-white flex items-center justify-center">
                       <Plus size={14} />
                     </button>
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
 
             <div className="px-5 pt-4 pb-4 space-y-3">

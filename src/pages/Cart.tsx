@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../components/Button';
-import { useCart } from '../helpers/useCart';
+import { useCart, lineSummary } from '../helpers/useCart';
 import { useAuth } from '../helpers/useAuth';
 import { createOrder } from '../helpers/useOrders';
 import { invokeFunction } from '../lib/supabase';
@@ -57,8 +57,10 @@ export function Cart() {
           id: ci.item.id,
           name: ci.item.name,
           category: ci.item.category,
-          price: Number(ci.item.price),
+          price: ci.unitPrice,
           quantity: ci.quantity,
+          ...(ci.options.length ? { options: ci.options } : {}),
+          ...(ci.note ? { note: ci.note } : {}),
         })),
         total: totalPrice,
         deliveryAddress: address.trim(),
@@ -143,8 +145,8 @@ export function Cart() {
 
         {/* Itens */}
         <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(40,20,10,0.06)] divide-y divide-[#f2efe9] overflow-hidden animate-fade-in-up">
-          {items.map(({ item, quantity }, idx) => (
-            <div key={item.id} style={{ animationDelay: `${idx * 50}ms` }} className="flex items-center gap-3 p-4 animate-fade-in-up">
+          {items.map((line, idx) => { const { item, quantity } = line; const summary = lineSummary(line); return (
+            <div key={line.key} style={{ animationDelay: `${idx * 50}ms` }} className="flex items-center gap-3 p-4 animate-fade-in-up">
               {item.image_url ? (
                 <img src={item.image_url} alt={item.name} className="w-14 h-14 object-cover rounded-2xl shrink-0 ring-1 ring-[#f2efe9]" />
               ) : (
@@ -154,27 +156,28 @@ export function Cart() {
               )}
               <div className="flex-1 min-w-0">
                 <h3 className="font-bold text-[#1a1a1a] text-sm truncate">{item.name}</h3>
-                <p className="text-xs text-[#aaa] font-medium mt-0.5">{formatPrice(Number(item.price))} · un.</p>
+                {summary && <p className="text-[11px] text-[#777] mt-0.5 line-clamp-2">{summary}</p>}
+                <p className="text-xs text-[#aaa] font-medium mt-0.5">{formatPrice(line.unitPrice)} · un.</p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0 bg-[#f7f5f0] rounded-full p-1">
-                <button onClick={() => updateQty(item.id, quantity - 1)}
+                <button onClick={() => updateQty(line.key, quantity - 1)}
                   className="w-7 h-7 rounded-full bg-white text-[#d90b12] flex items-center justify-center shadow-sm hover:bg-[#fff3cc] transition-colors">
                   <Minus size={13} />
                 </button>
                 <span className="font-black text-[#d90b12] w-5 text-center text-sm">{quantity}</span>
-                <button onClick={() => updateQty(item.id, quantity + 1)}
+                <button onClick={() => updateQty(line.key, quantity + 1)}
                   className="w-7 h-7 rounded-full bg-[#d90b12] text-white flex items-center justify-center shadow-sm hover:bg-[#b8070d] transition-colors">
                   <Plus size={13} />
                 </button>
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0 w-20">
-                <span className="font-black text-[#d90b12] text-sm">{formatPrice(Number(item.price) * quantity)}</span>
-                <button onClick={() => removeItem(item.id)} className="text-gray-300 hover:text-red-400 transition-colors">
+                <span className="font-black text-[#d90b12] text-sm">{formatPrice(line.unitPrice * quantity)}</span>
+                <button onClick={() => removeItem(line.key)} className="text-gray-300 hover:text-red-400 transition-colors">
                   <Trash2 size={14} />
                 </button>
               </div>
             </div>
-          ))}
+          ); })}
         </div>
 
         {/* Resumo de valores */}

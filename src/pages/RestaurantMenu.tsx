@@ -13,6 +13,9 @@ import { getPushState, enablePush } from '../helpers/webPush';
 import { RatingBadge, Stars } from '../components/Stars';
 import { useRestaurantReviews, isFeatured } from '../helpers/useReviews';
 import { useCity, sameCity, cityLabel } from '../helpers/useCity';
+import { useMenuOptions } from '../helpers/useMenuOptions';
+import { ItemSheet } from '../components/ItemSheet';
+import type { ChosenOption } from '../helpers/useCart';
 
 function formatTime(t: string) { return t?.slice(0, 5) ?? '--:--'; }
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}` ; }
@@ -43,6 +46,9 @@ export function RestaurantMenu() {
   const bestCounts = useBestSellers(id ?? null);
   const reviews = useRestaurantReviews(id ?? null, 10);
   const { city: myCity, setCity } = useCity();
+  const { byItem: optionGroups } = useMenuOptions(id ?? null);
+  const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
+  const hasOptions = (itemId: string) => !!optionGroups[itemId]?.some(g => g.options.some(o => o.available));
   const openAlert = useStoreOpenAlert(id ?? null, user?.role === 'client' ? user.id : null);
 
   const toggleOpenAlert = async () => {
@@ -69,12 +75,14 @@ export function RestaurantMenu() {
     });
   }, [id]);
 
-  const getQty = (itemId: string) => cartItems.find(c => c.item.id === itemId)?.quantity ?? 0;
+  // Total do item no carrinho (todas as combinações) e da linha simples (sem complementos).
+  const getQty = (itemId: string) => cartItems.filter(c => c.item.id === itemId).reduce((t, c) => t + c.quantity, 0);
+  const plainQty = (itemId: string) => cartItems.find(c => c.key === itemId)?.quantity ?? 0;
 
   // Loja de outra cidade: o cliente não pode pedir (o banco também recusa).
   const otherCity = !!restaurant && !isOwner && user?.role !== 'admin' && !sameCity(restaurant, myCity);
 
-  const handleAdd = (item: MenuItem) => {
+  const handleAdd = (item: MenuItem, extra?: { options?: ChosenOption[]; note?: string; quantity?: number }) => {
     if (otherCity) {
       toast.error(`Esta loja fica em ${cityLabel(restaurant)}. Só é possível pedir de lojas da sua cidade.`);
       return;
@@ -87,12 +95,12 @@ export function RestaurantMenu() {
       toast('Seu carrinho tem itens de outro restaurante. Deseja limpar e adicionar este?', {
         action: {
           label: 'Sim, trocar',
-          onClick: () => { addItem(item); toast.success(`${item.name} adicionado!`); },
+          onClick: () => { addItem(item, extra); toast.success(`${item.name} adicionado!`); },
         },
       });
       return;
     }
-    addItem(item);
+    addItem(item, extra);
     toast.success(`${item.name} adicionado!`, { duration: 1500 });
   };
 
@@ -348,7 +356,7 @@ export function RestaurantMenu() {
                       const hot = bestIds.has(item.id) && cat !== '__best';
                       return (
                         <div key={`${cat}-${item.id}`} className="bg-white rounded-[18px] p-2 flex flex-col gap-1.5 shadow-[0_3px_10px_rgba(40,20,10,0.05)]">
-                          <div className="relative aspect-[4/3] rounded-[14px] overflow-hidden bg-gradient-to-br from-[#fff8e3] to-[#ffefc2]">
+                          <button type="button" onClick={() => setSheetItem(item)} aria-label={`Ver detalhes de ${item.name}`} className="relative aspect-[4/3] rounded-[14px] overflow-hidden bg-gradient-to-br from-[#fff8e3] to-[#ffefc2] block w-full">
                             {item.image_url
                               ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                               : <div aria-hidden className="w-full h-full flex items-center justify-center text-5xl">{categoryEmoji(item.category, item.name)}</div>}
@@ -361,23 +369,27 @@ export function RestaurantMenu() {
                                 <Flame size={10} /> Mais pedido
                               </span>
                             ) : null}
-                          </div>
+                            {hasOptions(item.id) && (
+                              <span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold bg-white/95 text-[#1a1a1a] px-2 py-0.5 rounded-full">Monte o seu</span>
+                            )}
+                          </button>
                           <h3 className="px-1 font-bold text-[14px] leading-snug text-[#1a1a1a] line-clamp-2">{item.name}</h3>
                           {item.description && <p className="px-1 text-[11px] leading-snug text-[#7a7a7a] line-clamp-2">{item.description}</p>}
                           <div className="px-1 mt-auto flex items-baseline gap-1.5 flex-wrap">
                             <b className="text-[15px] text-[#d90b12]">{formatPrice(item.price)}</b>
                             {item.original_price && <span className="text-[11px] text-[#9a9a9a] line-through">{formatPrice(item.original_price)}</span>}
                           </div>
-                          {isOwner ? null : qty === 0 ? (
-                            <button onClick={() => handleAdd(item)} disabled={!open || otherCity}
+                          {isOwner ? null : (hasOptions(item.id) || plainQty(item.id) === 0) ? (
+                            <button onClick={() => (hasOptions(item.id) ? setSheetItem(item) : handleAdd(item))} disabled={!open || otherCity}
                               className="h-9 rounded-xl border-[1.5px] border-[#d90b12] bg-white text-[#d90b12] text-[13px] font-bold flex items-center justify-center gap-1 hover:bg-[#fff3cc] active:scale-[0.97] disabled:border-gray-200 disabled:text-gray-400 disabled:bg-white transition-all">
-                              <Plus size={14} /> Adicionar
+                              <Plus size={14} /> {hasOptions(item.id) ? 'Escolher' : 'Adicionar'}
+                              {qty > 0 && <span className="ml-1 min-w-[20px] h-5 px-1.5 rounded-full bg-[#d90b12] text-white text-[11px] font-black flex items-center justify-center">{qty}</span>}
                             </button>
                           ) : (
                             <div className="h-9 rounded-xl border-[1.5px] border-[#d90b12] flex items-center justify-between px-1">
-                              <button onClick={() => updateQty(item.id, qty - 1)} aria-label={`Diminuir ${item.name}`}
+                              <button onClick={() => updateQty(item.id, plainQty(item.id) - 1)} aria-label={`Diminuir ${item.name}`}
                                 className="w-8 h-8 rounded-lg text-[#d90b12] flex items-center justify-center hover:bg-[#fff3cc]"><Minus size={15} /></button>
-                              <b className="text-[#d90b12] tabular-nums">{qty}</b>
+                              <b className="text-[#d90b12] tabular-nums">{plainQty(item.id)}</b>
                               <button onClick={() => handleAdd(item)} aria-label={`Aumentar ${item.name}`}
                                 className="w-8 h-8 rounded-lg text-[#d90b12] flex items-center justify-center hover:bg-[#fff3cc]"><Plus size={15} /></button>
                             </div>
@@ -415,6 +427,18 @@ export function RestaurantMenu() {
           )}
         </main>
       </div>
+
+      {sheetItem && (
+        <ItemSheet
+          item={sheetItem}
+          groups={optionGroups[sheetItem.id] ?? []}
+          hot={bestIds.has(sheetItem.id)}
+          disabled={isOwner || !open || otherCity}
+          disabledText={isOwner ? 'Conta de estabelecimento' : otherCity ? 'Loja de outra cidade' : 'Loja fechada'}
+          onClose={() => setSheetItem(null)}
+          onAdd={p => { handleAdd(sheetItem, p); setSheetItem(null); }}
+        />
+      )}
 
       {!isOwner && <FloatingCart />}
     </div>

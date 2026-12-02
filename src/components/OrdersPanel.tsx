@@ -141,11 +141,17 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes }: {
             <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-2">Itens do pedido</p>
             <div className="space-y-1.5">
               {order.items.map((item, i) => (
-                <div key={i} className="flex justify-between text-sm">
-                  <span className="text-[#444]">
+                <div key={i} className="flex justify-between gap-3 text-sm">
+                  <span className="text-[#444] min-w-0">
                     <span className="font-bold text-[#d90b12]">{item.quantity}×</span> {item.name}
+                    {!!item.options?.length && (
+                      <ul className="mt-0.5 ml-5 text-xs text-[#666] list-disc">
+                        {item.options.map((o, j) => <li key={j}>{o.group ? <span className="text-[#999]">{o.group}: </span> : null}{o.name}{Number(o.price) > 0 ? ` (+${formatPrice(Number(o.price))})` : ''}</li>)}
+                      </ul>
+                    )}
+                    {item.note && <span className="block ml-5 mt-0.5 text-xs font-semibold text-[#b4432d]">Obs.: {item.note}</span>}
                   </span>
-                  <span className="text-[#666]">{formatPrice(item.price * item.quantity)}</span>
+                  <span className="text-[#666] shrink-0">{formatPrice(item.price * item.quantity)}</span>
                 </div>
               ))}
             </div>
