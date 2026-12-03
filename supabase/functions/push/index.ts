@@ -14,7 +14,7 @@ import webpush from 'npm:web-push@3.6.7';
   porque a função só entrega notificações que já existem, uma única vez.
 */
 
-const SUBJECT = 'https://florestaja.netlify.app';
+const SUBJECT = 'https://papumdelivery.com.br';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

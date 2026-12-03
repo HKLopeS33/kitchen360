@@ -10,7 +10,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   Segredos da função (Edge Functions → Secrets):
     MP_CLIENT_ID      = App ID da aplicação do Pá Pum no Mercado Pago
     MP_CLIENT_SECRET  = Client Secret da mesma aplicação
-    APP_URL           = endereço do site (ex.: https://florestaja.netlify.app)
+    APP_URL           = endereço do site (ex.: https://papumdelivery.com.br)
   O endereço de retorno cadastrado na aplicação do Mercado Pago precisa ser
     {APP_URL}/mercadopago/retorno
 */
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
 
   const CLIENT_ID = Deno.env.get('MP_CLIENT_ID') ?? '';
   const CLIENT_SECRET = Deno.env.get('MP_CLIENT_SECRET') ?? '';
-  const APP_URL = (Deno.env.get('APP_URL') ?? 'https://florestaja.netlify.app').replace(/\/$/, '');
+  const APP_URL = (Deno.env.get('APP_URL') ?? 'https://papumdelivery.com.br').replace(/\/$/, '');
   const REDIRECT_URI = `${APP_URL}/mercadopago/retorno`;
 
   const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {

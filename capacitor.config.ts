@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Pá Pum',
   webDir: 'dist',
   server: {
-    url: 'https://florestaja.netlify.app',
+    url: 'https://papumdelivery.com.br',
     cleartext: false
   },
   plugins: {

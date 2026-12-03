@@ -251,7 +251,7 @@ async function freshToken(db: ReturnType<typeof createClient>, restaurantId: str
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
-  const APP_URL = Deno.env.get('APP_URL') ?? 'http://localhost:5173';
+  const APP_URL = Deno.env.get('APP_URL') ?? 'https://papumdelivery.com.br';
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
   const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 

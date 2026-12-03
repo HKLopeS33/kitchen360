@@ -166,7 +166,7 @@ async function createCardPayment(token: string, card: CardForm, p: {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
-  const APP_URL          = Deno.env.get('APP_URL') ?? 'https://florestaja.netlify.app';
+  const APP_URL          = Deno.env.get('APP_URL') ?? 'https://papumdelivery.com.br';
   const SUPABASE_URL     = Deno.env.get('SUPABASE_URL') ?? '';
   const SUPABASE_SVC_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
@@ -233,7 +233,7 @@ Deno.serve(async (req) => {
       const pix = await createPix(adminToken, {
         amount: totalDue,
         description: chargeTitle,
-        email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@florestaja.com',
+        email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@papumdelivery.com.br',
         firstName: String(payerName ?? 'Responsável'),
         externalRef: `sub_${restaurantId}`,
         notificationUrl: `${SUPABASE_URL}/functions/v1/payment-webhook?src=sub`,
@@ -250,7 +250,7 @@ Deno.serve(async (req) => {
         amount: totalDue,
         maxInstallments: 1,
         description: chargeTitle,
-        email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@florestaja.com',
+        email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@papumdelivery.com.br',
         externalRef: `sub_${restaurantId}`,
         notificationUrl: `${SUPABASE_URL}/functions/v1/payment-webhook?src=sub`,
         extra,
@@ -291,7 +291,7 @@ Deno.serve(async (req) => {
       }],
       payer: {
         name: payerName ?? 'Responsável',
-        email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@florestaja.com',
+        email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@papumdelivery.com.br',
       },
       back_urls: {
         success: `${APP_URL}/assinatura-status?result=sucesso&rid=${restaurantId}`,
