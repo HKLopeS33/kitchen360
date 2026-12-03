@@ -16,6 +16,7 @@ import { useCity, sameCity, cityLabel } from '../helpers/useCity';
 import { useMenuOptions } from '../helpers/useMenuOptions';
 import { ItemSheet } from '../components/ItemSheet';
 import { openLabel, useNow } from '../helpers/storeHours';
+import { storeUrl } from '../helpers/siteUrl';
 import { shippingLabel } from '../helpers/freeShipping';
 import { FreeShippingBar } from '../components/FreeShippingBar';
 import { useActiveCoupons } from '../helpers/useCoupons';
@@ -181,7 +182,8 @@ export function RestaurantMenu() {
   };
 
   const share = async () => {
-    const url = window.location.href;
+    if (!id) return;
+    const url = storeUrl(id);
     try {
       if (navigator.share) await navigator.share({ title: restaurant?.name ?? 'Pá Pum', text: `Confira ${restaurant?.name ?? 'esta loja'} no Pá Pum!`, url });
       else { await navigator.clipboard.writeText(url); toast.success('Link copiado!'); }

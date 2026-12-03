@@ -20,6 +20,7 @@ import { RestaurantDetailsForm, type RestaurantDetails } from '../components/Res
 import { ItemOptionsEditor } from '../components/ItemOptionsEditor';
 import { CouponRequestCard } from '../components/CouponRequestCard';
 import { isOpenNow, useNow } from '../helpers/storeHours';
+import { storeUrl } from '../helpers/siteUrl';
 import { NewOrderBanner } from '../components/OrderAlerts';
 import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect';
 import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
@@ -306,7 +307,7 @@ export function RestaurantDashboard() {
               </div>
               <button
                 onClick={async () => {
-                  const url = `${window.location.origin}/restaurantes/${restaurant.id}`;
+                  const url = storeUrl(restaurant.id);
                   try {
                     if (navigator.share) {
                       await navigator.share({ title: restaurant.name, text: `Confira ${restaurant.name} no Pá Pum!`, url });
