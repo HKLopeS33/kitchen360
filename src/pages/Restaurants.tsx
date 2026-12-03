@@ -248,7 +248,7 @@ export function Restaurants() {
         <PromotionsCarousel />
 
         {/* Categorias com ícone */}
-        <section aria-label="Categorias" className="flex gap-1 overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0 animate-fade-in-up">
+        <section aria-label="Categorias" className="flex gap-3 overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0 animate-fade-in-up">
           <CategoryTile active={category === 'todos'} onClick={() => setCategory('todos')} icon={<Store size={24} />} label="Todos" />
           {CATEGORIES.map(c => {
             const Icon = c.icon;
