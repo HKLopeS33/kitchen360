@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ImagePlus, X, Loader2 } from 'lucide-react';
+import { ImagePlus, X, Loader2, ClipboardPaste } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 
@@ -31,31 +31,38 @@ interface ImageUploadProps {
   aspectRatio?: string;    // mantido por compatibilidade (não usado no novo layout compacto)
 }
 
+const canReadClipboard = typeof navigator !== 'undefined' && !!navigator.clipboard && 'read' in navigator.clipboard;
+
+/** Primeira imagem de uma colagem ou de um arraste (arquivo ou imagem copiada). */
+function imageFrom(data: DataTransfer | null): File | null {
+  if (!data) return null;
+  for (const it of Array.from(data.items ?? [])) {
+    if (it.kind === 'file' && it.type.startsWith('image/')) return it.getAsFile();
+  }
+  return Array.from(data.files ?? []).find(f => f.type.startsWith('image/')) ?? null;
+}
+
 export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral' }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [over, setOver] = useState(false);
 
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Validações
-    if (!file.type.startsWith('image/')) { setError('Selecione uma imagem válida (JPG, PNG, WEBP)'); return; }
-    if (file.size > 15 * 1024 * 1024) { setError('Imagem deve ter no máximo 15MB'); return; }
+  async function upload(file: File) {
+    if (uploading) return;
+    if (!file.type.startsWith('image/')) { setError('Isso não é uma imagem. Use JPG, PNG ou WEBP.'); return; }
+    if (file.size > 15 * 1024 * 1024) { setError('A imagem deve ter no máximo 15 MB.'); return; }
 
     setError('');
     setUploading(true);
-
     try {
       const body = await compressImage(file);
-      const ext = body.type === 'image/webp' ? 'webp' : (file.name.split('.').pop() || 'jpg');
+      const ext = body.type === 'image/webp' ? 'webp' : (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
       const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from('imagens')
         .upload(fileName, body, { upsert: false, contentType: body.type || file.type, cacheControl: '31536000' });
-
       if (uploadError) throw uploadError;
 
       const { data } = supabase.storage.from('imagens').getPublicUrl(fileName);
@@ -64,8 +71,31 @@ export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral' }
       setError(translateError(err, 'Erro ao enviar a imagem. Tente de novo.'));
     } finally {
       setUploading(false);
-      // Limpa o input para permitir re-upload do mesmo arquivo
       if (inputRef.current) inputRef.current.value = '';
+    }
+  }
+
+  function onPaste(e: React.ClipboardEvent) {
+    const file = imageFrom(e.clipboardData);
+    if (file) { e.preventDefault(); upload(file); }
+    else if (e.clipboardData.getData('text')) setError('Copie a própria imagem (botão direito na foto > Copiar imagem), não o link.');
+  }
+
+  /** Botão "Colar imagem": lê a área de transferência (pede permissão no navegador). */
+  async function pasteFromClipboard() {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const it of items) {
+        const type = it.types.find(t => t.startsWith('image/'));
+        if (type) {
+          const blob = await it.getType(type);
+          upload(new File([blob], `colada.${type.split('/')[1]}`, { type }));
+          return;
+        }
+      }
+      setError('Não há imagem copiada. Copie a foto e tente de novo.');
+    } catch {
+      setError('Não consegui ler a imagem copiada. Clique na caixa e use Ctrl+V, ou escolha o arquivo.');
     }
   }
 
@@ -73,49 +103,65 @@ export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral' }
     <div>
       <label className="block text-sm font-semibold text-[#333] mb-1.5">Foto</label>
 
-      {currentUrl ? (
-        <div className="flex items-center gap-3">
-          <div className={`relative w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-gray-100`}>
-            <img src={currentUrl} alt="Preview" className="w-full h-full object-cover" />
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label="Foto: cole uma imagem copiada, arraste uma imagem ou toque para escolher um arquivo"
+        onClick={() => !uploading && inputRef.current?.click()}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click(); } }}
+        onPaste={onPaste}
+        onDragOver={e => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={e => { e.preventDefault(); setOver(false); const f = imageFrom(e.dataTransfer); if (f) upload(f); else setError('Arraste uma imagem (JPG, PNG ou WEBP).'); }}
+        className={`flex items-center gap-3 p-2.5 rounded-xl border-2 border-dashed cursor-pointer outline-none transition-colors focus-visible:border-[#e8590c] focus:bg-[#fffcf2] ${
+          over ? 'border-[#e8590c] bg-[#fff4e0]' : 'border-gray-300 hover:border-[#e8590c] hover:bg-[#fffcf2]'
+        }`}
+      >
+        <div className="relative w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center text-[#e8590c]">
+          {uploading
+            ? <Loader2 size={22} className="animate-spin" />
+            : currentUrl
+              ? <img src={currentUrl} alt="Foto atual" className="w-full h-full object-cover" />
+              : <ImagePlus size={24} />}
+          {currentUrl && !uploading && (
             <button
               type="button"
-              onClick={onRemove}
-              className="absolute top-1 right-1 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
+              aria-label="Remover foto"
+              onClick={e => { e.stopPropagation(); onRemove(); }}
+              className="absolute top-1 right-1 bg-black/55 hover:bg-black/75 text-white rounded-full p-1"
             >
               <X size={13} />
             </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={uploading}
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#e8590c] hover:text-[#d90b12] border border-gray-200 hover:border-[#e8590c] rounded-xl px-3 py-2 transition-all disabled:opacity-50"
-          >
-            {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}
-            {uploading ? 'Enviando...' : 'Trocar foto'}
-          </button>
+          )}
         </div>
-      ) : (
+        <div className="min-w-0 text-sm">
+          <p className="font-semibold text-[#1a1a1a]">
+            {uploading ? 'Enviando…' : over ? 'Solte a imagem aqui' : currentUrl ? 'Trocar foto' : 'Adicionar foto'}
+          </p>
+          <p className="text-xs text-[#777] leading-snug">
+            Copie uma imagem e cole aqui (clique na caixa e Ctrl+V), arraste, ou toque para escolher o arquivo.
+          </p>
+        </div>
+      </div>
+
+      {canReadClipboard && (
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
+          onClick={pasteFromClipboard}
           disabled={uploading}
-          className="flex items-center gap-2 text-sm font-semibold text-[#e8590c] hover:text-[#d90b12] border border-dashed border-gray-300 hover:border-[#e8590c] hover:bg-[#fffcf2] rounded-xl px-4 py-2.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#e8590c] hover:text-[#d90b12] border border-gray-200 hover:border-[#e8590c] rounded-xl px-3 py-2 disabled:opacity-50"
         >
-          {uploading
-            ? <><Loader2 size={15} className="animate-spin" /> Enviando...</>
-            : <><ImagePlus size={15} /> Adicionar foto <span className="text-xs font-normal text-[#aaa]">· JPG, PNG ou WEBP, máx. 5MB</span></>
-          }
+          <ClipboardPaste size={15} /> Colar imagem copiada
         </button>
       )}
 
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mt-1">{error}</p>}
 
       <input
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        onChange={handleFile}
+        onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); }}
         className="hidden"
       />
     </div>
