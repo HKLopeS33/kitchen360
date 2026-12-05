@@ -1,5 +1,6 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { Clock, MapPin, Phone } from 'lucide-react';
+import { Clock, MapPin, Phone, MessageCircle, AtSign } from 'lucide-react';
+import { cleanWhatsapp, cleanInstagram } from '../helpers/social';
 import { toast } from 'sonner';
 import { Button } from './Button';
 import { ImageUpload } from './ImageUpload';
@@ -11,6 +12,7 @@ export type RestaurantDetails = {
   open_time: string; close_time: string; image_url: string | null;
   category: Category; free_shipping: boolean; free_shipping_min?: number | null; promo_text: string | null;
   delivery_time_min: number; delivery_time_max: number;
+  whatsapp?: string | null; instagram?: string | null;
 };
 
 function InputField({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -29,6 +31,7 @@ const EMPTY = {
   open_time: '08:00', close_time: '18:00', image_url: '',
   category: 'restaurante' as Category,
   free_shipping: false, free_shipping_min: '', promo_text: '', delivery_time_min: 30, delivery_time_max: 50,
+  whatsapp: '', instagram: '',
 };
 
 /** Formulário com os dados do estabelecimento (cadastro e edição). */
@@ -61,6 +64,8 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
       promo_text: restaurant.promo_text ?? '',
       delivery_time_min: restaurant.delivery_time_min ?? 30,
       delivery_time_max: restaurant.delivery_time_max ?? 50,
+      whatsapp: restaurant.whatsapp ?? '',
+      instagram: restaurant.instagram ? '@' + restaurant.instagram : '',
     });
   }, [restaurant]);
 
@@ -73,6 +78,12 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
     e.preventDefault();
     const min = form.free_shipping ? Number(form.free_shipping_min.trim().replace(',', '.') || 0) : 0;
     if (!Number.isFinite(min) || min < 0 || min > 9999) { toast.error('Valor mínimo do frete grátis inválido.'); return; }
+    const wa = cleanWhatsapp(form.whatsapp), ig = cleanInstagram(form.instagram);
+    if (form.whatsapp.trim() && !wa) { toast.error('WhatsApp inválido. Use DDD + número, ex.: (87) 99999-9999.'); return; }
+    if (form.instagram.trim() && !ig) { toast.error('Instagram inválido. Use só o @ da loja, ex.: @minhaloja.'); return; }
+    // Antes do SQL das redes sociais, só envia se houver valor (para o cadastro continuar salvando).
+    const social = restaurant && 'whatsapp' in restaurant ? { whatsapp: wa || null, instagram: ig || null }
+      : { ...(wa ? { whatsapp: wa } : {}), ...(ig ? { instagram: ig } : {}) };
     setSaving(true);
     try {
       await onSubmit({
@@ -86,6 +97,7 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
         ...(min > 0 || (restaurant && 'free_shipping_min' in restaurant) ? { free_shipping_min: min > 0 ? Math.round(min * 100) / 100 : null } : {}),
         delivery_time_min: Number(form.delivery_time_min) || 30,
         delivery_time_max: Number(form.delivery_time_max) || 50,
+        ...social,
       });
     } finally {
       setSaving(false);
@@ -204,6 +216,19 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
                 <input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="(87) 99999-9999"
                   className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
               </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold text-[#333] mb-1.5 flex items-center gap-1"><MessageCircle size={13} className="text-[#1b7a3a]" /> WhatsApp da loja</label>
+                  <input value={form.whatsapp} onChange={e => setForm(f => ({ ...f, whatsapp: e.target.value }))} placeholder="(87) 99999-9999" inputMode="tel"
+                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-[#333] mb-1.5 flex items-center gap-1"><AtSign size={13} className="text-[#c13584]" /> Instagram</label>
+                  <input value={form.instagram} onChange={e => setForm(f => ({ ...f, instagram: e.target.value }))} placeholder="@minhaloja" autoCapitalize="none" autoCorrect="off"
+                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
+                </div>
+              </div>
+              <p className="-mt-2 text-[11px] text-[#888]">Aparecem como botões na página da loja. Opcional.</p>
               <ImageUpload currentUrl={form.image_url || null} onUpload={url => setForm(f => ({ ...f, image_url: url }))} onRemove={() => setForm(f => ({ ...f, image_url: '' }))} folder="restaurantes" aspectRatio="aspect-video" />
 
       {children}

@@ -1,7 +1,7 @@
 import { catalogWords } from '../lib/categories';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, Clock, MapPin, Phone, Plus, Minus, Tag, Bell, BellRing, Flame, Moon, Share2, Star, Zap, Bike } from 'lucide-react';
+import { ChevronLeft, Clock, MapPin, Phone, Plus, Minus, Tag, Bell, BellRing, Flame, Moon, Share2, Star, Zap, Bike, MessageCircle, AtSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase, type Restaurant, type MenuItem } from '../lib/supabase';
 import { useCart } from '../helpers/useCart';
@@ -18,6 +18,7 @@ import { useMenuOptions } from '../helpers/useMenuOptions';
 import { ItemSheet } from '../components/ItemSheet';
 import { openLabel, useNow } from '../helpers/storeHours';
 import { storeUrl } from '../helpers/siteUrl';
+import { whatsappLink, instagramLink } from '../helpers/social';
 import { shippingLabel } from '../helpers/freeShipping';
 import { FreeShippingBar } from '../components/FreeShippingBar';
 import { useActiveCoupons } from '../helpers/useCoupons';
@@ -212,6 +213,7 @@ export function RestaurantMenu() {
     );
   }
   const words = catalogWords(restaurant.category);
+  const wa = whatsappLink(restaurant), ig = instagramLink(restaurant.instagram);
 
 
 
@@ -274,6 +276,22 @@ export function RestaurantMenu() {
               {restaurant.address && <span className="inline-flex items-center gap-1"><MapPin size={11} /> {restaurant.address}</span>}
               {restaurant.phone && <span className="inline-flex items-center gap-1"><Phone size={11} /> {restaurant.phone}</span>}
             </p>
+            {(wa || ig) && (
+              <div className="mt-3 flex justify-center gap-2">
+                {wa && (
+                  <a href={wa} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#1fa855] hover:bg-[#178a45] text-white text-[13px] font-bold shadow-sm">
+                    <MessageCircle size={15} /> WhatsApp
+                  </a>
+                )}
+                {ig && (
+                  <a href={ig} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af] hover:opacity-90 text-white text-[13px] font-bold shadow-sm">
+                    <AtSign size={15} /> Instagram
+                  </a>
+                )}
+              </div>
+            )}
           </section>
 
           {/* Loja de outra cidade */}
