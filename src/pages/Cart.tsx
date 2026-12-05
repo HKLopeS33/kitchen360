@@ -31,6 +31,8 @@ export function Cart() {
   const freeShipping = shippingStatus(shippingRule, totalPrice).free;
 
   const [address, setAddress] = useState(user?.address ?? '');
+  const [houseNumber, setHouseNumber] = useState('');
+  const [reference, setReference] = useState('');
 
   // Preenche automaticamente com o endereço cadastrado no perfil do cliente
   useEffect(() => { loadMpDevice(); }, []);
@@ -47,6 +49,7 @@ export function Cart() {
     if (!user) { toast.error('Faça login para finalizar o pedido'); navigate('/login'); return; }
     if (user.role === 'restaurant_owner') { toast.error('Contas de estabelecimento não podem fazer pedidos.'); return; }
     if (!address.trim()) { toast.error('Informe o endereço de entrega'); return; }
+    if (!houseNumber.trim()) { toast.error('Informe o número da casa (ou S/N)'); return; }
     if (!restaurantId) { toast.error('Restaurante não identificado'); return; }
 
     setLoading(true);
@@ -67,7 +70,7 @@ export function Cart() {
           ...(ci.note ? { note: ci.note } : {}),
         })),
         total: totalPrice,
-        deliveryAddress: address.trim(),
+        deliveryAddress: [address.trim(), `Nº ${houseNumber.trim()}`, reference.trim() && `Ref.: ${reference.trim()}`].filter(Boolean).join(' · '),
         notes: notes.trim(),
         paymentMethod,
       });
@@ -214,9 +217,21 @@ export function Cart() {
           <div>
             <label className="block text-sm font-semibold text-[#333] mb-1.5">Endereço de entrega *</label>
             <input value={address} onChange={e => setAddress(e.target.value)}
-              placeholder="Rua, número, bairro" required
+              placeholder="Rua e bairro" required
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
+          </div>
+          <div className="grid grid-cols-[110px_1fr] gap-3">
+            <div>
+              <label className="block text-sm font-semibold text-[#333] mb-1.5">Número *</label>
+              <input value={houseNumber} onChange={e => setHouseNumber(e.target.value)} placeholder="Ex: 123 ou S/N" required
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-[#333] mb-1.5">Ponto de referência</label>
+              <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Ex: perto da igreja, casa azul"
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
+            </div>
           </div>
 
           {/* Observações */}
