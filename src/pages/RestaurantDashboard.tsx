@@ -1,3 +1,4 @@
+import { catalogWords } from '../lib/categories';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -34,6 +35,7 @@ export function RestaurantDashboard() {
   const { user, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { restaurant, isLoading: restaurantLoading, createRestaurant, toggleOpenToday } = useMyRestaurant(user?.id ?? null);
+  const words = catalogWords(restaurant?.category);
 
   const [searchParams] = useSearchParams();
   const now = useNow();
@@ -327,7 +329,7 @@ export function RestaurantDashboard() {
             <div className="flex bg-white rounded-2xl shadow-sm p-1.5 gap-1 mb-5">
               {([
                 { key: 'pedidos',   label: 'Pedidos',    icon: <Package size={15} /> },
-                { key: 'cardapio',  label: 'Cardápio',   icon: <UtensilsCrossed size={15} /> },
+                { key: 'cardapio',  label: words.Title,   icon: <UtensilsCrossed size={15} /> },
                 { key: 'promocoes', label: 'Promoções',  icon: <Tag size={15} /> },
               ] as { key: Tab; label: string; icon: React.ReactNode }[]).map(t => (
                 <button
@@ -352,7 +354,7 @@ export function RestaurantDashboard() {
               <div className="bg-white rounded-2xl shadow-sm p-6">
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
-                    <UtensilsCrossed size={18} className="text-[#e8590c]" /> Cardápio
+                    <UtensilsCrossed size={18} className="text-[#e8590c]" /> {words.Title}
                     <span className="text-xs font-normal text-[#aaa]">({menuItems.length} itens)</span>
                   </h2>
                   <button onClick={openNewItem}
@@ -394,11 +396,11 @@ export function RestaurantDashboard() {
                       </div>
                       <div className="col-span-2 flex items-center gap-2">
                         <input type="checkbox" id="available" checked={itemForm.available} onChange={e => setItemForm(f => ({ ...f, available: e.target.checked }))} className="w-4 h-4 accent-[#d90b12]" />
-                        <label htmlFor="available" className="text-sm text-[#555]">Disponível no cardápio</label>
+                        <label htmlFor="available" className="text-sm text-[#555]">Disponível {words.in}</label>
                       </div>
                     </div>
                     <Button type="submit" fullWidth loading={savingItem} size="sm">
-                      <Check size={15} /> {editingItem ? 'Salvar alterações' : 'Adicionar ao cardápio'}
+                      <Check size={15} /> {editingItem ? 'Salvar alterações' : `Adicionar ${words.Title === 'Cardápio' ? 'ao cardápio' : 'aos produtos'}`}
                     </Button>
                   </form>
                 )}
@@ -449,6 +451,7 @@ export function RestaurantDashboard() {
             {tab === 'promocoes' && (
               <PromotionsTab
                 restaurantId={restaurant.id}
+                words={words}
                 promotions={promotions}
                 menuItems={menuItems}
                 onCreate={createPromo}
@@ -494,8 +497,9 @@ function promoStatus(p: Promotion): { label: string; cls: string } {
   return { label: 'Ativa', cls: 'bg-[#e6f6ea] text-[#1b7a3a]' };
 }
 
-function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate, onToggle, onRemove }: {
+function PromotionsTab({ restaurantId, words, promotions, menuItems, onCreate, onUpdate, onToggle, onRemove }: {
   restaurantId: string;
+  words: ReturnType<typeof catalogWords>;
   promotions: Promotion[];
   menuItems: MenuItem[];
   onCreate: (v: any) => Promise<any>;
@@ -651,7 +655,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
 
           {/* Item do cardápio */}
           <div>
-            <label className="text-xs font-semibold text-[#555] mb-1 block">Item do cardápio em promoção</label>
+            <label className="text-xs font-semibold text-[#555] mb-1 block">{words.Item} em promoção</label>
             <select value={form.menu_item_id} onChange={e => pickItem(e.target.value)} className={inputCls}>
               <option value="">Nenhum: só divulgação (combo, aviso…)</option>
               {availableItems.map(i => (
@@ -660,7 +664,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
             </select>
             <p className="mt-1 text-[11px] text-[#999]">
               {linkedItem
-                ? 'Enquanto a promoção estiver ativa, o item aparece no cardápio com o novo preço e o cliente paga esse valor.'
+                ? `Enquanto a promoção estiver ativa, o ${words.item} aparece ${words.in} com o novo preço e o cliente paga esse valor.`
                 : 'Sem item, a promoção só aparece como destaque e não muda nenhum preço.'}
             </p>
           </div>
@@ -748,7 +752,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
         <div className="text-center py-12 bg-white rounded-2xl shadow-sm">
           <Tag size={32} className="mx-auto text-[#ddd] mb-3" />
           <p className="text-sm text-[#bbb]">Nenhuma promoção criada ainda.</p>
-          <p className="text-xs text-[#ccc] mt-1">Escolha um item do cardápio e dê um desconto para atrair mais clientes!</p>
+          <p className="text-xs text-[#ccc] mt-1">Escolha um {words.item} e dê um desconto para atrair mais clientes!</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -770,7 +774,7 @@ function PromotionsTab({ restaurantId, promotions, menuItems, onCreate, onUpdate
                     </div>
                     <p className="text-[11px] text-[#999] mt-0.5">
                       {p.menu_item_id
-                        ? (item ? <>No cardápio: <strong className="text-[#555]">{item.name}</strong></> : 'Item do cardápio')
+                        ? (item ? <>{words.Title === 'Cardápio' ? 'No cardápio' : 'Produto'}: <strong className="text-[#555]">{item.name}</strong></> : words.Item)
                         : `${TYPE_LABEL[p.type]} · só divulgação`}
                     </p>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">

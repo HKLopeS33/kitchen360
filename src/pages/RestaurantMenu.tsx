@@ -1,3 +1,4 @@
+import { catalogWords } from '../lib/categories';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, Clock, MapPin, Phone, Plus, Minus, Tag, Bell, BellRing, Flame, Moon, Share2, Star, Zap, Bike } from 'lucide-react';
@@ -210,6 +211,8 @@ export function RestaurantMenu() {
       </div>
     );
   }
+  const words = catalogWords(restaurant.category);
+
 
 
   const promoStrips = generalPromos.length > 0 ? generalPromos : [];
@@ -300,7 +303,7 @@ export function RestaurantMenu() {
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-[#5c3d00]">{outsideHours ? status.detail : 'Fechado no momento'}</p>
                   <p className="text-sm text-[#7a5a1a] mt-0.5">
-                    Funciona das <b>{formatTime(restaurant.open_time)}</b> às <b>{formatTime(restaurant.close_time)}</b>. Dá uma olhada no cardápio e já escolhe o seu pedido.
+                    Funciona das <b>{formatTime(restaurant.open_time)}</b> às <b>{formatTime(restaurant.close_time)}</b>. Dá uma olhada {words.in} e já escolhe o seu pedido.
                   </p>
                 </div>
               </div>
@@ -362,7 +365,7 @@ export function RestaurantMenu() {
           {/* Abas de categoria (fixas ao rolar) */}
           {!loadingMenu && categories.length > 1 && (
             <div className="sticky top-0 z-20 -mx-4 px-4 sm:mx-0 sm:px-0 mt-5 bg-[#f7f5f0]/95 backdrop-blur-md">
-              <div ref={tabsRef} role="tablist" aria-label="Categorias do cardápio" className="relative flex gap-5 overflow-x-auto scrollbar-none border-b border-[#ebe6dc]">
+              <div ref={tabsRef} role="tablist" aria-label={`Categorias: ${words.Title.toLowerCase()}`} className="relative flex gap-5 overflow-x-auto scrollbar-none border-b border-[#ebe6dc]">
                 {categories.map((c, i) => (
                   <button key={c} role="tab" aria-selected={activeCat === i} data-tab={i} onClick={() => goTo(i)}
                     className={`shrink-0 pt-3 pb-2.5 text-[14px] whitespace-nowrap border-b-[3px] -mb-px transition-colors ${
@@ -381,7 +384,7 @@ export function RestaurantMenu() {
             </div>
           ) : categories.length === 0 ? (
             <div className="text-center py-16 text-[#aaa]">
-              <p className="text-lg">Nenhum item no cardápio ainda.</p>
+              <p className="text-lg">{words.Title === 'Cardápio' ? 'Nenhum item no cardápio ainda.' : 'Nenhum produto cadastrado ainda.'}</p>
             </div>
           ) : (
             <div className="mt-5 space-y-7">

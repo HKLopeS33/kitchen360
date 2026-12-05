@@ -17,3 +17,12 @@ export const CATEGORIES: { id: Category; label: string; labelPlural: string; ico
 export function getCategory(id: string) {
   return CATEGORIES.find(c => c.id === id) ?? CATEGORIES[0];
 }
+
+/** Lojas de comida mostram "Cardápio"; as outras (mercado, farmácia, pet shop…) mostram "Produtos". */
+const FOOD: string[] = ['restaurante', 'pizzaria', 'hamburgueria', 'lanchonete'];
+export function catalogWords(category?: string | null) {
+  const food = !category || FOOD.includes(category);
+  return food
+    ? { Title: 'Cardápio', the: 'o cardápio', in: 'no cardápio', item: 'item', Item: 'Item do cardápio' }
+    : { Title: 'Produtos', the: 'os produtos', in: 'nos produtos', item: 'produto', Item: 'Produto' };
+}

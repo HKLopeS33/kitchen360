@@ -1,3 +1,4 @@
+import { catalogWords } from '../lib/categories';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -114,7 +115,7 @@ export function RestaurantSettings() {
             <Section title="Loja e conta" icon={<Store size={18} className="text-[#e8590c]" />}>
               <div className="flex flex-col">
                 <RowLink to="/configuracoes/estabelecimento" icon={<Store size={16} />} title="Dados do estabelecimento" desc="Nome, categoria, horário, endereço, foto e entrega" />
-                <RowLink to={`/restaurantes/${restaurant.id}`} icon={<OpenIcon size={16} />} title="Ver minha loja" desc="Como os clientes veem seu cardápio" />
+                <RowLink to={`/restaurantes/${restaurant.id}`} icon={<OpenIcon size={16} />} title="Ver minha loja" desc={catalogWords(restaurant.category).Title === 'Cardápio' ? 'Como os clientes veem seu cardápio' : 'Como os clientes veem seus produtos'} />
                 <RowLink to="/meus-dados" icon={<User size={16} />} title="Meu perfil" desc="Seu nome, telefone e senha" />
                 <RowLink to="/assinatura" icon={<CreditCard size={16} />} title="Assinatura" desc="Mensalidade e situação do acesso" />
                 <RowLink to="/suporte" icon={<LifeBuoy size={16} />} title="Ajuda e suporte" desc="Fale com a equipe Pá Pum" />
