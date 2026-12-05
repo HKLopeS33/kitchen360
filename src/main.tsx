@@ -36,12 +36,14 @@ if (Capacitor.isNativePlatform()) {
 
 // Depois de uma atualização do site, uma aba antiga pode pedir um pedaço do
 // app que já não existe: recarrega uma vez para pegar a versão nova.
+// Vale para cada nova atualização; só não repete se já recarregou há menos de 20 s
+// (aí deixa o erro aparecer, em vez de recarregar sem parar).
 window.addEventListener('vite:preloadError', (e) => {
+  let last = 0;
+  try { last = Number(sessionStorage.getItem('reloaded-after-update')) || 0; } catch { /* ignore */ }
+  if (Date.now() - last < 20_000) return;
   e.preventDefault();
-  try {
-    if (sessionStorage.getItem('reloaded-after-update')) return;
-    sessionStorage.setItem('reloaded-after-update', '1');
-  } catch { /* sem armazenamento: recarrega mesmo assim */ }
+  try { sessionStorage.setItem('reloaded-after-update', String(Date.now())); } catch { /* ignore */ }
   window.location.reload();
 });
 

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './helpers/useAuth';
@@ -36,6 +37,7 @@ export default function App() {
         <BrowserRouter>
           <SplashScreen />
           <Toaster position="top-right" richColors />
+          <AppErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-[#f7f5f0]" />}>
           <Routes>
             <Route path="/" element={<Navigate to="/restaurantes" replace />} />
@@ -69,6 +71,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/restaurantes" replace />} />
           </Routes>
           </Suspense>
+          </AppErrorBoundary>
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>
