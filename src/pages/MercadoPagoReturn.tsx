@@ -2,18 +2,39 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
-import { invokeFunction } from '../lib/supabase';
+
+/** Chama a função direto (sem esperar o login carregar), com tempo limite. */
+async function finishConnection(code: string, state: string): Promise<{ connected?: boolean; error?: string }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25_000);
+  try {
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mp-connect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ action: 'finish', code, state }),
+      signal: ctrl.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok && !data?.error) return { error: 'O servidor não respondeu direito. Tente conectar de novo.' };
+    return data;
+  } catch {
+    return { error: 'A conexão demorou demais. Verifique a internet e tente conectar de novo pelo app.' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** Volta do Mercado Pago depois que a loja autoriza o Pá Pum. */
 export function MercadoPagoReturn() {
   const [params] = useSearchParams();
-  const { user, isLoading } = useAuth();
+  const { user } = useAuth();
   const [state, setState] = useState<'working' | 'done' | 'error'>('working');
   const [message, setMessage] = useState('');
   const sent = useRef(false);
 
   useEffect(() => {
-    if (isLoading || sent.current) return;
+    if (sent.current) return;
     const code = params.get('code');
     const st = params.get('state');
     if (params.get('error') || !code || !st) {
@@ -24,16 +45,16 @@ export function MercadoPagoReturn() {
     // Não exige login: no app instalado esta página costuma abrir no navegador
     // do celular, onde a loja não está logada (a função confere pelo "state").
     sent.current = true;
-    invokeFunction('mp-connect', { body: { action: 'finish', code, state: st } })
-      .then(({ data, error }) => {
-        if (error || data?.error || !data?.connected) {
+    finishConnection(code, st)
+      .then((data) => {
+        if (data?.error || !data?.connected) {
           setState('error');
           setMessage(data?.error ?? 'Não foi possível concluir a conexão. Tente de novo.');
         } else {
           setState('done');
         }
       });
-  }, [params, isLoading]);
+  }, [params]);
 
   return (
     <div className="min-h-screen bg-[#f7f5f0] flex items-center justify-center px-4">
