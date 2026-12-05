@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Tag, ChevronRight, Zap } from 'lucide-react';
+import { Tag, ChevronRight, Zap, Ticket } from 'lucide-react';
+import { useCouponDeals } from '../helpers/useCoupons';
 import { useActivePromotions } from '../helpers/usePromotions';
 import { useCity, sameCity } from '../helpers/useCity';
 
@@ -9,9 +10,13 @@ export function PromotionsCarousel() {
   const { city } = useCity();
   // Só promoções de lojas da cidade escolhida.
   const promotions = all.filter(p => sameCity({ city: p.restaurant_city, state: p.restaurant_state }, city));
+  const { deals: allDeals, loading: dealsLoading } = useCouponDeals();
+  const deals = allDeals.filter(d => sameCity({ city: d.restaurant_city, state: d.restaurant_state }, city));
+  const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
+  const total = promotions.length + deals.length;
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  if (isLoading) {
+  if (isLoading && dealsLoading) {
     return (
       <div>
         <div className="h-5 w-36 bg-gray-200 rounded-lg mb-3 animate-pulse" />
@@ -22,7 +27,7 @@ export function PromotionsCarousel() {
     );
   }
 
-  if (promotions.length === 0) return null;
+  if (total === 0) return null;
 
   return (
     <div className="animate-fade-in-up">
@@ -30,10 +35,35 @@ export function PromotionsCarousel() {
         <h2 className="text-xl font-black tracking-tight text-[#1a1a1a] flex items-center gap-1.5">
           <Tag size={18} className="text-[#e8590c]" /> Promoções
         </h2>
-        <span className="text-xs text-[#5e5e5e]">{promotions.length} oferta{promotions.length !== 1 ? 's' : ''}</span>
+        <span className="text-xs text-[#5e5e5e]">{total} oferta{total !== 1 ? 's' : ''}</span>
       </div>
 
       <div ref={scrollRef} className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-none -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0">
+        {deals.map(d => (
+          <Link
+            key={d.id}
+            to={`/restaurantes/${d.restaurant_id}`}
+            className="shrink-0 snap-start w-[290px] h-[136px] rounded-[22px] p-4 flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-[#d90b12] to-[#8f050a] text-white"
+          >
+            {d.image_url
+              ? <img src={d.image_url} alt="" loading="lazy" className="absolute right-0 top-0 h-full w-[44%] object-cover opacity-90 [mask-image:linear-gradient(to_left,black_55%,transparent)]" />
+              : <Ticket aria-hidden size={110} strokeWidth={1.1} className="absolute -right-4 -bottom-5 text-[#ffd000]/80" />}
+            <span className="relative self-start text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wide bg-[#ffd000] text-[#1a1a1a]">
+              Cupom -{String(d.percent).replace('.', ',')}%
+            </span>
+            <div className="relative max-w-[64%]">
+              <p className="text-[19px] font-black leading-[1.05] line-clamp-2">{d.item_name}</p>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-base font-black text-[#ffd000]">{brl(d.promo_price)}</span>
+                <span className="text-[11px] line-through text-white/60">{brl(d.price)}</span>
+              </div>
+            </div>
+            <p className="relative flex items-center gap-0.5 text-[11px] font-semibold text-white/80">
+              <span className="truncate max-w-[150px]">{d.restaurant_name}</span>
+              <span className="text-white/60">· restam {d.remaining}</span> <ChevronRight size={13} />
+            </p>
+          </Link>
+        ))}
         {promotions.map((p, idx) => {
           const dark = idx % 2 === 0;
           const label = p.type === 'combo' ? 'Combo' : p.type === 'desconto' ? 'Desconto' : 'Promoção';

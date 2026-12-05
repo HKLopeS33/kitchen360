@@ -145,3 +145,43 @@ export function splitLabel(c: { percent: number; platform_percent?: number | nul
   if (plat <= 0) return 'Loja paga tudo';
   return `Pá Pum ${pct(plat)} · loja ${pct(c.percent - plat)}`;
 }
+
+export interface CouponDeal {
+  id: string; restaurant_id: string; restaurant_name: string; restaurant_city: string; restaurant_state: string;
+  item_name: string; image_url: string | null; percent: number; price: number; promo_price: number; remaining: number;
+}
+
+/** Cupons ativos de todas as lojas visíveis (para o carrossel do início). Só itens disponíveis hoje. */
+export function useCouponDeals() {
+  const [deals, setDeals] = useState<CouponDeal[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data: stores } = await supabase.from('restaurants').select('id, name, city, state').eq('hidden_by_admin', false);
+      const list = (stores ?? []) as { id: string; name: string; city: string; state: string }[];
+      const per = await Promise.all(list.map(s =>
+        supabase.rpc('active_coupons', { p_restaurant: s.id }).then(({ data }) => (Array.isArray(data) ? data as ActiveCoupon[] : []).map(c => ({ c, s })))));
+      const found = per.flat().filter(x => x.c.remaining > 0);
+      if (!found.length) { if (!cancelled) { setDeals([]); setLoading(false); } return; }
+      const { data: items } = await supabase.from('menu_items').select('id, name, price, image_url, available')
+        .in('id', found.map(x => x.c.menu_item_id));
+      const byId = new Map((items ?? []).map((i: any) => [i.id, i]));
+      const out: CouponDeal[] = [];
+      for (const { c, s } of found) {
+        const it: any = byId.get(c.menu_item_id);
+        if (!it || !it.available) continue;
+        const price = Number(it.price), percent = Number(c.percent);
+        out.push({
+          id: c.coupon_id, restaurant_id: s.id, restaurant_name: s.name, restaurant_city: s.city, restaurant_state: s.state,
+          item_name: it.name, image_url: it.image_url, percent, price,
+          promo_price: Math.round(price * (1 - percent / 100) * 100) / 100, remaining: c.remaining,
+        });
+      }
+      out.sort((a, b) => b.percent - a.percent);
+      if (!cancelled) { setDeals(out); setLoading(false); }
+    })().catch(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+  return { deals, loading };
+}
