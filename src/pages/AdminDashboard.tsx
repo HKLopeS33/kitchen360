@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket } from 'lucide-react';
+import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox } from 'lucide-react';
+import { AdminRequests } from '../components/StoreRequests';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
 import { AdminCommissionCard } from '../components/AdminCommissionCard';
@@ -16,12 +17,13 @@ import { AdminCoupons } from '../components/admin/AdminCoupons';
 import { RatingBadge } from '../components/Stars';
 import { isFeatured } from '../helpers/useReviews';
 
-type AdminTab = 'visao' | 'lojas' | 'avaliacoes' | 'cupons' | 'ajustes';
+type AdminTab = 'visao' | 'lojas' | 'avaliacoes' | 'cupons' | 'solicitacoes' | 'ajustes';
 const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'visao', label: 'Visão geral', icon: LayoutDashboard },
   { key: 'lojas', label: 'Lojas', icon: Store },
   { key: 'avaliacoes', label: 'Avaliações', icon: Star },
   { key: 'cupons', label: 'Cupons', icon: Ticket },
+  { key: 'solicitacoes', label: 'Solicitações', icon: Inbox },
   { key: 'ajustes', label: 'Ajustes', icon: Settings },
 ];
 
@@ -169,6 +171,7 @@ export function AdminDashboard() {
             <NotificationBell userId={user.id} onOpen={n => {
               if (n.data?.kind === 'low_rating') { setTab('avaliacoes'); return true; }
               if (n.data?.kind === 'coupon_request') { setTab('cupons'); return true; }
+              if (n.data?.kind === 'store_request') { setTab('solicitacoes'); return true; }
               return false;
             }} />
             <button onClick={logout} className="flex items-center gap-1 text-sm text-white/70 hover:text-white transition-colors">
@@ -196,6 +199,8 @@ export function AdminDashboard() {
         {tab === 'visao' && <AdminOverview onOpenReviews={() => setTab('avaliacoes')} onOpenStores={() => setTab('lojas')} />}
 
         {tab === 'cupons' && <AdminCoupons />}
+
+        {tab === 'solicitacoes' && <AdminRequests />}
 
         {tab === 'avaliacoes' && <AdminReviews phones={Object.fromEntries(restaurants.map(r => [r.id, r.phone]))} />}
 

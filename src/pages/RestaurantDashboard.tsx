@@ -27,6 +27,7 @@ import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect
 import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
 import { unlockAudio } from '../helpers/orderAlerts';
 import type { MenuItem } from '../lib/supabase';
+import { MenuHelpCard } from '../components/StoreRequests';
 import logo from '../assets/logo.webp';
 
 type Tab = 'pedidos' | 'cardapio' | 'promocoes';
@@ -352,6 +353,7 @@ export function RestaurantDashboard() {
             {/* ── ABA CARDÁPIO ── */}
             {tab === 'cardapio' && (
               <div className="bg-white rounded-2xl shadow-sm p-6">
+                <MenuHelpCard restaurantId={restaurant.id} />
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
                     <UtensilsCrossed size={18} className="text-[#e8590c]" /> {words.Title}

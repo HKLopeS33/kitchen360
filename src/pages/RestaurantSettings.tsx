@@ -12,6 +12,7 @@ import { OwnerMenu } from '../components/OwnerMenu';
 import { AlertSettings } from '../components/OrderAlerts';
 import { PhoneAppCard } from '../components/PhoneAppCard';
 import { MercadoPagoConnect } from '../components/MercadoPagoConnect';
+import { ChatbotCard } from '../components/StoreRequests';
 import { loadAlertPrefs, saveAlertPrefs, type AlertPrefs } from '../helpers/orderAlerts';
 
 
@@ -119,6 +120,8 @@ export function RestaurantSettings() {
             <div id="mercado-pago" className={`scroll-mt-20 rounded-2xl transition-shadow duration-500 ${highlightMp ? 'ring-4 ring-[#ffd000] ring-offset-2 ring-offset-[#f7f5f0]' : ''}`}>
               <MercadoPagoConnect restaurant={restaurant} onChanged={refetch} />
             </div>
+
+            <ChatbotCard restaurant={restaurant as any} onChanged={refetch} />
 
             {/* ── Alertas ── */}
             <PhoneAppCard userId={user.id} audience="restaurant" />
