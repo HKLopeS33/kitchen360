@@ -57,6 +57,18 @@ export function RestaurantSettings() {
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
+  // Vindo da notificação "Conecte o Mercado Pago": rola até o cartão e destaca.
+  const [highlightMp, setHighlightMp] = useState(false);
+  useEffect(() => {
+    if (!restaurant || window.location.hash !== '#mercado-pago') return;
+    const t = setTimeout(() => {
+      document.getElementById('mercado-pago')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setHighlightMp(true);
+      setTimeout(() => setHighlightMp(false), 4000);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [restaurant]);
+
   // Ao voltar para o app (ex.: depois de conectar o Mercado Pago no navegador),
   // atualiza a situação da loja.
   useEffect(() => {
@@ -104,7 +116,9 @@ export function RestaurantSettings() {
             </Section>
 
             {/* ── Pagamentos ── */}
-            <MercadoPagoConnect restaurant={restaurant} onChanged={refetch} />
+            <div id="mercado-pago" className={`scroll-mt-20 rounded-2xl transition-shadow duration-500 ${highlightMp ? 'ring-4 ring-[#ffd000] ring-offset-2 ring-offset-[#f7f5f0]' : ''}`}>
+              <MercadoPagoConnect restaurant={restaurant} onChanged={refetch} />
+            </div>
 
             {/* ── Alertas ── */}
             <PhoneAppCard userId={user.id} audience="restaurant" />
