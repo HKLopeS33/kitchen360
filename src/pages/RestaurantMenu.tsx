@@ -19,6 +19,7 @@ import { ItemSheet } from '../components/ItemSheet';
 import { openLabel, useNow } from '../helpers/storeHours';
 import { storeUrl } from '../helpers/siteUrl';
 import { whatsappLink, instagramLink } from '../helpers/social';
+import { useShowSocialButtons } from '../components/AdminSocialToggle';
 import { shippingLabel } from '../helpers/freeShipping';
 import { FreeShippingBar } from '../components/FreeShippingBar';
 import { useActiveCoupons } from '../helpers/useCoupons';
@@ -38,6 +39,7 @@ function groupByCategory(items: MenuItem[]) {
 export function RestaurantMenu() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const showSocial = useShowSocialButtons();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loadingRestaurant, setLoadingRestaurant] = useState(true);
 
@@ -213,7 +215,7 @@ export function RestaurantMenu() {
     );
   }
   const words = catalogWords(restaurant.category);
-  const wa = whatsappLink(restaurant), ig = instagramLink(restaurant.instagram);
+  const wa = showSocial ? whatsappLink(restaurant) : null, ig = showSocial ? instagramLink(restaurant.instagram) : null;
 
 
 

@@ -4,6 +4,7 @@ import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, C
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
 import { AdminCommissionCard } from '../components/AdminCommissionCard';
+import { AdminSocialToggle } from '../components/AdminSocialToggle';
 import { useAdminSubscriptions, useMonthlyFee } from '../helpers/useRestaurants';
 import { supabase } from '../lib/supabase';
 import type { Restaurant } from '../lib/supabase';
@@ -236,6 +237,7 @@ export function AdminDashboard() {
 
         {/* Comissão por pedido */}
         <AdminCommissionCard />
+        <AdminSocialToggle />
 
         {/* Token MP do admin para receber mensalidades */}
         <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
