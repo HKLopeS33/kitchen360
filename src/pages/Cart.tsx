@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Minus, Plus, Trash2, ShoppingCart, ArrowLeft, Store,
-  FileText, CreditCard, Smartphone,
+  FileText, CreditCard, Smartphone, Home, Briefcase, MapPin, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../components/Button';
@@ -13,6 +13,7 @@ import { FreeShippingBar } from '../components/FreeShippingBar';
 import { createOrder } from '../helpers/useOrders';
 import { invokeFunction } from '../lib/supabase';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
+import { useSavedAddresses } from '../helpers/savedAddresses';
 
 type PaymentMethod = 'pix' | 'credit_card';
 
@@ -33,6 +34,14 @@ export function Cart() {
   const [address, setAddress] = useState(user?.address ?? '');
   const [houseNumber, setHouseNumber] = useState('');
   const [reference, setReference] = useState('');
+  const saved = useSavedAddresses(user?.id);
+  const [saveAs, setSaveAs] = useState('');
+  const [pickedLabel, setPickedLabel] = useState<string | null>(null);
+  const pick = (a: { label: string; street: string; number: string; reference: string }) => {
+    setAddress(a.street); setHouseNumber(a.number); setReference(a.reference); setPickedLabel(a.label); setSaveAs('');
+  };
+  // Abre o carrinho já com o último endereço usado.
+  useEffect(() => { if (saved.list.length && !pickedLabel && !houseNumber) pick(saved.list[0]); }, [saved.list.length]);
 
   // Preenche automaticamente com o endereço cadastrado no perfil do cliente
   useEffect(() => { loadMpDevice(); }, []);
@@ -53,6 +62,8 @@ export function Cart() {
     if (!restaurantId) { toast.error('Restaurante não identificado'); return; }
 
     setLoading(true);
+    const label = saveAs.trim() || pickedLabel;
+    if (label) saved.save({ label, street: address.trim(), number: houseNumber.trim(), reference: reference.trim() });
     try {
       // 1. Cria o pedido no banco
       const order = await createOrder({
@@ -213,6 +224,27 @@ export function Cart() {
             <FileText size={18} className="text-[#e8590c]" /> Dados da entrega
           </h2>
 
+          {/* Endereços salvos */}
+          {saved.list.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+              {saved.list.map(a => {
+                const Icon = /casa/i.test(a.label) ? Home : /trabalho/i.test(a.label) ? Briefcase : MapPin;
+                const on = pickedLabel === a.label;
+                return (
+                  <span key={a.label} className={`shrink-0 flex items-center rounded-full border text-sm font-semibold ${on ? 'border-[#d90b12] bg-[#fff1f1] text-[#d90b12]' : 'border-gray-200 text-[#444]'}`}>
+                    <button type="button" onClick={() => pick(a)} className="flex items-center gap-1.5 pl-3 pr-1.5 py-2">
+                      <Icon size={15} /> {a.label}
+                    </button>
+                    <button type="button" aria-label={`Apagar ${a.label}`} onClick={() => { saved.remove(a.label); if (on) setPickedLabel(null); }}
+                      className="pr-2.5 py-2 text-[#aaa] hover:text-red-600"><X size={13} /></button>
+                  </span>
+                );
+              })}
+              <button type="button" onClick={() => { setAddress(''); setHouseNumber(''); setReference(''); setPickedLabel(null); }}
+                className="shrink-0 rounded-full border border-dashed border-gray-300 text-sm text-[#777] px-3 py-2">+ Novo</button>
+            </div>
+          )}
+
           {/* Endereço */}
           <div>
             <label className="block text-sm font-semibold text-[#333] mb-1.5">Endereço de entrega *</label>
@@ -233,6 +265,22 @@ export function Cart() {
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
             </div>
           </div>
+
+          {!pickedLabel && user && (
+            <div>
+              <p className="text-sm font-semibold text-[#333] mb-1.5">Salvar este endereço como</p>
+              <div className="flex flex-wrap gap-2">
+                {['Casa', 'Trabalho'].map(l => (
+                  <button type="button" key={l} onClick={() => setSaveAs(saveAs === l ? '' : l)}
+                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${saveAs === l ? 'border-[#d90b12] bg-[#fff1f1] text-[#d90b12]' : 'border-gray-200 text-[#555]'}`}>
+                    {l === 'Casa' ? <Home size={14} /> : <Briefcase size={14} />} {l}
+                  </button>
+                ))}
+                <input value={['Casa', 'Trabalho'].includes(saveAs) ? '' : saveAs} onChange={e => setSaveAs(e.target.value.slice(0, 20))}
+                  placeholder="Outro nome" className="w-28 border border-gray-200 rounded-full px-3 py-1.5 text-sm outline-none focus:border-[#d90b12]" />
+              </div>
+            </div>
+          )}
 
           {/* Observações */}
           <div>
