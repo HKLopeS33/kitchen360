@@ -13,7 +13,7 @@ import { useAuth } from '../helpers/useAuth';
 const STEPS: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
   { key: 'pending',   label: 'Pedido recebido',   desc: 'O estabelecimento recebeu seu pedido e vai confirmá-lo em instantes.', icon: <CheckCircle2 size={20} /> },
   { key: 'preparing', label: 'Em preparo',        desc: 'Seu pedido está sendo preparado com cuidado.',                          icon: <ChefHat size={20} /> },
-  { key: 'ready',     label: 'Pronto / a caminho', desc: 'Seu pedido está pronto e a caminho até você.',                         icon: <Truck size={20} /> },
+  { key: 'ready',     label: 'Saiu para entrega', desc: 'Seu pedido está a caminho. Fique de olho na porta!',                         icon: <Truck size={20} /> },
   { key: 'delivered', label: 'Entregue',          desc: 'Pedido entregue. Bom apetite! 🎉',                                      icon: <PackageCheck size={20} /> },
 ];
 

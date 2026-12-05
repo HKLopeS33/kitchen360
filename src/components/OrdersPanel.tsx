@@ -39,7 +39,7 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   awaiting_payment: 'Aguardando pagamento',
   pending:   'Aguardando',
   preparing: 'Preparando',
-  ready:     'Pronto',
+  ready:     'Saiu p/ entrega',
   delivered: 'Entregue',
   cancelled: 'Cancelado',
 };
@@ -61,7 +61,7 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
 
 const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
   pending:   'Iniciar preparo',
-  preparing: 'Marcar como pronto',
+  preparing: 'Saiu para entrega 🛵',
   ready:     'Confirmar entrega',
 };
 
