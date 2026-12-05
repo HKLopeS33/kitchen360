@@ -1,22 +1,23 @@
 import { useState } from 'react';
-import { Ticket, Send } from 'lucide-react';
+import { Ticket, Send, Gift, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { MenuItem } from '../lib/supabase';
-import { useCoupons, useCouponSettings, COUPON_STATUS, pct } from '../helpers/useCoupons';
+import { useCoupons, useCouponSettings, COUPON_STATUS, pct, splitLabel, type CouponRow } from '../helpers/useCoupons';
 
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
 /** Cupom de lançamento: a loja escolhe um item; o admin aprova; 5 unidades com 10% pagos pelo Pá Pum. */
 export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: string; menuItems: MenuItem[] }) {
-  const { coupons, loading, missing, request } = useCoupons(restaurantId);
+  const { coupons, loading, missing, request, respond } = useCoupons(restaurantId);
   const { settings } = useCouponSettings();
   // Intervalo entre pedidos: próximo pedido liberado em…
-  const last = coupons.filter(c => c.status !== 'rejected').map(c => new Date(c.requested_at).getTime()).sort((a, b) => b - a)[0];
+  const last = coupons.filter(c => c.origin !== 'admin' && c.status !== 'rejected').map(c => new Date(c.requested_at).getTime()).sort((a, b) => b - a)[0];
   const nextAt = last ? new Date(last + settings.cooldownDays * 86400000) : null;
   const waiting = !!nextAt && nextAt.getTime() > Date.now();
   const [itemId, setItemId] = useState('');
   const [sending, setSending] = useState(false);
 
+  const offers = coupons.filter(c => c.status === 'offered');
   const active = coupons.find(c => c.status === 'pending' || (c.status === 'approved' && c.used < c.uses_total));
   const items = menuItems.filter(i => i.available);
   const picked = items.find(i => i.id === itemId);
@@ -30,6 +31,8 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
   };
 
   return (
+    <>
+    {offers.map(o => <OfferCard key={o.id} c={o} respond={respond} />)}
     <div className="rounded-2xl p-4 bg-gradient-to-br from-[#1a1a1a] to-[#3a0a0a] text-white space-y-3">
       <div className="flex items-start gap-3">
         <span className="w-10 h-10 rounded-full bg-[#ffd000] text-[#1a1a1a] flex items-center justify-center shrink-0"><Ticket size={18} /></span>
@@ -56,7 +59,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
               <div className="mt-2 h-2 rounded-full bg-white/15 overflow-hidden">
                 <div className="h-full bg-[#ffd000] rounded-full" style={{ width: `${(active.used / active.uses_total) * 100}%` }} />
               </div>
-              <p className="text-xs text-white/75 mt-1.5">{active.used} de {active.uses_total} cupons usados · {pct(active.percent)}{active.item_price != null && ` · de ${brl(active.item_price)} por ${brl(active.item_price * (1 - active.percent / 100))}`}</p>
+              <p className="text-xs text-white/75 mt-1.5">{active.used} de {active.uses_total} cupons usados · {pct(active.percent)} · {splitLabel(active)}{active.item_price != null && ` · de ${brl(active.item_price)} por ${brl(active.item_price * (1 - active.percent / 100))}`}</p>
             </>
           )}
           {active.status === 'pending' && <p className="text-xs text-white/75 mt-1">Você recebe um aviso quando for aprovado.</p>}
@@ -81,11 +84,48 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
         </div>
       )}
 
-      {coupons.filter(c => c !== active).slice(0, 3).map(c => (
+      {coupons.filter(c => c !== active && c.status !== 'offered').slice(0, 3).map(c => (
         <p key={c.id} className="text-[11px] text-white/60">
           {new Date(c.requested_at).toLocaleDateString('pt-BR')} · {c.item_name} · {COUPON_STATUS[c.status].label}{c.status === 'finished' ? ` (${c.used}/${c.uses_total})` : ''}{c.admin_note ? ` · ${c.admin_note}` : ''}
         </p>
       ))}
+    </div>
+    </>
+  );
+}
+
+/** Oferta de cupom do Pá Pum: a loja aceita ou recusa. */
+function OfferCard({ c, respond }: { c: CouponRow; respond: (id: string, accept: boolean) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const act = async (accept: boolean) => {
+    if (!accept && !confirm('Recusar esta oferta de cupom?')) return;
+    setBusy(true);
+    try { await respond(c.id, accept); toast.success(accept ? 'Cupom aceito! O desconto já aparece no cardápio.' : 'Oferta recusada.'); }
+    catch (err: any) { toast.error(err.message); setBusy(false); }
+  };
+  const price = c.item_price ?? 0;
+  const plat = c.platform_percent ?? c.percent;
+  const store = Math.max(0, c.percent - plat);
+  return (
+    <div className="rounded-2xl p-4 bg-white border-2 border-[#ffd000] shadow-sm space-y-3">
+      <div className="flex items-start gap-3">
+        <span className="w-10 h-10 rounded-full bg-[#fff3cc] text-[#d90b12] flex items-center justify-center shrink-0"><Gift size={18} /></span>
+        <div className="min-w-0">
+          <p className="font-black text-[#1a1a1a]">O Pá Pum ofereceu um cupom para sua loja</p>
+          <p className="text-sm text-[#444] mt-0.5"><b>{c.uses_total} cupons de {pct(c.percent)}</b> em <b>{c.item_name}</b>{price > 0 && <>: de {brl(price)} por <b className="text-[#d90b12]">{brl(price * (1 - c.percent / 100))}</b></>}.</p>
+          <p className="text-xs text-[#666] mt-1 leading-relaxed">
+            {store <= 0
+              ? <>O Pá Pum paga <b>todo o desconto</b>: o valor volta como crédito na sua mensalidade quando o pedido é entregue.</>
+              : plat <= 0
+                ? <>O desconto é <b>por conta da loja</b>.</>
+                : <>O Pá Pum paga <b>{pct(plat)}</b> (volta como crédito na mensalidade) e a loja <b>{pct(store)}</b>{price > 0 && <> ({brl(price * store / 100)} por unidade)</>}.</>}
+          </p>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <button onClick={() => act(true)} disabled={busy} className="flex-1 h-11 rounded-xl bg-[#1b7a3a] text-white text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"><Check size={16} /> Aceitar</button>
+        <button onClick={() => act(false)} disabled={busy} className="h-11 px-4 rounded-xl bg-gray-100 text-[#555] text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"><X size={16} /> Recusar</button>
+      </div>
     </div>
   );
 }

@@ -11,10 +11,13 @@ export interface CouponRow {
   percent: number;
   uses_total: number;
   used: number;
-  status: 'pending' | 'approved' | 'rejected' | 'finished';
+  status: 'pending' | 'offered' | 'approved' | 'rejected' | 'declined' | 'finished';
   requested_at: string;
   decided_at: string | null;
   admin_note: string | null;
+  origin?: 'store' | 'admin';
+  /** Pontos percentuais do desconto pagos pelo Pá Pum (o resto é da loja). */
+  platform_percent?: number | null;
 }
 
 export interface ActiveCoupon { coupon_id: string; menu_item_id: string; percent: number; remaining: number }
@@ -32,7 +35,7 @@ export function useCoupons(restaurantId: string | null, all = false) {
     if (!all && !restaurantId) return;
     const { data, error } = await supabase.rpc('coupon_overview', { p_restaurant: all ? null : restaurantId });
     if (error) setMissing(isMissing(error.message));
-    setCoupons(((data ?? []) as CouponRow[]).map(c => ({ ...c, percent: Number(c.percent), item_price: c.item_price == null ? null : Number(c.item_price) })));
+    setCoupons(((data ?? []) as CouponRow[]).map(c => ({ ...c, percent: Number(c.percent), platform_percent: c.platform_percent == null ? Number(c.percent) : Number(c.platform_percent), item_price: c.item_price == null ? null : Number(c.item_price) })));
     setLoading(false);
   }, [restaurantId, all]);
 
@@ -52,7 +55,24 @@ export function useCoupons(restaurantId: string | null, all = false) {
     await fetch();
   };
 
-  return { coupons, loading, missing, request, decide, refetch: fetch };
+  /** Admin: oferece um cupom para a loja aceitar. */
+  const offer = async (o: { restaurantId: string; menuItemId: string; percent: number; uses: number; platformPercent: number }) => {
+    const { error } = await supabase.from('store_coupons').insert({
+      restaurant_id: o.restaurantId, menu_item_id: o.menuItemId, origin: 'admin',
+      percent: o.percent, uses_total: o.uses, platform_percent: o.platformPercent,
+    });
+    if (error) throw new Error(/origin|platform_percent/.test(error.message) ? 'Rode o arquivo supabase-cupom-oferta.sql no Supabase.' : error.message);
+    await fetch();
+  };
+
+  /** Loja: aceita ou recusa a oferta. */
+  const respond = async (id: string, accept: boolean) => {
+    const { error } = await supabase.rpc('respond_coupon_offer', { p_coupon: id, p_accept: accept });
+    if (error) throw new Error(error.message);
+    await fetch();
+  };
+
+  return { coupons, loading, missing, request, decide, offer, respond, refetch: fetch };
 }
 
 /** Cupons ativos da loja, por item (para o cardápio do cliente). */
@@ -74,8 +94,10 @@ export function useActiveCoupons(restaurantId: string | null) {
 
 export const COUPON_STATUS: Record<CouponRow['status'], { label: string; cls: string }> = {
   pending: { label: 'Aguardando aprovação', cls: 'bg-[#fff4d6] text-[#7a5300]' },
+  offered: { label: 'Aguardando a loja', cls: 'bg-[#e8f0ff] text-[#1e4fb5]' },
   approved: { label: 'Ativo', cls: 'bg-[#e6f6ea] text-[#1b7a3a]' },
   rejected: { label: 'Não aprovado', cls: 'bg-gray-100 text-[#555]' },
+  declined: { label: 'Recusado pela loja', cls: 'bg-gray-100 text-[#555]' },
   finished: { label: 'Encerrado', cls: 'bg-gray-100 text-[#555]' },
 };
 
@@ -115,3 +137,11 @@ export function useCouponSettings() {
 }
 
 export const pct = (n: number) => `${String(Number(n.toFixed(2))).replace('.', ',')}%`;
+
+/** "Pá Pum paga tudo", "Loja paga tudo" ou "Pá Pum 10% · loja 10%". */
+export function splitLabel(c: { percent: number; platform_percent?: number | null }) {
+  const plat = c.platform_percent == null ? c.percent : c.platform_percent;
+  if (plat >= c.percent) return 'Pá Pum paga tudo';
+  if (plat <= 0) return 'Loja paga tudo';
+  return `Pá Pum ${pct(plat)} · loja ${pct(c.percent - plat)}`;
+}

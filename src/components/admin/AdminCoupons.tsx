@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Check, X, Ticket, Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useCoupons, useCouponSettings, COUPON_STATUS, pct, type CouponRow, type CouponSettings } from '../../helpers/useCoupons';
+import { useCoupons, useCouponSettings, COUPON_STATUS, pct, splitLabel, type CouponRow, type CouponSettings } from '../../helpers/useCoupons';
+import { CouponOfferForm } from './CouponOfferForm';
 
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
 /** Pedidos de cupom das lojas: aprovar/recusar e acompanhar o uso. */
 export function AdminCoupons() {
-  const { coupons, loading, missing, decide } = useCoupons(null, true);
+  const { coupons, loading, missing, decide, offer } = useCoupons(null, true);
   const { settings, loaded, save } = useCouponSettings();
 
   if (missing) {
@@ -17,8 +18,8 @@ export function AdminCoupons() {
   const pending = coupons.filter(c => c.status === 'pending');
   const others = coupons.filter(c => c.status !== 'pending');
   // Custo estimado do Pá Pum com os cupons ativos/encerrados (10% × unidades usadas).
-  const cost = others.filter(c => c.status !== 'rejected')
-    .reduce((t, c) => t + (c.item_price ?? 0) * (c.percent / 100) * c.used, 0);
+  const cost = others.filter(c => c.status === 'approved' || c.status === 'finished')
+    .reduce((t, c) => t + (c.item_price ?? 0) * ((c.platform_percent ?? c.percent) / 100) * c.used, 0);
 
   return (
     <div className="space-y-4">
@@ -30,6 +31,8 @@ export function AdminCoupons() {
           <p className="mt-1 text-xs text-[#888]">Descontos já usados (custo do Pá Pum): <b>{brl(cost)}</b></p>
         </div>
       </div>
+
+      <CouponOfferForm offer={offer} />
 
       {loaded && <SettingsCard settings={settings} save={save} />}
 
@@ -50,7 +53,7 @@ export function AdminCoupons() {
               <div key={c.id} className="px-4 py-3 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-[#1a1a1a] truncate">{c.restaurant_name} · {c.item_name}</p>
-                  <p className="text-[11px] text-[#888]">{pct(c.percent)} · {c.used}/{c.uses_total} usados · {new Date(c.requested_at).toLocaleDateString('pt-BR')}{c.admin_note ? ` · ${c.admin_note}` : ''}</p>
+                  <p className="text-[11px] text-[#888]">{c.origin === 'admin' ? 'Oferta · ' : ''}{pct(c.percent)} · {splitLabel(c)} · {c.used}/{c.uses_total} usados · {new Date(c.requested_at).toLocaleDateString('pt-BR')}{c.admin_note ? ` · ${c.admin_note}` : ''}</p>
                 </div>
                 <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${COUPON_STATUS[c.status].cls}`}>{COUPON_STATUS[c.status].label}</span>
               </div>
