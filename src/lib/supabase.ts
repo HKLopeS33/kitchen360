@@ -123,6 +123,9 @@ export interface Restaurant {
   free_shipping_min?: number | null;
   whatsapp?: string | null;
   instagram?: string | null;
+  logo_url?: string | null;
+  neighborhood?: string | null;
+  tags?: string[] | null;
   promo_text: string | null;
   delivery_time_min: number;
   delivery_time_max: number;

@@ -29,6 +29,7 @@ interface ImageUploadProps {
   onRemove: () => void;
   folder?: string;         // pasta dentro do bucket (ex: "restaurantes", "cardapio")
   aspectRatio?: string;    // mantido por compatibilidade (não usado no novo layout compacto)
+  label?: string | null;   // título acima da caixa (null = sem título)
 }
 
 const canReadClipboard = typeof navigator !== 'undefined' && !!navigator.clipboard && 'read' in navigator.clipboard;
@@ -42,7 +43,7 @@ function imageFrom(data: DataTransfer | null): File | null {
   return Array.from(data.files ?? []).find(f => f.type.startsWith('image/')) ?? null;
 }
 
-export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral' }: ImageUploadProps) {
+export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral', label = 'Foto' }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -101,7 +102,7 @@ export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral' }
 
   return (
     <div>
-      <label className="block text-sm font-semibold text-[#333] mb-1.5">Foto</label>
+      {label && <label className="block text-sm font-semibold text-[#333] mb-1.5">{label}</label>}
 
       <div
         role="button"

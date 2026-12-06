@@ -251,8 +251,16 @@ export function RestaurantMenu() {
         {/* Cartão de informações sobreposto */}
         <main className="relative -mt-8 bg-[#f7f5f0] rounded-t-[28px] safe-px pt-5 pb-24">
           <section className="text-center flex flex-col items-center gap-1.5 animate-fade-in-up">
+            {restaurant.logo_url && (
+              <img src={restaurant.logo_url} alt={`Logo ${restaurant.name}`} className="-mt-16 mb-1 w-20 h-20 rounded-2xl object-cover bg-white border-4 border-white shadow-lg" />
+            )}
             <h1 className="text-[26px] leading-tight font-black tracking-tight text-[#1a1a1a]">{restaurant.name}</h1>
             {restaurant.description && <p className="text-[13px] text-[#6b6b6b] max-w-md">{restaurant.description}</p>}
+            {!!restaurant.tags?.length && (
+              <div className="flex flex-wrap justify-center gap-1">
+                {restaurant.tags.map(t => <span key={t} className="text-[11px] font-semibold bg-[#fff7dc] text-[#7a5300] rounded-full px-2.5 py-0.5">{t}</span>)}
+              </div>
+            )}
             <div className="mt-1 flex flex-wrap justify-center gap-1.5">
               <span className={`inline-flex items-center gap-1 h-7 px-3 rounded-full text-[12px] font-bold ${open ? 'bg-[#e6f6ea] text-[#1b7a3a]' : 'bg-red-50 text-red-600'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${open ? 'bg-[#2e9e4f]' : 'bg-red-500'}`} /> {status.label}
@@ -275,7 +283,7 @@ export function RestaurantMenu() {
             </div>
             <p className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-[#7a7a7a]">
               <span className="inline-flex items-center gap-1"><Clock size={11} /> {formatTime(restaurant.open_time)}–{formatTime(restaurant.close_time)}</span>
-              {restaurant.address && <span className="inline-flex items-center gap-1"><MapPin size={11} /> {restaurant.address}</span>}
+              {restaurant.address && <span className="inline-flex items-center gap-1"><MapPin size={11} /> {restaurant.address}{restaurant.neighborhood ? ` · ${restaurant.neighborhood}` : ''}</span>}
               {restaurant.phone && <span className="inline-flex items-center gap-1"><Phone size={11} /> {restaurant.phone}</span>}
             </p>
             {(wa || ig) && (
