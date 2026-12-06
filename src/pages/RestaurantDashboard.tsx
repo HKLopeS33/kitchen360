@@ -91,7 +91,10 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
     setEditingItem(item);
     setItemForm({ name: item.name, description: item.description, price: String(item.price), category: item.category, image_url: item.image_url ?? '', available: item.available,
       weekdays: item.weekdays?.length ? item.weekdays : null, time_from: hhmm(item.time_from), time_until: hhmm(item.time_until) });
-    setShowItemForm(true);
+    setShowItemForm(true);    scrollToForm();
+  }
+  function scrollToForm() {
+    setTimeout(() => document.getElementById('item-edit-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   }
   async function handleSaveItem(e: React.FormEvent) {
     e.preventDefault();
@@ -113,6 +116,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
         // Item novo: o formulário continua aberto para cadastrar os complementos.
         const created = await createItem(payload);
         setEditingItem(created);
+        scrollToForm();
         toast.success('Item adicionado! Se quiser, cadastre os complementos abaixo.');
         return;
       }
@@ -191,6 +195,78 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
   // Só bloqueia a renderização pela autenticação (rápida, já em cache de contexto).
   // O carregamento do restaurante exibe seu próprio skeleton, evitando tela em branco.
   if (authLoading || !user) return null;
+
+  // Formulário do item: aparece logo abaixo do item em edição (ou no topo, para item novo).
+  const editingInList = !!editingItem && menuItems.some(i => i.id === editingItem.id);
+  const itemFormBlock = (
+    <>
+                {/* Formulário de item */}
+                {showItemForm && (
+                  <form onSubmit={handleSaveItem} className="border border-[#fff3cc] rounded-2xl p-4 mb-5 space-y-3 bg-[#fffcf2]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-[#d90b12]">{editingItem ? 'Editar item' : 'Novo item'}</span>
+                      <button type="button" onClick={() => setShowItemForm(false)} className="text-[#aaa] hover:text-[#555]"><X size={18} /></button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="col-span-2">
+                        <label className="block text-xs font-semibold text-[#333] mb-1">Nome *</label>
+                        <input value={itemForm.name} onChange={e => setItemForm(f => ({ ...f, name: e.target.value }))} placeholder="Ex: Frango Grelhado" required
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#333] mb-1">Preço (R$) *</label>
+                        <input type="number" step="0.01" min="0" value={itemForm.price} onChange={e => setItemForm(f => ({ ...f, price: e.target.value }))} placeholder="0,00" required
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#333] mb-1">Categoria</label>
+                        <input value={itemForm.category} onChange={e => setItemForm(f => ({ ...f, category: e.target.value }))} placeholder="Pratos, Lanches, Sucos…"
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-xs font-semibold text-[#333] mb-1">Descrição</label>
+                        <input value={itemForm.description} onChange={e => setItemForm(f => ({ ...f, description: e.target.value }))} placeholder="Breve descrição do item"
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
+                      </div>
+                      <div className="col-span-2">
+                        <ImageUpload currentUrl={itemForm.image_url || null} onUpload={url => setItemForm(f => ({ ...f, image_url: url }))} onRemove={() => setItemForm(f => ({ ...f, image_url: '' }))} folder="cardapio" aspectRatio="aspect-video" />
+                      </div>
+                      <div className="col-span-2 flex items-center gap-2">
+                        <input type="checkbox" id="available" checked={itemForm.available} onChange={e => setItemForm(f => ({ ...f, available: e.target.checked }))} className="w-4 h-4 accent-[#d90b12]" />
+                        <label htmlFor="available" className="text-sm text-[#555]">Disponível {words.in}</label>
+                      </div>
+                      <div className="col-span-2 rounded-xl border border-gray-100 bg-white p-3 space-y-3">
+                        <div>
+                          <p className="text-xs font-semibold text-[#333] mb-1.5 flex items-center gap-1"><Calendar size={13} className="text-[#e8590c]" /> Dias em que aparece</p>
+                          <WeekdayPicker value={itemForm.weekdays} onChange={v => setItemForm(f => ({ ...f, weekdays: v }))} />
+                          <p className="text-[11px] text-[#999] mt-1">Ex.: feijoada só no sábado. Nos outros dias o item some sozinho.</p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-[#333] mb-1.5 flex items-center gap-1"><Clock size={13} className="text-[#e8590c]" /> Horário (opcional)</p>
+                          <div className="flex items-center gap-2">
+                            <input type="time" value={itemForm.time_from} onChange={e => setItemForm(f => ({ ...f, time_from: e.target.value }))} className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#d90b12]" />
+                            <span className="text-xs text-[#888]">até</span>
+                            <input type="time" value={itemForm.time_until} onChange={e => setItemForm(f => ({ ...f, time_until: e.target.value }))} className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#d90b12]" />
+                            {(itemForm.time_from || itemForm.time_until) && <button type="button" onClick={() => setItemForm(f => ({ ...f, time_from: '', time_until: '' }))} className="text-[#aaa]" aria-label="Limpar horário"><X size={16} /></button>}
+                          </div>
+                          <p className="text-[11px] text-[#999] mt-1">Ex.: almoço das 11:00 às 14:00. Fora desse horário o item não aparece.</p>
+                        </div>
+                      </div>
+                    </div>
+                    <Button type="submit" fullWidth loading={savingItem} size="sm">
+                      <Check size={15} /> {editingItem ? 'Salvar alterações' : `Adicionar ${words.Title === 'Cardápio' ? 'ao cardápio' : 'aos produtos'}`}
+                    </Button>
+                  </form>
+                )}
+                {showItemForm && editingItem && (
+                  <div className="-mt-3 mb-5"><ItemOptionsEditor menuItemId={editingItem.id} /></div>
+                )}
+                {showItemForm && !editingItem && (
+                  <p className="-mt-3 mb-5 text-xs text-[#888] px-1">Depois de adicionar o item, você pode cadastrar complementos (ex.: escolha do pão, adicionais com preço).</p>
+                )}
+
+    </>
+  );
 
   return (
     <div className="min-h-screen bg-[#f7f5f0]">
@@ -428,70 +504,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
                   </div>
                 </div>
 
-                {/* Formulário de item */}
-                {showItemForm && (
-                  <form onSubmit={handleSaveItem} className="border border-[#fff3cc] rounded-2xl p-4 mb-5 space-y-3 bg-[#fffcf2]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-[#d90b12]">{editingItem ? 'Editar item' : 'Novo item'}</span>
-                      <button type="button" onClick={() => setShowItemForm(false)} className="text-[#aaa] hover:text-[#555]"><X size={18} /></button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="col-span-2">
-                        <label className="block text-xs font-semibold text-[#333] mb-1">Nome *</label>
-                        <input value={itemForm.name} onChange={e => setItemForm(f => ({ ...f, name: e.target.value }))} placeholder="Ex: Frango Grelhado" required
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#333] mb-1">Preço (R$) *</label>
-                        <input type="number" step="0.01" min="0" value={itemForm.price} onChange={e => setItemForm(f => ({ ...f, price: e.target.value }))} placeholder="0,00" required
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#333] mb-1">Categoria</label>
-                        <input value={itemForm.category} onChange={e => setItemForm(f => ({ ...f, category: e.target.value }))} placeholder="Pratos, Lanches, Sucos…"
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
-                      </div>
-                      <div className="col-span-2">
-                        <label className="block text-xs font-semibold text-[#333] mb-1">Descrição</label>
-                        <input value={itemForm.description} onChange={e => setItemForm(f => ({ ...f, description: e.target.value }))} placeholder="Breve descrição do item"
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] transition-all" />
-                      </div>
-                      <div className="col-span-2">
-                        <ImageUpload currentUrl={itemForm.image_url || null} onUpload={url => setItemForm(f => ({ ...f, image_url: url }))} onRemove={() => setItemForm(f => ({ ...f, image_url: '' }))} folder="cardapio" aspectRatio="aspect-video" />
-                      </div>
-                      <div className="col-span-2 flex items-center gap-2">
-                        <input type="checkbox" id="available" checked={itemForm.available} onChange={e => setItemForm(f => ({ ...f, available: e.target.checked }))} className="w-4 h-4 accent-[#d90b12]" />
-                        <label htmlFor="available" className="text-sm text-[#555]">Disponível {words.in}</label>
-                      </div>
-                      <div className="col-span-2 rounded-xl border border-gray-100 bg-white p-3 space-y-3">
-                        <div>
-                          <p className="text-xs font-semibold text-[#333] mb-1.5 flex items-center gap-1"><Calendar size={13} className="text-[#e8590c]" /> Dias em que aparece</p>
-                          <WeekdayPicker value={itemForm.weekdays} onChange={v => setItemForm(f => ({ ...f, weekdays: v }))} />
-                          <p className="text-[11px] text-[#999] mt-1">Ex.: feijoada só no sábado. Nos outros dias o item some sozinho.</p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-[#333] mb-1.5 flex items-center gap-1"><Clock size={13} className="text-[#e8590c]" /> Horário (opcional)</p>
-                          <div className="flex items-center gap-2">
-                            <input type="time" value={itemForm.time_from} onChange={e => setItemForm(f => ({ ...f, time_from: e.target.value }))} className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#d90b12]" />
-                            <span className="text-xs text-[#888]">até</span>
-                            <input type="time" value={itemForm.time_until} onChange={e => setItemForm(f => ({ ...f, time_until: e.target.value }))} className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#d90b12]" />
-                            {(itemForm.time_from || itemForm.time_until) && <button type="button" onClick={() => setItemForm(f => ({ ...f, time_from: '', time_until: '' }))} className="text-[#aaa]" aria-label="Limpar horário"><X size={16} /></button>}
-                          </div>
-                          <p className="text-[11px] text-[#999] mt-1">Ex.: almoço das 11:00 às 14:00. Fora desse horário o item não aparece.</p>
-                        </div>
-                      </div>
-                    </div>
-                    <Button type="submit" fullWidth loading={savingItem} size="sm">
-                      <Check size={15} /> {editingItem ? 'Salvar alterações' : `Adicionar ${words.Title === 'Cardápio' ? 'ao cardápio' : 'aos produtos'}`}
-                    </Button>
-                  </form>
-                )}
-                {showItemForm && editingItem && (
-                  <div className="-mt-3 mb-5"><ItemOptionsEditor menuItemId={editingItem.id} /></div>
-                )}
-                {showItemForm && !editingItem && (
-                  <p className="-mt-3 mb-5 text-xs text-[#888] px-1">Depois de adicionar o item, você pode cadastrar complementos (ex.: escolha do pão, adicionais com preço).</p>
-                )}
+                {showItemForm && !editingInList && <div className="mb-5">{itemFormBlock}</div>}
 
                 {loadingMenu ? (
                   <div className="space-y-2">{[1,2,3].map(i => <div key={i} className="skeleton h-14" />)}</div>
@@ -512,7 +525,8 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
                         </div>
                         <div className="space-y-2">
                           {list.map((item, idx) => (
-                            <div key={item.id} draggable onDragStart={() => setDragId(item.id)} onDragEnd={() => setDragId(null)}
+                            <React.Fragment key={item.id}>
+                            <div draggable onDragStart={() => setDragId(item.id)} onDragEnd={() => setDragId(null)}
                               onDragOver={e => { if (dragId && menuItems.find(i => i.id === dragId)?.category === item.category) e.preventDefault(); }}
                               onDrop={e => { e.preventDefault(); dropOn(item); }}
                               className={`flex items-center gap-3 p-3 rounded-xl border transition-shadow ${dragId === item.id ? 'opacity-40' : ''} ${item.available ? 'border-gray-100 bg-white' : 'border-gray-100 bg-gray-50 opacity-60'}`}>
@@ -535,6 +549,8 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
                                 <button onClick={() => handleDeleteItem(item.id)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-red-500 transition-colors"><Trash2 size={15} /></button>
                               </div>
                             </div>
+                            {showItemForm && editingItem?.id === item.id && <div id="item-edit-form" className="pt-1 pb-2">{itemFormBlock}</div>}
+                            </React.Fragment>
                           ))}
                         </div>
                       </div>
