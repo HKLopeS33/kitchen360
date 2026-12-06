@@ -103,7 +103,7 @@ export const COUPON_STATUS: Record<CouponRow['status'], { label: string; cls: st
 
 /* ── Regras do cupom (painel admin) ── */
 export interface CouponSettings { percent: number; uses: number; cooldownDays: number }
-export const DEFAULT_COUPON_SETTINGS: CouponSettings = { percent: 20, uses: 5, cooldownDays: 15 };
+export const DEFAULT_COUPON_SETTINGS: CouponSettings = { percent: 20, uses: 5, cooldownDays: 30 };
 
 export function useCouponSettings() {
   const [settings, setSettings] = useState<CouponSettings>(DEFAULT_COUPON_SETTINGS);

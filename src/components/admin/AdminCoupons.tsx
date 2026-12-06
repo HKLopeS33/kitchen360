@@ -27,7 +27,7 @@ export function AdminCoupons() {
         <span className="w-10 h-10 rounded-full bg-[#fff3cc] text-[#d90b12] flex items-center justify-center shrink-0"><Ticket size={18} /></span>
         <div className="text-sm text-[#555]">
           <p className="font-bold text-[#1a1a1a]">Cupom de lançamento</p>
-          Cada loja pode pedir <b>{settings.uses} cupons de {pct(settings.percent)}</b> em um item, no máximo <b>1 pedido a cada {settings.cooldownDays} dias</b>. Ao aprovar, o desconto entra no cardápio; quando o pedido é entregue, o valor vira crédito na mensalidade da loja.
+          Cada loja pode pedir <b>{settings.uses} cupons de {pct(settings.percent)}</b> em um item, no máximo <b>1 pedido a cada {settings.cooldownDays} dias</b>. Ao aprovar, o desconto entra no cardápio; o desconto é dividido 50/50 e, quando o pedido é entregue, a parte do Pá Pum vira crédito na mensalidade (máx. R$ 5 por cupom e R$ 15 por loja no mês). Só lojas com a mensalidade em dia podem pedir.
           <p className="mt-1 text-xs text-[#888]">Descontos já usados (custo do Pá Pum): <b>{brl(cost)}</b></p>
         </div>
       </div>

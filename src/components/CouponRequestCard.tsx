@@ -39,7 +39,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
         <div>
           <p className="font-black">Cupom de lançamento</p>
           <p className="text-xs text-white/75 mt-0.5 leading-relaxed">
-            <b className="text-[#ffd000]">{settings.uses} cupons de {pct(settings.percent)}</b> em um item do seu cardápio. O desconto é pago pelo Pá Pum: o valor volta como <b>crédito na sua mensalidade</b> quando o pedido é entregue. Pode pedir 1 vez a cada {settings.cooldownDays} dias.
+            <b className="text-[#ffd000]">{settings.uses} cupons de {pct(settings.percent)}</b> em um item do seu cardápio. O desconto é <b>dividido meio a meio</b> entre o Pá Pum e a loja: a parte do Pá Pum volta como <b>crédito na sua mensalidade</b> quando o pedido é entregue (até R$ 5 por cupom e R$ 15 por mês). Para lojas com a mensalidade em dia, 1 vez a cada {settings.cooldownDays} dias.
           </p>
         </div>
       </div>
