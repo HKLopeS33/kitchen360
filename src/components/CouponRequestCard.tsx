@@ -18,7 +18,9 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
   const [sending, setSending] = useState(false);
 
   const offers = coupons.filter(c => c.status === 'offered');
-  const active = coupons.find(c => c.status === 'pending' || (c.status === 'approved' && c.used < c.uses_total));
+  // Todos os cupons em uso ou aguardando (a loja pode ter o seu e uma oferta do Pá Pum ao mesmo tempo).
+  const actives = coupons.filter(c => c.status === 'pending' || (c.status === 'approved' && c.used < c.uses_total));
+  const active = actives[0];
   const items = menuItems.filter(i => i.available);
   const picked = items.find(i => i.id === itemId);
 
@@ -49,7 +51,9 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
       ) : loading ? (
         <div className="h-10 rounded-xl bg-white/10 animate-pulse" />
       ) : active ? (
-        <div className="rounded-xl bg-white/10 p-3 text-sm">
+        <div className="space-y-2">
+          {actives.map(active => (
+        <div key={active.id} className="rounded-xl bg-white/10 p-3 text-sm">
           <div className="flex items-center justify-between gap-2">
             <b className="truncate">{active.item_name}</b>
             <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${COUPON_STATUS[active.status].cls}`}>{COUPON_STATUS[active.status].label}</span>
@@ -63,6 +67,8 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
             </>
           )}
           {active.status === 'pending' && <p className="text-xs text-white/75 mt-1">Você recebe um aviso quando for aprovado.</p>}
+        </div>
+          ))}
         </div>
       ) : waiting ? (
         <div className="rounded-xl bg-white/10 p-3 text-sm">
@@ -84,7 +90,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
         </div>
       )}
 
-      {coupons.filter(c => c !== active && c.status !== 'offered').slice(0, 3).map(c => (
+      {coupons.filter(c => !actives.includes(c) && c.status !== 'offered').slice(0, 3).map(c => (
         <p key={c.id} className="text-[11px] text-white/60">
           {new Date(c.requested_at).toLocaleDateString('pt-BR')} · {c.item_name} · {COUPON_STATUS[c.status].label}{c.status === 'finished' ? ` (${c.used}/${c.uses_total})` : ''}{c.admin_note ? ` · ${c.admin_note}` : ''}
         </p>
