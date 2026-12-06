@@ -9,6 +9,7 @@ import type { Restaurant } from '../lib/supabase';
 import logo from '../assets/logo.webp';
 import { Footer } from '../components/Footer';
 import { PromotionsCarousel } from '../components/PromotionsCarousel';
+import { FirstOrderBanner } from '../helpers/firstOrder';
 import { NotificationBell } from '../components/NotificationBell';
 import { OwnerMenu } from '../components/OwnerMenu';
 import { InstallBanner } from '../components/InstallBanner';
@@ -245,6 +246,7 @@ export function Restaurants() {
       <main className={`${CONTAINER} pt-5 ${isOwner ? 'pb-10' : 'pb-28'} flex flex-col gap-6`}>
         <InstallBanner />
 
+        {user?.role !== 'restaurant_owner' && user?.role !== 'admin' && <FirstOrderBanner userKey={user?.id ?? 'anon'} />}
         <PromotionsCarousel />
 
         {/* Categorias com ícone */}

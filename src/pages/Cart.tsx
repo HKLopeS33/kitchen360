@@ -14,6 +14,7 @@ import { createOrder } from '../helpers/useOrders';
 import { invokeFunction } from '../lib/supabase';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
 import { useSavedAddresses } from '../helpers/savedAddresses';
+import { useFirstOrderOffer, firstOrderDiscount } from '../helpers/firstOrder';
 
 type PaymentMethod = 'pix' | 'credit_card';
 
@@ -30,6 +31,9 @@ export function Cart() {
   const navigate = useNavigate();
   const shippingRule = useShippingRule(restaurantId);
   const freeShipping = shippingStatus(shippingRule, totalPrice).free;
+  const firstOffer = useFirstOrderOffer(user?.id ?? 'anon');
+  const firstDisc = firstOrderDiscount(firstOffer, totalPrice);
+  const finalTotal = Math.round((totalPrice - firstDisc) * 100) / 100;
 
   const [address, setAddress] = useState(user?.address ?? '');
   const [houseNumber, setHouseNumber] = useState('');
@@ -212,9 +216,15 @@ export function Cart() {
               ? <span className="text-[#1b7a3a] font-bold">Grátis</span>
               : <span className="text-[#e8590c] font-semibold">A combinar</span>}
           </div>
+          {firstDisc > 0 && (
+            <div className="flex justify-between text-sm">
+              <span className="text-[#1b7a3a] font-semibold">🎁 {String(firstOffer!.percent).replace('.', ',')}% OFF 1º pedido</span>
+              <span className="text-[#1b7a3a] font-bold">− {formatPrice(firstDisc)}</span>
+            </div>
+          )}
           <div className="border-t border-dashed border-[#f0e6cf] pt-2.5 flex justify-between items-center">
             <span className="text-[#1a1a1a] font-bold">Total</span>
-            <span className="text-2xl font-black text-[#d90b12]">{formatPrice(totalPrice)}</span>
+            <span className="text-2xl font-black text-[#d90b12]">{formatPrice(finalTotal)}</span>
           </div>
         </div>
 
@@ -330,7 +340,7 @@ export function Cart() {
           )}
 
           <Button type="submit" fullWidth loading={loading} size="lg" className="!rounded-full">
-            {loading ? 'Processando...' : `Continuar para pagamento · ${formatPrice(totalPrice)}`}
+            {loading ? 'Processando...' : `Continuar para pagamento · ${formatPrice(finalTotal)}`}
           </Button>
 
           <p className="text-center text-xs text-[#aaa]">
