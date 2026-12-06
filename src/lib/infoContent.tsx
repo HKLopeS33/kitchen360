@@ -277,4 +277,116 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
       </>
     ),
   },
+  'termo-estabelecimento': {
+    title: 'Termo do Estabelecimento',
+    subtitle: 'Contrato entre o Pá Pum e as lojas parceiras · Versão 1 · dezembro de 2026',
+    body: (
+      <>
+        <P>
+          Este termo define as regras entre o <strong>Pá Pum</strong> (a plataforma) e o
+          <strong> estabelecimento parceiro</strong> (a loja) que se cadastra para vender pelo app.
+          Ao marcar o aceite no cadastro, a loja declara que leu e concorda com tudo abaixo.
+        </P>
+
+        <SectionTitle>1. O que é o Pá Pum</SectionTitle>
+        <P>
+          O Pá Pum é uma plataforma de intermediação: exibe a loja e seu cardápio aos clientes da
+          cidade, recebe os pedidos e processa o pagamento online pelo Mercado Pago. O Pá Pum
+          <strong> não produz, não vende e não entrega</strong> os produtos. Quem vende, prepara e entrega é a loja.
+        </P>
+
+        <SectionTitle>2. Cadastro e conexão com o Mercado Pago</SectionTitle>
+        <ul>
+          <Li>A loja deve informar dados verdadeiros e mantê-los atualizados (nome, endereço, telefone, horários, preços).</Li>
+          <Li><strong>É obrigatório conectar uma conta Mercado Pago</strong> em Configurações para receber pagamentos online (Pix e cartão). O valor dos pedidos cai direto nessa conta.</Li>
+          <Li>As taxas do Mercado Pago seguem as condições da conta da loja e não fazem parte deste termo.</Li>
+        </ul>
+
+        <SectionTitle>3. Teste grátis, mensalidade e reajuste</SectionTitle>
+        <ul>
+          <Li>Os primeiros <strong>15 dias são grátis</strong>.</Li>
+          <Li>Depois, o acesso depende do pagamento da <strong>mensalidade vigente</strong>, igual para todas as lojas e exibida no painel (Assinatura).</Li>
+          <Li>A mensalidade vale por 30 dias a partir do pagamento e não é renovada automaticamente: a loja recebe avisos antes do vencimento e paga pelo painel.</Li>
+          <Li>A mensalidade pode ser <strong>reajustada</strong>, com aviso no app com pelo menos <strong>30 dias de antecedência</strong>. O novo valor vale a partir do pagamento seguinte ao aviso.</Li>
+        </ul>
+
+        <SectionTitle>4. Comissão sobre pedidos pagos pelo app</SectionTitle>
+        <ul>
+          <Li>Sobre os pedidos pagos pelo app incide a comissão informada no painel, separada automaticamente pelo Mercado Pago no momento do pagamento.</Li>
+          <Li>Se o pagamento for estornado ao cliente, a comissão daquele pedido também é devolvida.</Li>
+        </ul>
+
+        <SectionTitle>5. Serviços adicionais</SectionTitle>
+        <ul>
+          <Li><strong>Chatbot no WhatsApp: + R$ 50,00 por mês</strong>, somados à mensalidade enquanto o serviço estiver ativo. Exige o WhatsApp da loja cadastrado. Pode ser cancelado a qualquer momento em Configurações; a cobrança pendente do chatbot é removida.</Li>
+          <Li><strong>Ajuda para montar o cardápio:</strong> gratuita. A loja continua responsável por conferir preços, descrições e fotos cadastrados.</Li>
+        </ul>
+
+        <SectionTitle>6. Taxas</SectionTitle>
+        <ul>
+          <Li>Pedidos não aceitos a tempo, que precisem ser cancelados e estornados ao cliente, podem gerar uma <strong>taxa</strong> para a loja, informada no painel.</Li>
+          <Li>Taxas pendentes entram na próxima mensalidade. Créditos (cupons, primeira compra) são descontados dela.</Li>
+        </ul>
+
+        <SectionTitle>7. Cupons e promoções</SectionTitle>
+        <ul>
+          <Li><strong>Cupom pedido pela loja:</strong> só para lojas com a mensalidade paga e em dia, no máximo 1 pedido a cada 30 dias. O desconto é <strong>dividido 50/50</strong> entre o Pá Pum e a loja.</Li>
+          <Li><strong>Cupom oferecido pelo Pá Pum:</strong> a loja pode aceitar ou recusar. A divisão do desconto é informada na oferta.</Li>
+          <Li><strong>Tetos da parte do Pá Pum:</strong> até <strong>R$ 5,00 por cupom</strong> e até <strong>R$ 15,00 por loja por mês</strong>. O que passar dos tetos é custo da loja. O cliente sempre recebe o desconto anunciado.</Li>
+          <Li><strong>Primeira compra:</strong> o desconto de primeira compra do cliente é pago pelo Pá Pum.</Li>
+          <Li>A parte do Pá Pum é devolvida como <strong>crédito na mensalidade</strong> quando o pedido é entregue. Pedidos cancelados não geram crédito.</Li>
+          <Li>Promoções criadas pela loja (preço promocional, combos, frete grátis) são de responsabilidade dela e devem ser cumpridas como anunciadas.</Li>
+        </ul>
+
+        <SectionTitle>8. Atraso e suspensão</SectionTitle>
+        <ul>
+          <Li>A loja recebe avisos antes e no dia do vencimento.</Li>
+          <Li>Com a mensalidade vencida, a loja pode ser <strong>suspensa</strong> (deixa de aparecer e de receber pedidos) até o pagamento. Ao pagar, o acesso volta automaticamente.</Li>
+          <Li>O Pá Pum também pode suspender ou ocultar a loja, a qualquer tempo, em caso de descumprimento deste termo, reclamações graves ou risco aos clientes.</Li>
+        </ul>
+
+        <SectionTitle>9. Cancelamento</SectionTitle>
+        <ul>
+          <Li>A loja pode encerrar a parceria a qualquer momento pelos canais de suporte, <strong>sem multa ou fidelidade</strong>.</Li>
+          <Li>Valores já pagos não são devolvidos de forma proporcional. Pedidos em andamento devem ser concluídos ou estornados.</Li>
+          <Li>O Pá Pum pode encerrar a parceria com aviso de 30 dias, ou imediatamente nos casos do item 8.</Li>
+        </ul>
+
+        <SectionTitle>10. Responsabilidades da loja</SectionTitle>
+        <P>A loja é a única responsável:</P>
+        <ul>
+          <Li>pela <strong>qualidade, segurança, higiene, validade e procedência</strong> dos produtos, e por prepará-los e entregá-los conforme o pedido e o prazo informado;</Li>
+          <Li>por manter em dia <strong>todas as licenças</strong> exigidas para a sua atividade, como <strong>alvará de funcionamento, licença da vigilância sanitária</strong>, registros e autorizações dos órgãos competentes;</Li>
+          <Li>pela venda de produtos que exigem <strong>licença, registro, receita ou autorização médica ou veterinária</strong> (como medicamentos), cumprindo as regras desses produtos e só vendendo quando estiver autorizada;</Li>
+          <Li>por <strong>não vender bebidas alcoólicas, cigarros e outros produtos proibidos a menores de 18 anos</strong>, conferindo a idade do cliente na entrega (documento com foto) e recusando a entrega quando não for possível confirmá-la;</Li>
+          <Li>pelos preços, descrições, fotos e informações do cardápio, incluindo alergênicos, e por ter direito de uso das fotos publicadas;</Li>
+          <Li>pela emissão de nota fiscal e pelos tributos das suas vendas;</Li>
+          <Li>pelo atendimento ao cliente sobre o pedido, trocas, reclamações e estornos, de acordo com o Código de Defesa do Consumidor;</Li>
+          <Li>por eventuais danos causados aos clientes ou a terceiros pelos produtos ou pela entrega, inclusive se o Pá Pum for chamado a responder por eles.</Li>
+        </ul>
+
+        <SectionTitle>11. Responsabilidades do Pá Pum</SectionTitle>
+        <ul>
+          <Li>Manter o app funcionando com o melhor esforço, exibir a loja aos clientes da cidade e repassar os pedidos.</Li>
+          <Li>Dar suporte à loja pelos canais oficiais.</Li>
+          <Li>O Pá Pum não garante volume de vendas e não responde por falhas de internet, do Mercado Pago ou de terceiros.</Li>
+        </ul>
+
+        <SectionTitle>12. Dados pessoais</SectionTitle>
+        <P>
+          A loja recebe dados dos clientes (nome, endereço, contato) <strong>somente para preparar e
+          entregar o pedido</strong>. É proibido usá-los para outros fins, vendê-los ou compartilhá-los,
+          conforme a Lei Geral de Proteção de Dados (LGPD). Veja também a <a href="/privacidade" className="text-[#d90b12] font-semibold underline">Política de Privacidade</a>.
+        </P>
+
+        <SectionTitle>13. Alterações e foro</SectionTitle>
+        <ul>
+          <Li>Este termo pode ser atualizado. Mudanças importantes são avisadas no app com 30 dias de antecedência; continuar usando a plataforma depois disso significa concordar com a nova versão.</Li>
+          <Li>Fica eleito o foro da comarca de <strong>Floresta – PE</strong> para resolver qualquer questão sobre este termo.</Li>
+        </ul>
+
+        <P>Dúvidas: WhatsApp <strong>(87) 99971-0850</strong>.</P>
+      </>
+    ),
+  },
 };

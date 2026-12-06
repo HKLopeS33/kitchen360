@@ -67,6 +67,7 @@ export default function App() {
             <Route path="/trabalhe-conosco" element={<Info />} />
             <Route path="/privacidade" element={<Info />} />
             <Route path="/politica-assinatura" element={<Info />} />
+            <Route path="/termo-estabelecimento" element={<Info />} />
             {/* Rota coringa */}
             <Route path="*" element={<Navigate to="/restaurantes" replace />} />
           </Routes>

@@ -105,6 +105,9 @@ export function Register() {
                   <li className="flex gap-2"><Smartphone size={15} className="text-[#1b7a3a] shrink-0 mt-0.5" /> Pedidos com Pix e cartão, avisos no celular</li>
                   <li className="flex gap-2"><BarChart3 size={15} className="text-[#1b7a3a] shrink-0 mt-0.5" /> Relatórios, cupons e destaque para vender mais</li>
                 </ul>
+                <div className="mt-3 rounded-xl bg-white/80 border border-[#bfe0ff] p-2.5 text-[12px] text-[#33536e] leading-snug">
+                  <b className="text-[#0b5cad]">Importante:</b> para receber os pagamentos (Pix e cartão) é preciso <b>conectar sua conta Mercado Pago</b> depois do cadastro. Não tem conta? Dá para criar grátis na hora.
+                </div>
               </div>
             )}
 

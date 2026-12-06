@@ -247,9 +247,22 @@ export function RestaurantDashboard() {
                   <strong className="text-[#d90b12]"> {pctLabel(commissionPct)} sobre os pedidos pagos pelo app</strong>, separados
                   automaticamente pelo Mercado Pago. O mesmo plano vale para todos os estabelecimentos.
                 </p>
-                <Link to="/politica-assinatura" target="_blank" className="inline-block text-xs font-semibold text-[#e8590c] hover:text-[#d90b12] hover:underline">
-                  Ler a política de uso e assinatura completa →
-                </Link>
+                <p className="text-xs text-[#33536e] bg-[#eef6ff] border border-[#bfe0ff] rounded-xl p-2.5 leading-relaxed">
+                  <strong className="text-[#0b5cad]">Mercado Pago obrigatório:</strong> depois do cadastro, conecte sua conta Mercado Pago em
+                  Configurações. Sem ela, a loja não recebe pagamentos online.
+                </p>
+                <p className="text-xs text-[#666] leading-relaxed">
+                  A loja é responsável pela qualidade dos produtos, pelas licenças (alvará, vigilância sanitária), pela venda de itens que
+                  exigem receita ou autorização e por <strong>não vender bebida alcoólica a menores de 18 anos</strong>.
+                </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  <Link to="/termo-estabelecimento" target="_blank" className="text-xs font-semibold text-[#e8590c] hover:text-[#d90b12] hover:underline">
+                    Ler o Termo do Estabelecimento →
+                  </Link>
+                  <Link to="/politica-assinatura" target="_blank" className="text-xs font-semibold text-[#e8590c] hover:text-[#d90b12] hover:underline">
+                    Política de uso e assinatura →
+                  </Link>
+                </div>
                 <label className="flex items-start gap-2.5 pt-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -258,8 +271,8 @@ export function RestaurantDashboard() {
                     className="mt-0.5 w-4 h-4 rounded accent-[#d90b12] cursor-pointer"
                   />
                   <span className="text-xs text-[#555] leading-relaxed">
-                    Li e estou de acordo com a <strong>política de uso e assinatura</strong>, incluindo o período de
-                    teste de 15 dias, a mensalidade após esse prazo e a comissão sobre os pedidos pagos pelo app.
+                    Li e aceito o <strong>Termo do Estabelecimento</strong> e a <strong>política de uso e assinatura</strong>, incluindo o
+                    teste de 15 dias, a mensalidade, a comissão, as regras de cupons e as responsabilidades da loja.
                   </span>
                 </label>
               </div>
