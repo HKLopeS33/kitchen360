@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox } from 'lucide-react';
+import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox, Wallet } from 'lucide-react';
+import { AdminRevenue } from '../components/admin/AdminRevenue';
 import { AdminRequests } from '../components/StoreRequests';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
@@ -17,9 +18,10 @@ import { AdminCoupons } from '../components/admin/AdminCoupons';
 import { RatingBadge } from '../components/Stars';
 import { isFeatured } from '../helpers/useReviews';
 
-type AdminTab = 'visao' | 'lojas' | 'avaliacoes' | 'cupons' | 'solicitacoes' | 'ajustes';
+type AdminTab = 'visao' | 'receita' | 'lojas' | 'avaliacoes' | 'cupons' | 'solicitacoes' | 'ajustes';
 const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'visao', label: 'Visão geral', icon: LayoutDashboard },
+  { key: 'receita', label: 'Receita', icon: Wallet },
   { key: 'lojas', label: 'Lojas', icon: Store },
   { key: 'avaliacoes', label: 'Avaliações', icon: Star },
   { key: 'cupons', label: 'Cupons', icon: Ticket },
@@ -172,6 +174,7 @@ export function AdminDashboard() {
               if (n.data?.kind === 'low_rating') { setTab('avaliacoes'); return true; }
               if (n.data?.kind === 'coupon_request') { setTab('cupons'); return true; }
               if (n.data?.kind === 'store_request') { setTab('solicitacoes'); return true; }
+              if (n.data?.kind === 'inactive_store') { setTab('receita'); return true; }
               return false;
             }} />
             <button onClick={logout} className="flex items-center gap-1 text-sm text-white/70 hover:text-white transition-colors">
@@ -197,6 +200,8 @@ export function AdminDashboard() {
       <main className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-5 space-y-4">
 
         {tab === 'visao' && <AdminOverview onOpenReviews={() => setTab('avaliacoes')} onOpenStores={() => setTab('lojas')} />}
+
+        {tab === 'receita' && <AdminRevenue />}
 
         {tab === 'cupons' && <AdminCoupons />}
 
