@@ -103,6 +103,9 @@ export interface MenuItem {
   original_price?: number;
   promo_badge?: string | null;
   sort_order?: number;
+  weekdays?: number[] | null;
+  time_from?: string | null;
+  time_until?: string | null;
 }
 
 export interface Restaurant {

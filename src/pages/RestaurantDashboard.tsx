@@ -5,7 +5,7 @@ import {
   Store, ToggleLeft, ToggleRight,
   Eye, Plus, Trash2, Pencil, X, Check,
   Package, UtensilsCrossed, EyeOff,
-  Share2, Copy, ShieldCheck, Tag, Calendar, ChevronRight, ChevronUp, ChevronDown,
+  Share2, Copy, ShieldCheck, Tag, Calendar, ChevronRight, ChevronUp, ChevronDown, GripVertical, CopyPlus, Percent, Clock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
@@ -28,6 +28,7 @@ import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
 import { unlockAudio } from '../helpers/orderAlerts';
 import type { MenuItem } from '../lib/supabase';
 import { MenuHelpCard, sendStoreWishes } from '../components/StoreRequests';
+import { WeekdayPicker, weekdaysLabel, timeLabel, hhmm, duplicateMenuItem, BulkPriceDialog } from '../components/MenuTools';
 import logo from '../assets/logo.webp';
 
 type Tab = 'pedidos' | 'cardapio' | 'promocoes';
@@ -59,7 +60,7 @@ export function RestaurantDashboard() {
   const [menuLoaded, setMenuLoaded] = useState(false);
   useEffect(() => { if (tab === 'cardapio' || tab === 'promocoes') setMenuLoaded(true); }, [tab]);
   const { promotions, create: createPromo, update: updatePromo, toggle: togglePromo, remove: removePromo } = useMyPromotions(restaurant?.id ?? null);
-  const { items: menuItems, isLoading: loadingMenu, createItem, updateItem, deleteItem, reorder } = useMenuItems(menuLoaded ? (restaurant?.id ?? null) : null);
+  const { items: menuItems, isLoading: loadingMenu, createItem, updateItem, deleteItem, reorder, refetch: refetchMenu } = useMenuItems(menuLoaded ? (restaurant?.id ?? null) : null);
   const [toggling, setToggling] = useState(false);
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -76,16 +77,20 @@ export function RestaurantDashboard() {
   const [showItemForm, setShowItemForm] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [savingItem, setSavingItem] = useState(false);
-  const [itemForm, setItemForm] = useState({ name: '', description: '', price: '', category: '', image_url: '', available: true });
+const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_url: '', available: true, weekdays: null as number[] | null, time_from: '', time_until: '' };
+  const [itemForm, setItemForm] = useState(EMPTY_ITEM);
+  const [showBulk, setShowBulk] = useState(false);
+  const [dragId, setDragId] = useState<string | null>(null);
 
   function openNewItem() {
     setEditingItem(null);
-    setItemForm({ name: '', description: '', price: '', category: '', image_url: '', available: true });
+    setItemForm(EMPTY_ITEM);
     setShowItemForm(true);
   }
   function openEditItem(item: MenuItem) {
     setEditingItem(item);
-    setItemForm({ name: item.name, description: item.description, price: String(item.price), category: item.category, image_url: item.image_url ?? '', available: item.available });
+    setItemForm({ name: item.name, description: item.description, price: String(item.price), category: item.category, image_url: item.image_url ?? '', available: item.available,
+      weekdays: item.weekdays?.length ? item.weekdays : null, time_from: hhmm(item.time_from), time_until: hhmm(item.time_until) });
     setShowItemForm(true);
   }
   async function handleSaveItem(e: React.FormEvent) {
@@ -94,7 +99,15 @@ export function RestaurantDashboard() {
     if (!itemForm.price || isNaN(Number(itemForm.price))) { toast.error('Preço inválido'); return; }
     setSavingItem(true);
     try {
-      const payload = { name: itemForm.name.trim(), description: itemForm.description.trim(), price: Number(itemForm.price), category: itemForm.category.trim() || 'Geral', image_url: itemForm.image_url || null, available: itemForm.available };
+      const hasCol = (k: string) => menuItems.some(i => k in i);
+      const today = new Date().getDay();
+      const sched = {
+        ...(hasCol('weekdays') || itemForm.weekdays ? { weekdays: itemForm.weekdays } : {}),
+        ...(hasCol('time_from') || itemForm.time_from || itemForm.time_until ? { time_from: itemForm.time_from || null, time_until: itemForm.time_until || null } : {}),
+      };
+      // Com dias marcados, a disponibilidade de hoje segue os dias (o banco ajusta todo dia à meia-noite).
+      const available = itemForm.weekdays ? itemForm.available && itemForm.weekdays.includes(today) : itemForm.available;
+      const payload = { name: itemForm.name.trim(), description: itemForm.description.trim(), price: Number(itemForm.price), category: itemForm.category.trim() || 'Geral', image_url: itemForm.image_url || null, available, ...sched };
       if (editingItem) { await updateItem(editingItem.id, payload); toast.success('Item atualizado!'); }
       else {
         // Item novo: o formulário continua aberto para cadastrar os complementos.
@@ -117,6 +130,34 @@ export function RestaurantDashboard() {
     const b = list.findIndex(i => i.id === other.id);
     [list[a], list[b]] = [list[b], list[a]];
     try { await reorder(list); } catch (err: any) { toast.error(err.message); }
+  }
+
+  // Ordem das categorias = ordem do primeiro item de cada uma.
+  const catOrder = [...new Set(menuItems.map(i => i.category))];
+  async function moveCategory(cat: string, dir: -1 | 1) {
+    const order = [...catOrder]; const i = order.indexOf(cat), j = i + dir;
+    if (j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    try { await reorder(order.flatMap(c => menuItems.filter(it => it.category === c))); } catch (err: any) { toast.error(err.message); }
+  }
+  // Arrastar e soltar dentro da mesma categoria.
+  async function dropOn(target: MenuItem) {
+    const src = menuItems.find(i => i.id === dragId); setDragId(null);
+    if (!src || src.id === target.id || src.category !== target.category) return;
+    const list = menuItems.filter(i => i.id !== src.id);
+    list.splice(list.findIndex(i => i.id === target.id) + (menuItems.indexOf(src) < menuItems.indexOf(target) ? 1 : 0), 0, src);
+    try { await reorder(list); } catch (err: any) { toast.error(err.message); }
+  }
+  async function handleDuplicate(item: MenuItem) {
+    try {
+      const copy = await duplicateMenuItem(item, createItem);
+      // Coloca a cópia logo abaixo do original.
+      const list = menuItems.filter(i => i.id !== copy.id);
+      list.splice(list.findIndex(i => i.id === item.id) + 1, 0, copy);
+      await reorder(list).catch(() => {});
+      toast.success('Item duplicado com os complementos. Edite o nome e o preço.');
+      openEditItem(copy);
+    } catch (err: any) { toast.error(err.message); }
   }
 
   async function handleDeleteItem(id: string) {
@@ -373,10 +414,18 @@ export function RestaurantDashboard() {
                     <UtensilsCrossed size={18} className="text-[#e8590c]" /> {words.Title}
                     <span className="text-xs font-normal text-[#aaa]">({menuItems.length} itens)</span>
                   </h2>
-                  <button onClick={openNewItem}
-                    className="flex items-center gap-1.5 bg-[#d90b12] text-white text-sm font-semibold px-3 py-2 rounded-xl hover:bg-[#b8070d] transition-colors">
-                    <Plus size={15} /> Novo item
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {menuItems.length > 0 && (
+                      <button onClick={() => setShowBulk(true)}
+                        className="flex items-center gap-1.5 border border-gray-200 text-[#555] text-sm font-semibold px-3 py-2 rounded-xl hover:border-[#d90b12] hover:text-[#d90b12]">
+                        <Percent size={15} /> <span className="hidden sm:inline">Ajustar</span> preços
+                      </button>
+                    )}
+                    <button onClick={openNewItem}
+                      className="flex items-center gap-1.5 bg-[#d90b12] text-white text-sm font-semibold px-3 py-2 rounded-xl hover:bg-[#b8070d] transition-colors">
+                      <Plus size={15} /> Novo item
+                    </button>
+                  </div>
                 </div>
 
                 {/* Formulário de item */}
@@ -414,6 +463,23 @@ export function RestaurantDashboard() {
                         <input type="checkbox" id="available" checked={itemForm.available} onChange={e => setItemForm(f => ({ ...f, available: e.target.checked }))} className="w-4 h-4 accent-[#d90b12]" />
                         <label htmlFor="available" className="text-sm text-[#555]">Disponível {words.in}</label>
                       </div>
+                      <div className="col-span-2 rounded-xl border border-gray-100 bg-white p-3 space-y-3">
+                        <div>
+                          <p className="text-xs font-semibold text-[#333] mb-1.5 flex items-center gap-1"><Calendar size={13} className="text-[#e8590c]" /> Dias em que aparece</p>
+                          <WeekdayPicker value={itemForm.weekdays} onChange={v => setItemForm(f => ({ ...f, weekdays: v }))} />
+                          <p className="text-[11px] text-[#999] mt-1">Ex.: feijoada só no sábado. Nos outros dias o item some sozinho.</p>
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-[#333] mb-1.5 flex items-center gap-1"><Clock size={13} className="text-[#e8590c]" /> Horário (opcional)</p>
+                          <div className="flex items-center gap-2">
+                            <input type="time" value={itemForm.time_from} onChange={e => setItemForm(f => ({ ...f, time_from: e.target.value }))} className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#d90b12]" />
+                            <span className="text-xs text-[#888]">até</span>
+                            <input type="time" value={itemForm.time_until} onChange={e => setItemForm(f => ({ ...f, time_until: e.target.value }))} className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#d90b12]" />
+                            {(itemForm.time_from || itemForm.time_until) && <button type="button" onClick={() => setItemForm(f => ({ ...f, time_from: '', time_until: '' }))} className="text-[#aaa]" aria-label="Limpar horário"><X size={16} /></button>}
+                          </div>
+                          <p className="text-[11px] text-[#999] mt-1">Ex.: almoço das 11:00 às 14:00. Fora desse horário o item não aparece.</p>
+                        </div>
+                      </div>
                     </div>
                     <Button type="submit" fullWidth loading={savingItem} size="sm">
                       <Check size={15} /> {editingItem ? 'Salvar alterações' : `Adicionar ${words.Title === 'Cardápio' ? 'ao cardápio' : 'aos produtos'}`}
@@ -433,13 +499,24 @@ export function RestaurantDashboard() {
                   <p className="text-sm text-[#aaa] text-center py-8">Nenhum item ainda. Adicione o primeiro!</p>
                 ) : (
                   <div className="space-y-5">
-                    <p className="text-xs text-[#888] -mt-1">Use as setas para escolher a ordem em que os itens aparecem para o cliente. Coloque os mais vendidos e os carros-chefes no topo.</p>
-                    {Object.entries(menuItems.reduce<Record<string, MenuItem[]>>((acc, it) => { (acc[it.category] ??= []).push(it); return acc; }, {})).map(([cat, list]) => (
+                    {showBulk && <BulkPriceDialog items={menuItems} onClose={() => setShowBulk(false)} onDone={refetchMenu} />}
+                    <p className="text-xs text-[#888] -mt-1">Arraste os itens (ou use as setas) para escolher a ordem em que aparecem para o cliente. As setas ao lado do nome da categoria mudam a ordem das categorias.</p>
+                    {catOrder.map(cat => [cat, menuItems.filter(i => i.category === cat)] as const).map(([cat, list], ci) => (
                       <div key={cat}>
-                        <p className="text-[11px] font-black uppercase tracking-widest text-[#e8590c] mb-2 px-1">{cat}</p>
+                        <div className="flex items-center justify-between mb-2 px-1">
+                          <p className="text-[11px] font-black uppercase tracking-widest text-[#e8590c]">{cat}</p>
+                          <div className="flex items-center">
+                            <button aria-label={`Subir categoria ${cat}`} disabled={ci === 0} onClick={() => moveCategory(cat, -1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#d90b12] disabled:opacity-25"><ChevronUp size={16} /></button>
+                            <button aria-label={`Descer categoria ${cat}`} disabled={ci === catOrder.length - 1} onClick={() => moveCategory(cat, 1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#d90b12] disabled:opacity-25"><ChevronDown size={16} /></button>
+                          </div>
+                        </div>
                         <div className="space-y-2">
                           {list.map((item, idx) => (
-                            <div key={item.id} className={`flex items-center gap-3 p-3 rounded-xl border ${item.available ? 'border-gray-100 bg-white' : 'border-gray-100 bg-gray-50 opacity-60'}`}>
+                            <div key={item.id} draggable onDragStart={() => setDragId(item.id)} onDragEnd={() => setDragId(null)}
+                              onDragOver={e => { if (dragId && menuItems.find(i => i.id === dragId)?.category === item.category) e.preventDefault(); }}
+                              onDrop={e => { e.preventDefault(); dropOn(item); }}
+                              className={`flex items-center gap-3 p-3 rounded-xl border transition-shadow ${dragId === item.id ? 'opacity-40' : ''} ${item.available ? 'border-gray-100 bg-white' : 'border-gray-100 bg-gray-50 opacity-60'}`}>
+                              <GripVertical size={16} className="text-[#ccc] cursor-grab shrink-0 hidden sm:block" aria-hidden />
                               <div className="flex flex-col shrink-0 -my-1">
                                 <button aria-label={`Subir ${item.name}`} disabled={idx === 0} onClick={() => moveItem(item, -1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#d90b12] disabled:opacity-25"><ChevronUp size={16} /></button>
                                 <button aria-label={`Descer ${item.name}`} disabled={idx === list.length - 1} onClick={() => moveItem(item, 1)} className="w-7 h-6 flex items-center justify-center text-[#999] hover:text-[#d90b12] disabled:opacity-25"><ChevronDown size={16} /></button>
@@ -448,9 +525,13 @@ export function RestaurantDashboard() {
                               <div className="flex-1 min-w-0">
                                 <p className="font-semibold text-sm text-[#1a1a1a] truncate">{item.name}</p>
                                 <p className="text-xs text-[#e8590c]">R$ {Number(item.price).toFixed(2).replace('.', ',')}{!item.image_url && <span className="text-[#c08a2e]"> · sem foto</span>}</p>
+                                {(weekdaysLabel(item.weekdays) || timeLabel(item.time_from, item.time_until)) && (
+                                  <p className="text-[11px] text-[#7a5300] flex items-center gap-1 mt-0.5"><Calendar size={11} /> {[weekdaysLabel(item.weekdays), timeLabel(item.time_from, item.time_until)].filter(Boolean).join(' · ')}</p>
+                                )}
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
-                                <button onClick={() => openEditItem(item)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-[#d90b12] transition-colors"><Pencil size={15} /></button>
+                                <button onClick={() => handleDuplicate(item)} aria-label={`Duplicar ${item.name}`} title="Duplicar" className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-[#d90b12] transition-colors"><CopyPlus size={15} /></button>
+                                <button onClick={() => openEditItem(item)} aria-label={`Editar ${item.name}`} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-[#d90b12] transition-colors"><Pencil size={15} /></button>
                                 <button onClick={() => handleDeleteItem(item.id)} className="w-8 h-8 flex items-center justify-center text-[#aaa] hover:text-red-500 transition-colors"><Trash2 size={15} /></button>
                               </div>
                             </div>

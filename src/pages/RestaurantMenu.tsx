@@ -1,3 +1,4 @@
+import { inTimeWindow } from '../components/MenuTools';
 import { catalogWords } from '../lib/categories';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
@@ -126,7 +127,7 @@ export function RestaurantMenu() {
     toast.success(`${item.name} adicionado!`, { duration: 1500 });
   };
 
-  const available = menuItems.filter(i => i.available);
+  const available = menuItems.filter(i => i.available && inTimeWindow(i));
   const grouped = groupByCategory(available);
   const onSale = available.filter(i => i.original_price);
   // Mais pedidos: até 3 itens com pelo menos 3 unidades vendidas.
