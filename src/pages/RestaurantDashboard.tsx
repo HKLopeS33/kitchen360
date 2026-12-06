@@ -27,7 +27,7 @@ import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect
 import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
 import { unlockAudio } from '../helpers/orderAlerts';
 import type { MenuItem } from '../lib/supabase';
-import { MenuHelpCard } from '../components/StoreRequests';
+import { MenuHelpCard, sendStoreWishes } from '../components/StoreRequests';
 import logo from '../assets/logo.webp';
 
 type Tab = 'pedidos' | 'cardapio' | 'promocoes';
@@ -129,7 +129,8 @@ export function RestaurantDashboard() {
     if (!values.name) { toast.error('Nome obrigatório'); return; }
     if (!acceptedTerms) { toast.error('Você precisa aceitar a política de uso e assinatura para continuar.'); return; }
     try {
-      await createRestaurant({ ...values, accepted_terms_at: new Date().toISOString() } as any);
+      const created = await createRestaurant({ ...values, accepted_terms_at: new Date().toISOString() } as any);
+      if (created?.id) sendStoreWishes(created.id, !!values.whatsapp);
       toast.success('Restaurante cadastrado! Conecte o Mercado Pago em Configurações para receber online.');
       setTab('pedidos');
     } catch (err: any) { toast.error(err.message); }

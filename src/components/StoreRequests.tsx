@@ -217,3 +217,28 @@ export function AdminRequests() {
     </div>
   );
 }
+
+// ── Interesses marcados no cadastro (antes de a loja existir) ──
+const WISH_KEY = 'papum-store-wishes';
+export interface StoreWishes { menuHelp: boolean; chatbot: boolean }
+export function saveStoreWishes(w: StoreWishes) { localStorage.setItem(WISH_KEY, JSON.stringify(w)); }
+export function readStoreWishes(): StoreWishes | null { try { return JSON.parse(localStorage.getItem(WISH_KEY) || 'null'); } catch { return null; } }
+
+/** Depois de criar a loja: envia os pedidos marcados no cadastro. */
+export async function sendStoreWishes(restaurantId: string, hasWhatsapp: boolean) {
+  const w = readStoreWishes();
+  if (!w) return;
+  const left: StoreWishes = { menuHelp: false, chatbot: false };
+  if (w.menuHelp) {
+    const { error } = await supabase.rpc('create_store_request', { p_restaurant: restaurantId, p_kind: 'menu_help', p_message: 'Pedido feito no cadastro da loja.' });
+    if (error) left.menuHelp = true; else toast.success('Pedido de ajuda com o cardápio enviado! O suporte vai te chamar no WhatsApp.');
+  }
+  if (w.chatbot) {
+    if (!hasWhatsapp) { left.chatbot = true; toast('Para ativar o chatbot, cadastre o WhatsApp da loja e peça em Configurações.'); }
+    else {
+      const { error } = await supabase.rpc('create_store_request', { p_restaurant: restaurantId, p_kind: 'chatbot', p_message: '' });
+      if (error) left.chatbot = true; else toast.success('Pedido do chatbot enviado!');
+    }
+  }
+  if (left.menuHelp || left.chatbot) saveStoreWishes(left); else localStorage.removeItem(WISH_KEY);
+}

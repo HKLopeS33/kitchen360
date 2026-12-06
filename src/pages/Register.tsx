@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Zap, Eye, EyeOff, User, UtensilsCrossed } from 'lucide-react';
+import { Zap, Eye, EyeOff, User, UtensilsCrossed, Gift, LifeBuoy, Bot, Check, Smartphone, BarChart3 } from 'lucide-react';
+import { saveStoreWishes } from '../components/StoreRequests';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
 import { Button } from '../components/Button';
@@ -18,6 +19,9 @@ export function Register() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
+  const [menuHelp, setMenuHelp] = useState(true);
+  const [chatbot, setChatbot] = useState(false);
+  const isStore = role === 'restaurant_owner';
 
   // Quando o perfil carregar após o cadastro, redireciona para o lugar certo
   useEffect(() => {
@@ -32,6 +36,7 @@ export function Register() {
     setLoading(true);
     try {
       await register(name, email, password, role, role === 'client' ? address.trim() : undefined);
+      if (isStore) saveStoreWishes({ menuHelp, chatbot });
       setPendingRole(role);
       toast.success('Conta criada com sucesso!');
     } catch (err: any) {
@@ -92,6 +97,17 @@ export function Register() {
               </div>
             </div>
 
+            {isStore && (
+              <div className="rounded-2xl bg-gradient-to-br from-[#fff7dc] to-[#fff1e6] border border-[#f5dc9a] p-4 animate-fade-in">
+                <p className="font-black text-[#1a1a1a] flex items-center gap-1.5"><Gift size={17} className="text-[#d90b12]" /> Venda pelo Pá Pum</p>
+                <ul className="mt-2 space-y-1.5 text-[13px] text-[#444]">
+                  <li className="flex gap-2"><Check size={15} className="text-[#1b7a3a] shrink-0 mt-0.5" /> <span><b>15 dias grátis</b> para testar com vendas reais</span></li>
+                  <li className="flex gap-2"><Smartphone size={15} className="text-[#1b7a3a] shrink-0 mt-0.5" /> Pedidos com Pix e cartão, avisos no celular</li>
+                  <li className="flex gap-2"><BarChart3 size={15} className="text-[#1b7a3a] shrink-0 mt-0.5" /> Relatórios, cupons e destaque para vender mais</li>
+                </ul>
+              </div>
+            )}
+
             <div>
               <label className="block text-sm font-semibold text-[#333] mb-1.5">
                 {role === 'restaurant_owner' ? 'Seu nome' : 'Nome'}
@@ -133,6 +149,19 @@ export function Register() {
               </div>
             </div>
 
+            {isStore && (
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-[#333]">Quer uma ajuda para começar?</p>
+                <WishOption on={menuHelp} onToggle={() => setMenuHelp(v => !v)} icon={<LifeBuoy size={18} />}
+                  title="Montar meu cardápio" tag="Grátis"
+                  desc="Mande fotos do seu cardápio e o suporte cadastra seus produtos para você." />
+                <WishOption on={chatbot} onToggle={() => setChatbot(v => !v)} icon={<Bot size={18} />}
+                  title="Chatbot no WhatsApp" tag="+R$ 50/mês"
+                  desc="Atendimento automático 24h: responde clientes, manda o cardápio e agiliza os pedidos." />
+                <p className="text-[11px] text-[#999]">A equipe Pá Pum entra em contato depois que você cadastrar a loja. Dá para mudar depois.</p>
+              </div>
+            )}
+
             <Button type="submit" fullWidth loading={loading} size="lg">
               {role === 'restaurant_owner' ? 'Cadastrar como Restaurante' : 'Criar Conta'}
             </Button>
@@ -149,5 +178,21 @@ export function Register() {
         </Link>
       </div>
     </div>
+  );
+}
+
+function WishOption({ on, onToggle, icon, title, tag, desc }: { on: boolean; onToggle: () => void; icon: React.ReactNode; title: string; tag: string; desc: string }) {
+  return (
+    <button type="button" onClick={onToggle} aria-pressed={on}
+      className={`w-full flex items-start gap-3 p-3 rounded-xl border-2 text-left transition-all ${on ? 'border-[#d90b12] bg-[#fff8f0]' : 'border-gray-200 hover:border-[#f2cf73]'}`}>
+      <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${on ? 'bg-[#d90b12] text-white' : 'bg-[#f5f3ef] text-[#d90b12]'}`}>{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span className="flex items-center gap-2 text-sm font-bold text-[#1a1a1a]">{title}
+          <span className={`text-[10px] font-black rounded-full px-2 py-0.5 whitespace-nowrap ${tag === 'Grátis' ? 'bg-[#e6f6ea] text-[#1b7a3a]' : 'bg-[#fff1d6] text-[#d90b12]'}`}>{tag}</span>
+        </span>
+        <span className="block text-xs text-[#777] leading-snug mt-0.5">{desc}</span>
+      </span>
+      <span className={`mt-1 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 ${on ? 'bg-[#d90b12] border-[#d90b12] text-white' : 'border-gray-300'}`}>{on && <Check size={13} />}</span>
+    </button>
   );
 }
