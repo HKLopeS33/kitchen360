@@ -7,6 +7,27 @@ import { OrderChat, chatOpen } from './OrderChat';
 import { useUnreadChats } from '../helpers/useOrderChat';
 import { supabase } from '../lib/supabase';
 
+/** Esgota (ou volta a vender) um item do cardápio direto do pedido. */
+function SoldOutButton({ itemId, name }: { itemId?: string; name: string }) {
+  const [off, setOff] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!itemId) return null;
+  async function toggle() {
+    setBusy(true);
+    const { error } = await supabase.from('menu_items').update({ available: off }).eq('id', itemId);
+    setBusy(false);
+    if (error) { toast.error('Não foi possível alterar o item.'); return; }
+    toast.success(off ? `"${name}" voltou ao cardápio.` : `"${name}" marcado como esgotado. Não aparece mais para novos pedidos.`);
+    setOff(!off);
+  }
+  return (
+    <button type="button" onClick={toggle} disabled={busy}
+      className={`ml-2 align-middle text-[10px] font-bold uppercase rounded-full px-2 py-0.5 border disabled:opacity-50 ${off ? 'border-green-300 text-green-700 bg-green-50' : 'border-gray-200 text-[#999] hover:border-red-300 hover:text-red-600'}`}>
+      {off ? 'Voltar a vender' : 'Esgotou'}
+    </button>
+  );
+}
+
 /** Tempo para aceitar o pedido antes do cancelamento automático. */
 function useAutoCancelMinutes() {
   const [min, setMin] = useState(5);
@@ -144,6 +165,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes }: {
                 <div key={i} className="flex justify-between gap-3 text-sm">
                   <span className="text-[#444] min-w-0">
                     <span className="font-bold text-[#d90b12]">{item.quantity}×</span> {item.name}
+                    <SoldOutButton itemId={(item as any).id} name={item.name} />
                     {!!item.options?.length && (
                       <ul className="mt-0.5 ml-5 text-xs text-[#666] list-disc">
                         {item.options.map((o, j) => <li key={j}>{o.group ? <span className="text-[#999]">{o.group}: </span> : null}{o.name}{Number(o.price) > 0 ? ` (+${formatPrice(Number(o.price))})` : ''}</li>)}
