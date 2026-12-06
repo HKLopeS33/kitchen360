@@ -8,7 +8,16 @@ const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
 /** Cupom de lançamento: a loja escolhe um item; o admin aprova; 5 unidades com 10% pagos pelo Pá Pum. */
 export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: string; menuItems: MenuItem[] }) {
-  const { coupons, loading, missing, request, respond } = useCoupons(restaurantId);
+  const { coupons, loading, missing, request, respond, end } = useCoupons(restaurantId);
+  const [ending, setEnding] = useState<string | null>(null);
+  const endCoupon = async (c: CouponRow) => {
+    const msg = c.status === 'pending' ? `Cancelar o pedido de cupom de "${c.item_name}"?` : `Encerrar o cupom de "${c.item_name}"? O desconto sai do ${'cardápio'} agora (${c.used} de ${c.uses_total} usados).`;
+    if (!confirm(msg)) return;
+    setEnding(c.id);
+    try { await end(c.id); toast.success(c.status === 'pending' ? 'Pedido cancelado.' : 'Cupom encerrado. O desconto saiu do cardápio.'); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setEnding(null); }
+  };
   const { settings } = useCouponSettings();
   // Intervalo entre pedidos: próximo pedido liberado em…
   const last = coupons.filter(c => c.origin !== 'admin' && c.status !== 'rejected').map(c => new Date(c.requested_at).getTime()).sort((a, b) => b - a)[0];
@@ -67,6 +76,10 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
             </>
           )}
           {active.status === 'pending' && <p className="text-xs text-white/75 mt-1">Você recebe um aviso quando for aprovado.</p>}
+          <button type="button" onClick={() => endCoupon(active)} disabled={ending === active.id}
+            className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-bold text-white/80 border border-white/25 hover:border-white/60 hover:text-white rounded-full px-2.5 py-1 disabled:opacity-50">
+            <X size={12} /> {ending === active.id ? 'Encerrando…' : active.status === 'pending' ? 'Cancelar pedido' : 'Encerrar cupom'}
+          </button>
         </div>
           ))}
         </div>

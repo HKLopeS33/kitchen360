@@ -72,7 +72,14 @@ export function useCoupons(restaurantId: string | null, all = false) {
     await fetch();
   };
 
-  return { coupons, loading, missing, request, decide, offer, respond, refetch: fetch };
+  /** Loja (ou admin): encerra o cupom antes de acabar. */
+  const end = async (id: string) => {
+    const { error } = await supabase.rpc('end_store_coupon', { p_coupon: id });
+    if (error) throw new Error(/end_store_coupon/.test(error.message) ? 'Rode o arquivo supabase-cupom-encerrar.sql no Supabase.' : error.message);
+    await fetch();
+  };
+
+  return { coupons, loading, missing, request, decide, offer, respond, end, refetch: fetch };
 }
 
 /** Cupons ativos da loja, por item (para o cardápio do cliente). */
