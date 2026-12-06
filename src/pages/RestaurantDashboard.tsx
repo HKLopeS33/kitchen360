@@ -632,7 +632,17 @@ function PromotionsTab({ restaurantId, words, promotions, menuItems, onCreate, o
   const autoBadge = basePrice > 0 && promoNum > 0 && promoNum < basePrice
     ? `${Math.round((1 - promoNum / basePrice) * 100)}% OFF` : '';
 
-  const openNew = () => { setForm(EMPTY_PROMO); setEditing('new'); };
+  // Limite: 3 promoções por mês, cada uma com até 2 dias (o banco garante; aqui só avisa).
+  const PROMO_LIMIT = 3;
+  const ymd = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Recife' });
+  const todayStr = ymd(new Date()), tomorrowStr = ymd(new Date(Date.now() + 86400000));
+  const monthKey = todayStr.slice(0, 7);
+  const usedThisMonth = promotions.filter(p => p.starts_at && ymd(new Date(p.starts_at)).slice(0, 7) === monthKey).length;
+  const limitReached = usedThisMonth >= PROMO_LIMIT;
+  const openNew = () => {
+    if (limitReached) { toast.error(`Você já criou ${PROMO_LIMIT} promoções este mês. Poderá criar outra no dia 1º.`); return; }
+    setForm({ ...EMPTY_PROMO, ends_at: tomorrowStr }); setEditing('new');
+  };
   const openEdit = (p: Promotion) => {
     const item = menuItems.find(i => i.id === p.menu_item_id);
     const base = item ? Number(item.price) : Number(p.original_price) || 0;
@@ -701,7 +711,7 @@ function PromotionsTab({ restaurantId, words, promotions, menuItems, onCreate, o
       original_price: linkedItem ? Number(linkedItem.price) : (form.original_price ? Number(form.original_price) : null),
       promo_price: form.promo_price ? round2(Number(form.promo_price)) : null,
       image_url: linkedItem?.image_url ?? null,
-      ends_at: form.ends_at ? endOfDayBrasilia(form.ends_at) : null,
+      ends_at: endOfDayBrasilia(form.ends_at && form.ends_at <= tomorrowStr ? form.ends_at : tomorrowStr),
     };
     setSaving(true);
     try {
@@ -747,12 +757,17 @@ function PromotionsTab({ restaurantId, words, promotions, menuItems, onCreate, o
           <span className="text-xs font-normal text-[#aaa]">({promotions.length})</span>
         </h2>
         {editing === null && (
+          <div className="flex items-center">
+          <span className={`text-xs font-semibold mr-1 ${limitReached ? 'text-red-600' : 'text-[#888]'}`}>{usedThisMonth}/{PROMO_LIMIT} no mês</span>
           <button
             onClick={openNew}
-            className="flex items-center gap-1.5 text-sm font-bold text-white bg-[#d90b12] hover:bg-[#b8070d] px-3 py-2 rounded-xl transition-colors"
+            disabled={limitReached}
+            title={limitReached ? 'Limite de promoções do mês atingido' : undefined}
+            className="flex items-center gap-1.5 text-sm font-bold text-white bg-[#d90b12] hover:bg-[#b8070d] px-3 py-2 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={15} /> Nova promoção
           </button>
+          </div>
         )}
       </div>
 
@@ -843,8 +858,14 @@ function PromotionsTab({ restaurantId, words, promotions, menuItems, onCreate, o
                 placeholder={autoBadge || 'Ex: 20% OFF, COMBO'} className={inputCls} />
             </div>
             <div className="col-span-2 sm:col-span-1">
-              <label className="text-xs font-semibold text-[#555] mb-1 flex items-center gap-1"><Calendar size={11} /> Válida até (opcional)</label>
-              <input type="date" value={form.ends_at} onChange={e => setForm(f => ({ ...f, ends_at: e.target.value }))} className={inputCls} />
+              <label className="text-xs font-semibold text-[#555] mb-1 flex items-center gap-1"><Calendar size={11} /> Válida até</label>
+              <div className="grid grid-cols-2 gap-2">
+                {[{ v: todayStr, l: 'Só hoje' }, { v: tomorrowStr, l: 'Até amanhã' }].map(o => (
+                  <button key={o.v} type="button" onClick={() => setForm(f => ({ ...f, ends_at: o.v }))}
+                    className={`rounded-xl border-2 py-2.5 text-sm font-bold ${(form.ends_at || tomorrowStr) === o.v ? 'border-[#d90b12] bg-[#fff3cc] text-[#d90b12]' : 'border-gray-200 text-[#777]'}`}>{o.l}</button>
+                ))}
+              </div>
+              <p className="text-[11px] text-[#999] mt-1">Cada promoção dura no máximo 2 dias.</p>
             </div>
             <div className="col-span-2">
               <label className="text-xs font-semibold text-[#555] mb-1 block">Descrição</label>
