@@ -21,16 +21,31 @@ const btnRed = 'w-full h-12 rounded-xl bg-[#d90b12] hover:bg-[#b8070d] text-whit
 export function CourierApp() {
   const { user, isLoading } = useAuth();
   const [courier, setCourier] = useState<Courier | null | undefined>(undefined);
+  const [loadError, setLoadError] = useState(false);
+  const userId = user?.id;
 
+  // Só mostra o formulário de cadastro quando o banco CONFIRMA que não há cadastro.
+  // Falha de rede/sessão ainda carregando tenta de novo (antes caía no formulário).
   const load = useCallback(async () => {
-    if (!user) { setCourier(undefined); return; }
-    const { data } = await supabase.from('couriers').select('*').eq('user_id', user.id).maybeSingle();
-    setCourier((data as Courier) ?? null);
-  }, [user]);
-  useEffect(() => { void load(); }, [load]);
+    if (!userId) { setCourier(undefined); return; }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user?.id === userId) {
+        const { data, error } = await supabase.from('couriers').select('*').eq('user_id', userId).maybeSingle();
+        if (!error) { setLoadError(false); setCourier((data as Courier) ?? null); return; }
+      }
+      await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+    }
+    setLoadError(true);
+  }, [userId]);
+  useEffect(() => { setCourier(undefined); void load(); }, [load]);
 
   useEffect(() => { document.title = 'Pá Pum Entregador'; }, []);
 
+  if (user && loadError && courier === undefined) {
+    return <Shell><Card className="text-center py-8"><p className="font-bold text-[#1a1a1a]">Não foi possível carregar seu cadastro</p><p className="text-sm text-[#666] mt-1">Confira a internet e tente de novo.</p>
+      <button onClick={() => { setLoadError(false); void load(); }} className={`${btnRed} mt-4`}>Tentar de novo</button></Card></Shell>;
+  }
   if (isLoading || (user && courier === undefined)) {
     return <Shell><div className="py-24 flex justify-center"><Loader2 className="animate-spin text-[#d90b12]" size={32} /></div></Shell>;
   }
@@ -40,6 +55,7 @@ export function CourierApp() {
   if (courier.status === 'blocked') {
     return <Shell><Card><p className="font-bold text-[#1a1a1a]">Cadastro bloqueado</p><p className="text-sm text-[#666] mt-1">Fale com o suporte do Pá Pum para saber mais.</p></Card></Shell>;
   }
+  try { localStorage.setItem('papum-courier', '1'); } catch { /* sem armazenamento */ }
   return <CourierHome courier={courier} onReload={load} />;
 }
 
@@ -68,7 +84,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 // ── Login / criar conta ──────────────────────────────────────────────
 function CourierAuth() {
   const { login, register } = useAuth();
-  const [mode, setMode] = useState<'login' | 'signup'>('signup');
+  const [mode, setMode] = useState<'login' | 'signup'>(() => (localStorage.getItem('papum-courier') ? 'login' : 'signup'));
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -112,6 +128,7 @@ function CourierAuth() {
           <input className={input} type="password" placeholder="Senha (mín. 6 caracteres)" value={password} onChange={e => setPassword(e.target.value)} required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           <button className={btnRed} disabled={busy}>{busy && <Loader2 size={18} className="animate-spin" />}{mode === 'signup' ? 'Criar conta e continuar' : 'Entrar'}</button>
           {mode === 'login' && <Link to="/esqueci-senha" className="block text-center text-sm text-[#d90b12] font-semibold">Esqueci minha senha</Link>}
+          {mode === 'signup' && <p className="text-center text-[13px] text-[#666]">Já é entregador cadastrado? <button type="button" onClick={() => setMode('login')} className="font-bold text-[#d90b12]">Entrar na minha conta</button></p>}
         </form>
       </Card>
     </div>
@@ -195,6 +212,7 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
           <p className="mt-1">{current.reject_reason || 'Confira seus dados e fotos e envie de novo.'}</p>
         </div>
       )}
+      {!current && <WrongAccountHint />}
       <div>
         <h1 className="text-[22px] font-black text-[#1a1a1a]">Seu cadastro</h1>
         <p className="text-sm text-[#666]">Leva 2 minutos. Depois da aprovação você já pode receber corridas.</p>
@@ -240,6 +258,17 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
       </label>
       <button className={btnRed} disabled={busy}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />} {current ? 'Enviar de novo' : 'Enviar cadastro'}</button>
     </form>
+  );
+}
+
+/** Já é entregador e caiu no cadastro? Provavelmente entrou com outro e-mail. */
+function WrongAccountHint() {
+  const { user, logout } = useAuth();
+  return (
+    <div className="rounded-2xl bg-[#fff7dc] border border-[#f1dc9b] p-3 text-[13px] text-[#5c4300]">
+      Você entrou como <b>{user?.email}</b>. Já tem cadastro de entregador com outro e-mail?{' '}
+      <button type="button" onClick={() => void logout()} className="font-bold text-[#d90b12] underline">Sair e entrar com a conta certa</button>
+    </div>
   );
 }
 
