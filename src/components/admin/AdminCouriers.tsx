@@ -9,12 +9,33 @@ type Balance = { courier_id: string; name: string; phone: string; pix_key: strin
 
 function Doc({ path, label }: { path: string | null; label: string }) {
   const url = useSignedUrl(path);
+  const [open, setOpen] = useState(false);
+  // Esc fecha a foto ampliada.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
   if (!path) return <div className="aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-xs text-[#aaa]">Sem {label}</div>;
   return (
-    <a href={url ?? undefined} target="_blank" rel="noopener noreferrer" className="block">
-      <div className="aspect-[4/3] rounded-xl bg-gray-100 overflow-hidden">{url && <img src={url} alt={label} className="w-full h-full object-cover" />}</div>
-      <p className="text-[11px] text-center text-[#888] mt-1">{label} · abrir</p>
-    </a>
+    <>
+      <button type="button" onClick={() => url && setOpen(true)} className="block w-full text-left">
+        <div className="aspect-[4/3] rounded-xl bg-gray-100 overflow-hidden">{url && <img src={url} alt={label} className="w-full h-full object-cover" />}</div>
+        <p className="text-[11px] text-center text-[#888] mt-1">{label} · toque para ampliar</p>
+      </button>
+      {open && url && (
+        <div className="fixed inset-0 z-[70] bg-black/85 flex flex-col animate-fade-in" role="dialog" aria-modal="true" aria-label={label} onClick={() => setOpen(false)}>
+          <div className="flex items-center justify-between px-4 py-3 text-white" onClick={e => e.stopPropagation()}>
+            <span className="font-bold">{label}</span>
+            <button onClick={() => setOpen(false)} className="h-10 px-4 rounded-full bg-white text-[#1a1a1a] text-sm font-bold flex items-center gap-1.5"><X size={16} /> Fechar</button>
+          </div>
+          <div className="flex-1 min-h-0 flex items-center justify-center p-4 pt-0">
+            <img src={url} alt={label} className="max-w-full max-h-full object-contain rounded-xl" onClick={e => e.stopPropagation()} />
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
