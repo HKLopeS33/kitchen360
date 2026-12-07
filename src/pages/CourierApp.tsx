@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  Bike, Camera, Check, CheckCircle2, Clock, Loader2, LogOut, MapPin, Navigation, Package, Phone, Power, Store, Wallet, Bell, ShieldCheck, Upload, XCircle,
+  Bike, Camera, Check, CheckCircle2, UserRound, Lock, Save, Clock, Loader2, LogOut, MapPin, Navigation, Package, Phone, Power, Store, Wallet, Bell, ShieldCheck, Upload, XCircle,
 } from 'lucide-react';
 import logo from '../assets/logo.webp';
 import { supabase } from '../lib/supabase';
@@ -345,7 +345,7 @@ function useCourierLocation(active: boolean, online: boolean) {
 }
 
 function CourierHome({ courier, onReload }: { courier: Courier; onReload: () => void }) {
-  const [tab, setTab] = useState<'runs' | 'money'>('runs');
+  const [tab, setTab] = useState<'runs' | 'money' | 'profile'>('runs');
   const [online, setOnline] = useState(courier.online);
   const [current, setCurrent] = useState<Current | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -420,15 +420,15 @@ function CourierHome({ courier, onReload }: { courier: Courier; onReload: () => 
         {geoError && (online || current) && <div className="rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm p-3">{geoError}</div>}
         <PushCard />
 
-        <div className="grid grid-cols-2 gap-1 p-1 bg-white rounded-xl shadow-sm">
-          {([['runs', 'Corridas', Package], ['money', 'Ganhos', Wallet]] as const).map(([k, l, Icon]) => (
+        <div className="grid grid-cols-3 gap-1 p-1 bg-white rounded-xl shadow-sm">
+          {([['runs', 'Corridas', Package], ['money', 'Ganhos', Wallet], ['profile', 'Perfil', UserRound]] as const).map(([k, l, Icon]) => (
             <button key={k} onClick={() => setTab(k)} className={`h-10 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 ${tab === k ? 'bg-[#1a1a1a] text-white' : 'text-[#666]'}`}>
               <Icon size={16} /> {l}
             </button>
           ))}
         </div>
 
-        {tab === 'money' ? <Earnings /> : current ? (
+        {tab === 'profile' ? <Profile courier={courier} busy={!!current} onSaved={onReload} /> : tab === 'money' ? <Earnings /> : current ? (
           <CurrentRun run={current} me={pos} onChange={loadCurrent} />
         ) : !online ? (
           <Card className="text-center py-8">
@@ -590,6 +590,87 @@ function CurrentRun({ run, me, onChange }: { run: Current; me: { lat: number; ln
       <ProofPhoto label={picking ? 'Foto do pedido na retirada' : 'Foto da entrega'} path={photo} onPath={setPhoto} />
       <button onClick={() => void confirm()} disabled={busy || !photo || (picking && !allChecked)} className={btnRed}>
         {busy ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />} {picking ? 'Confirmar retirada' : 'Confirmar entrega'}
+      </button>
+    </div>
+  );
+}
+
+/** Perfil: ver e alterar dados. E-mail, nome e CPF só mudam com o suporte. */
+function Profile({ courier, busy, onSaved }: { courier: Courier; busy: boolean; onSaved: () => void }) {
+  const { user } = useAuth();
+  const [f, setF] = useState({
+    phone: courier.phone, city: courier.city, state: courier.state, vehicle: courier.vehicle,
+    plate: courier.plate ?? '', pix_key: courier.pix_key, cnh_photo: courier.cnh_photo,
+  });
+  const [saving, setSaving] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF(p => ({ ...p, [k]: e.target.value }));
+  const needsCnh = f.vehicle !== 'bike';
+  const changed = f.phone !== courier.phone || f.city !== courier.city || f.state !== courier.state || f.vehicle !== courier.vehicle
+    || f.plate !== (courier.plate ?? '') || f.pix_key !== courier.pix_key || f.cnh_photo !== courier.cnh_photo;
+
+  async function save() {
+    if (f.phone.trim().length < 8) { toast.error('Informe o WhatsApp com DDD'); return; }
+    if (f.pix_key.trim().length < 3) { toast.error('Informe a chave Pix'); return; }
+    if (needsCnh && !f.plate.trim()) { toast.error('Informe a placa do veículo'); return; }
+    if (needsCnh && !f.cnh_photo) { toast.error('Para moto ou carro, envie a foto da CNH'); return; }
+    setSaving(true);
+    const { error } = await supabase.from('couriers').update({
+      phone: f.phone.trim(), city: f.city.trim(), state: f.state.trim().toUpperCase().slice(0, 2), vehicle: f.vehicle,
+      plate: needsCnh ? f.plate.trim().toUpperCase() : null, pix_key: f.pix_key.trim(), cnh_photo: f.cnh_photo,
+    }).eq('user_id', courier.user_id);
+    setSaving(false);
+    if (error) { toast.error(translateError(error)); return; }
+    toast.success('Dados atualizados!');
+    onSaved();
+  }
+
+  const locked = (label: string, value: string) => (
+    <div>
+      <p className="text-[12px] font-semibold text-[#888] mb-1">{label}</p>
+      <div className="h-12 px-4 rounded-xl bg-[#f5f3ef] border border-[#ece7dc] text-[15px] text-[#555] flex items-center justify-between gap-2">
+        <span className="truncate">{value}</span><Lock size={15} className="text-[#aaa] shrink-0" />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-3">
+      <Card className="space-y-3">
+        <p className="font-bold text-[#1a1a1a]">Conta</p>
+        {locked('E-mail', user?.email ?? '')}
+        {locked('Nome', courier.name)}
+        {locked('CPF', courier.cpf.replace(/^(\d{3})\d{3}\d{3}(\d{2})$/, '$1.***.***-$2'))}
+        <p className="text-[12px] text-[#777]">Para alterar e-mail, nome ou CPF, fale com o <Link to="/suporte" className="font-bold text-[#d90b12] underline">suporte do Pá Pum</Link>.</p>
+      </Card>
+      <Card className="space-y-3">
+        <p className="font-bold text-[#1a1a1a]">Contato e cidade</p>
+        <input className={input} placeholder="WhatsApp com DDD" inputMode="tel" value={f.phone} onChange={set('phone')} />
+        <div className="flex gap-2">
+          <input className={input} placeholder="Cidade" value={f.city} onChange={set('city')} />
+          <input className={`${input} !w-20 text-center uppercase`} placeholder="UF" maxLength={2} value={f.state} onChange={set('state')} />
+        </div>
+      </Card>
+      <Card className="space-y-3">
+        <p className="font-bold text-[#1a1a1a]">Veículo</p>
+        {busy && <p className="text-[12px] text-[#b7791f]">Termine a corrida atual para trocar de veículo.</p>}
+        <div className="grid grid-cols-3 gap-2">
+          {VEHICLES.map(v => (
+            <button type="button" key={v.value} disabled={busy} onClick={() => setF(p => ({ ...p, vehicle: v.value }))}
+              className={`h-16 rounded-xl border-2 flex flex-col items-center justify-center text-[13px] font-bold disabled:opacity-50 ${f.vehicle === v.value ? 'border-[#d90b12] bg-[#fff1f1] text-[#d90b12]' : 'border-[#ece7dc] text-[#555]'}`}>
+              <span className="text-xl">{v.emoji}</span>{v.label}
+            </button>
+          ))}
+        </div>
+        {needsCnh && <input className={`${input} uppercase`} placeholder="Placa (ex.: ABC1D23)" value={f.plate} onChange={set('plate')} disabled={busy} />}
+        {needsCnh && <PhotoField label="CNH" hint="Foto nítida da CNH aberta" path={f.cnh_photo} onPath={p => setF(x => ({ ...x, cnh_photo: p }))} capture="environment" />}
+      </Card>
+      <Card className="space-y-3">
+        <p className="font-bold text-[#1a1a1a]">Recebimento</p>
+        <input className={input} placeholder="Chave Pix" value={f.pix_key} onChange={set('pix_key')} />
+        <p className="text-[12px] text-[#777]">Os próximos repasses vão para esta chave.</p>
+      </Card>
+      <button onClick={() => void save()} disabled={!changed || saving} className={btnRed}>
+        {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />} Salvar alterações
       </button>
     </div>
   );

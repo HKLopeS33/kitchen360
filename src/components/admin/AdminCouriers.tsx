@@ -86,6 +86,7 @@ export function AdminCouriers() {
   const [balances, setBalances] = useState<Balance[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [docsOf, setDocsOf] = useState<string | null>(null);
 
   async function load() {
     const { data, error } = await supabase.from('couriers').select('*').order('created_at', { ascending: false });
@@ -204,6 +205,13 @@ export function AdminCouriers() {
                     </p>
                     <p className="text-xs text-[#777]">{c.city}/{c.state} · {vehicleLabel(c.vehicle)}{c.plate ? ` ${c.plate}` : ''} · {c.phone} · {bal?.deliveries ?? 0} corridas</p>
                   </div>
+                  <button onClick={() => setDocsOf(docsOf === c.user_id ? null : c.user_id)} className="text-xs font-bold text-[#555] underline">{docsOf === c.user_id ? 'Ocultar documentos' : 'Documentos'}</button>
+                  {docsOf === c.user_id && (
+                    <div className="w-full grid grid-cols-2 gap-3 max-w-md">
+                      <Doc path={c.cnh_photo} label="CNH" />
+                      <Doc path={c.selfie_photo} label="Selfie" />
+                    </div>
+                  )}
                   {c.status === 'approved' && <button onClick={() => void block(c, true)} className="text-xs font-bold text-red-500 flex items-center gap-1"><Ban size={13} /> Bloquear</button>}
                   {c.status === 'blocked' && <button onClick={() => void block(c, false)} className="text-xs font-bold text-[#2e9e4f] flex items-center gap-1"><RotateCcw size={13} /> Desbloquear</button>}
                   {c.status === 'rejected' && <button onClick={() => void decide(c, true)} className="text-xs font-bold text-[#2e9e4f] flex items-center gap-1"><Check size={13} /> Aprovar mesmo assim</button>}
