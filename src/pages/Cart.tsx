@@ -15,6 +15,7 @@ import { invokeFunction } from '../lib/supabase';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
 import { useSavedAddresses } from '../helpers/savedAddresses';
 import { useFirstOrderOffer, firstOrderDiscount } from '../helpers/firstOrder';
+import { useCourierFeeQuote } from '../helpers/couriers';
 
 type PaymentMethod = 'pix' | 'credit_card';
 
@@ -33,7 +34,10 @@ export function Cart() {
   const freeShipping = shippingStatus(shippingRule, totalPrice).free;
   const firstOffer = useFirstOrderOffer(user?.id ?? 'anon');
   const firstDisc = firstOrderDiscount(firstOffer, totalPrice);
-  const finalTotal = Math.round((totalPrice - firstDisc) * 100) / 100;
+  // Entregador Pá Pum: parte da taxa paga pelo cliente (o banco confere e soma no pedido).
+  const courierQuote = useCourierFeeQuote(restaurantId, totalPrice);
+  const deliveryFee = courierQuote?.enabled ? courierQuote.client : 0;
+  const finalTotal = Math.round((totalPrice - firstDisc + deliveryFee) * 100) / 100;
 
   const [address, setAddress] = useState(user?.address ?? '');
   const [houseNumber, setHouseNumber] = useState('');
@@ -212,9 +216,11 @@ export function Cart() {
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-[#999] font-medium">Taxa de entrega</span>
-            {freeShipping
-              ? <span className="text-[#1b7a3a] font-bold">Grátis</span>
-              : <span className="text-[#e8590c] font-semibold">A combinar</span>}
+            {courierQuote?.enabled
+              ? (deliveryFee > 0 ? <span className="text-[#444] font-semibold">{formatPrice(deliveryFee)}</span> : <span className="text-[#1b7a3a] font-bold">Grátis</span>)
+              : freeShipping
+                ? <span className="text-[#1b7a3a] font-bold">Grátis</span>
+                : <span className="text-[#e8590c] font-semibold">A combinar</span>}
           </div>
           {firstDisc > 0 && (
             <div className="flex justify-between text-sm">

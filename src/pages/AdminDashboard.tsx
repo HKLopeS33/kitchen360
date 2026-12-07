@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox, Wallet } from 'lucide-react';
+import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox, Wallet, Bike } from 'lucide-react';
 import { AdminRevenue } from '../components/admin/AdminRevenue';
 import { AdminRequests } from '../components/StoreRequests';
 import { toast } from 'sonner';
@@ -15,10 +15,11 @@ import { NotificationBell } from '../components/NotificationBell';
 import { AdminOverview } from '../components/admin/AdminOverview';
 import { AdminReviews } from '../components/admin/AdminReviews';
 import { AdminCoupons } from '../components/admin/AdminCoupons';
+import { AdminCouriers } from '../components/admin/AdminCouriers';
 import { RatingBadge } from '../components/Stars';
 import { isFeatured } from '../helpers/useReviews';
 
-type AdminTab = 'visao' | 'receita' | 'lojas' | 'avaliacoes' | 'cupons' | 'solicitacoes' | 'ajustes';
+type AdminTab = 'visao' | 'receita' | 'lojas' | 'avaliacoes' | 'cupons' | 'solicitacoes' | 'entregadores' | 'ajustes';
 const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'visao', label: 'Visão geral', icon: LayoutDashboard },
   { key: 'receita', label: 'Receita', icon: Wallet },
@@ -26,6 +27,7 @@ const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'avaliacoes', label: 'Avaliações', icon: Star },
   { key: 'cupons', label: 'Cupons', icon: Ticket },
   { key: 'solicitacoes', label: 'Solicitações', icon: Inbox },
+  { key: 'entregadores', label: 'Entregadores', icon: Bike },
   { key: 'ajustes', label: 'Ajustes', icon: Settings },
 ];
 
@@ -174,6 +176,7 @@ export function AdminDashboard() {
               if (n.data?.kind === 'low_rating') { setTab('avaliacoes'); return true; }
               if (n.data?.kind === 'coupon_request') { setTab('cupons'); return true; }
               if (n.data?.kind === 'store_request') { setTab('solicitacoes'); return true; }
+              if (n.data?.kind === 'courier_signup') { setTab('entregadores'); return true; }
               if (n.data?.kind === 'inactive_store') { setTab('receita'); return true; }
               return false;
             }} />
@@ -206,6 +209,8 @@ export function AdminDashboard() {
         {tab === 'cupons' && <AdminCoupons />}
 
         {tab === 'solicitacoes' && <AdminRequests />}
+
+        {tab === 'entregadores' && <AdminCouriers />}
 
         {tab === 'avaliacoes' && <AdminReviews phones={Object.fromEntries(restaurants.map(r => [r.id, r.phone]))} />}
 

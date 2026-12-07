@@ -9,6 +9,7 @@ import { OrderReview } from '../components/OrderReview';
 import { OrderChat, chatOpen } from '../components/OrderChat';
 import { useUnreadChats } from '../helpers/useOrderChat';
 import { useAuth } from '../helpers/useAuth';
+import { CourierTracking } from '../components/CourierTracking';
 
 const STEPS: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
   { key: 'pending',   label: 'Pedido recebido',   desc: 'O estabelecimento recebeu seu pedido e vai confirmá-lo em instantes.', icon: <CheckCircle2 size={20} /> },
@@ -108,6 +109,8 @@ export function OrderTracking() {
             {cancelled ? 'Cancelado' : STEPS[currentIndex]?.label}
           </span>
         </div>
+
+        {!cancelled && <CourierTracking orderId={order.id} restaurantId={order.restaurant_id} />}
 
         {/* Linha do tempo */}
         {cancelled ? (

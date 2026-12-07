@@ -7,6 +7,10 @@ import { CartProvider } from './helpers/useCart';
 import { Login } from './pages/Login';
 import { Restaurants } from './pages/Restaurants';
 import { SplashScreen } from './components/SplashScreen';
+import { isDriveHost } from './helpers/couriers';
+
+// drive.papumdelivery.com.br abre direto o app do entregador.
+const DRIVE = isDriveHost();
 
 // Páginas carregadas sob demanda: a tela inicial baixa só o que precisa.
 const Register = lazy(() => import('./pages/Register').then(m => ({ default: m.Register })));
@@ -27,6 +31,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then(m => ({ 
 const ResetPassword = lazy(() => import('./pages/ResetPassword').then(m => ({ default: m.ResetPassword })));
 const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
 const SubscriptionStatus = lazy(() => import('./pages/SubscriptionStatus').then(m => ({ default: m.SubscriptionStatus })));
+const CourierApp = lazy(() => import('./pages/CourierApp').then(m => ({ default: m.CourierApp })));
 const MercadoPagoReturn = lazy(() => import('./pages/MercadoPagoReturn').then(m => ({ default: m.MercadoPagoReturn })));
 
 
@@ -35,12 +40,13 @@ export default function App() {
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
-          <SplashScreen />
+          {!DRIVE && <SplashScreen />}
           <Toaster position="top-right" richColors />
           <AppErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-[#f7f5f0]" />}>
           <Routes>
-            <Route path="/" element={<Navigate to="/restaurantes" replace />} />
+            <Route path="/" element={DRIVE ? <CourierApp /> : <Navigate to="/restaurantes" replace />} />
+            <Route path="/entregador" element={<CourierApp />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/esqueci-senha" element={<ForgotPassword />} />
@@ -68,8 +74,9 @@ export default function App() {
             <Route path="/privacidade" element={<Info />} />
             <Route path="/politica-assinatura" element={<Info />} />
             <Route path="/termo-estabelecimento" element={<Info />} />
+            <Route path="/termo-entregador" element={<Info />} />
             {/* Rota coringa */}
-            <Route path="*" element={<Navigate to="/restaurantes" replace />} />
+            <Route path="*" element={<Navigate to={DRIVE ? '/' : '/restaurantes'} replace />} />
           </Routes>
           </Suspense>
           </AppErrorBoundary>

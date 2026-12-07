@@ -273,7 +273,7 @@ Deno.serve(async (req) => {
     // a partir do cardápio) — nunca do que o navegador mandou.
     const { data: order, error: orderErr } = await supabase
       .from('orders')
-      .select('id, order_number, restaurant_id, client_id, client_name, delivery_address, items, total, status, payment_id')
+      .select('*')
       .eq('id', orderId)
       .maybeSingle();
 
@@ -290,9 +290,16 @@ Deno.serve(async (req) => {
 
     const mpToken = secret ? await freshToken(supabase, order.restaurant_id, secret as Secret) : '';
     // Comissão do app: só no modo conectado (OAuth).
-    const applicationFee = (secret as Secret | null)?.mp_connected_via === 'oauth'
-      ? feeFor(Number(order.total), await commissionPercent(supabase))
-      : null;
+    // Taxa de entregador (Entrega pelo Pá Pum): a taxa inteira (parte do cliente + parte da loja)
+    // também vai para a conta do app; o entregador recebe o repasse depois, por Pix.
+    const deliveryFee = Number(order.delivery_fee ?? 0) || 0;
+    const courierFee = Number(order.courier_fee_total ?? 0) || 0;
+    let applicationFee: number | null = null;
+    if ((secret as Secret | null)?.mp_connected_via === 'oauth') {
+      const commission = feeFor(Math.max(Number(order.total) - deliveryFee, 0), await commissionPercent(supabase)) ?? 0;
+      const fee = Number((commission + courierFee).toFixed(2));
+      applicationFee = fee >= 0.01 && fee < Number(order.total) ? fee : (commission || null);
+    }
     if (!mpToken) {
       return ok({
         error: 'Pagamento online indisponível',

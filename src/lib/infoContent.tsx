@@ -277,6 +277,55 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
       </>
     ),
   },
+  'termo-entregador': {
+    title: 'Termo do Entregador',
+    subtitle: 'Regras para entregadores parceiros do Pá Pum · Versão 1 · dezembro de 2026',
+    body: (
+      <>
+        <P>
+          Este termo vale entre o <strong>Pá Pum</strong> (a plataforma) e o <strong>entregador parceiro</strong> que se
+          cadastra em drive.papumdelivery.com.br. Ao marcar o aceite, o entregador declara que leu e concorda com tudo abaixo.
+        </P>
+        <SectionTitle>1. Relação entre as partes</SectionTitle>
+        <ul>
+          <Li>O entregador é <strong>autônomo e independente</strong>: escolhe quando fica disponível e quais corridas aceita. Não há vínculo de emprego, horário, exclusividade ou meta.</Li>
+          <Li>O Pá Pum apenas conecta lojas que pedem entregador aos entregadores disponíveis perto delas.</Li>
+        </ul>
+        <SectionTitle>2. Cadastro e aprovação</SectionTitle>
+        <ul>
+          <Li>Os dados (nome, CPF, telefone, veículo, placa, chave Pix) e as fotos (CNH e selfie) devem ser verdadeiros e do próprio entregador.</Li>
+          <Li>O cadastro só é liberado depois da análise do Pá Pum, que pode recusar, suspender ou bloquear contas com dados falsos, reclamações ou conduta inadequada.</Li>
+          <Li>A conta é pessoal: é proibido emprestar o acesso ou repassar corridas a outra pessoa.</Li>
+        </ul>
+        <SectionTitle>3. Veículo, documentos e trânsito</SectionTitle>
+        <ul>
+          <Li>O entregador é o único responsável pelo veículo (manutenção, licenciamento, seguro), pela habilitação válida quando exigida e pelo cumprimento das leis de trânsito.</Li>
+          <Li>Multas, acidentes e danos causados a terceiros durante as corridas são de responsabilidade do entregador.</Li>
+        </ul>
+        <SectionTitle>4. Corridas</SectionTitle>
+        <ul>
+          <Li>A corrida é de quem aceitar primeiro. Ao aceitar, o entregador se compromete a retirar o pedido na loja e entregá-lo ao cliente sem desvios.</Li>
+          <Li>Na retirada, o entregador confere os itens e tira a foto do pedido; na entrega, tira a foto da entrega. As fotos servem de comprovante.</Li>
+          <Li>O pedido deve ser transportado com cuidado, fechado e sem ser violado. Produtos com restrição (como bebida alcoólica) não podem ser entregues a menores de 18 anos.</Li>
+          <Li>Durante a corrida, a localização do entregador é compartilhada com a loja e com o cliente daquele pedido, só para acompanhar a entrega.</Li>
+        </ul>
+        <SectionTitle>5. Valores e repasse</SectionTitle>
+        <ul>
+          <Li>O valor de cada corrida aparece antes do aceite e é definido pelo Pá Pum.</Li>
+          <Li>Ao concluir a entrega, o valor entra no saldo do entregador, e o Pá Pum faz o repasse por Pix na chave cadastrada, na periodicidade informada no app.</Li>
+          <Li>Corridas não concluídas, canceladas ou com fraude comprovada não geram valor.</Li>
+          <Li>O entregador é responsável pelos próprios tributos e contribuições como autônomo (por exemplo, MEI).</Li>
+        </ul>
+        <SectionTitle>6. Privacidade</SectionTitle>
+        <ul>
+          <Li>Os documentos ficam em pasta privada, acessível só ao entregador e à equipe do Pá Pum, e são usados apenas para verificar o cadastro.</Li>
+          <Li>Os dados dos clientes (nome, endereço, telefone) só podem ser usados para fazer a entrega. É proibido guardá-los ou usá-los para outros fins.</Li>
+        </ul>
+        <SectionTitle>7. Alterações</SectionTitle>
+        <P>Este termo pode ser atualizado, com aviso no app. Continuar fazendo corridas depois do aviso significa concordar com a nova versão.</P>
+      </>
+    ),
+  },
   'termo-estabelecimento': {
     title: 'Termo do Estabelecimento',
     subtitle: 'Contrato entre o Pá Pum e as lojas parceiras · Versão 1 · dezembro de 2026',

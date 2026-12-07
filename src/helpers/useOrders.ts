@@ -32,6 +32,8 @@ export interface Order {
   payment_status?: string;
   pending_since?: string | null;
   free_shipping?: boolean | null;
+  delivery_fee?: number | null;
+  courier_fee_total?: number | null;
   cancel_reason?: string | null;
   refund_status?: string | null;
   // campos extras do join (só em useOrderTracking)

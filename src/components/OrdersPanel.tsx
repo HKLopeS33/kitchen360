@@ -6,6 +6,8 @@ import { useRestaurantOrders, type Order, type OrderStatus } from '../helpers/us
 import { OrderChat, chatOpen } from './OrderChat';
 import { useUnreadChats } from '../helpers/useOrderChat';
 import { supabase } from '../lib/supabase';
+import { CourierStoreCard, DeliveryBadge, OrderCourierBox } from './CourierStore';
+import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 
 /** Esgota (ou volta a vender) um item do cardápio direto do pedido. */
 function SoldOutButton({ itemId, name }: { itemId?: string; name: string }) {
@@ -91,13 +93,16 @@ function formatDate(d: string) {
   return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes }: {
+function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, delivery, onDeliveryChange }: {
   order: Order; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>; unread: number; onChat: () => void; acceptMinutes: number;
+  delivery?: Delivery; onDeliveryChange: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [updating, setUpdating] = useState(false);
 
-  const next = NEXT_STATUS[order.status];
+  // Com entregador Pá Pum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
+  const courierBusy = delivery?.status === 'accepted' || delivery?.status === 'picked_up';
+  const next = courierBusy ? undefined : NEXT_STATUS[order.status];
 
   async function handleAdvance() {
     if (!next) return;
@@ -146,6 +151,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes }: {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <DeliveryBadge delivery={delivery} />
           <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${STATUS_COLORS[order.status]}`}>
             {STATUS_LABELS[order.status]}
           </span>
@@ -187,7 +193,8 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes }: {
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-1">Entrega</p>
             <p className="text-sm text-[#555]">{order.delivery_address}</p>
-            {order.free_shipping != null && (
+            {Number(order.delivery_fee ?? 0) > 0 && <p className="text-xs font-bold mt-1 text-[#1b7a3a]">Cliente pagou {formatPrice(Number(order.delivery_fee))} de entrega (Entregador Pá Pum)</p>}
+            {order.free_shipping != null && !Number(order.courier_fee_total ?? 0) && (
               <p className={`text-xs font-bold mt-1 ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#b4432d]'}`}>
                 {order.free_shipping ? 'Frete grátis: não cobre a entrega' : 'Frete a combinar com o cliente'}
               </p>
@@ -203,6 +210,8 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes }: {
             <p className="text-sm text-[#555]">{order.client_name}</p>
             <p className="text-xs text-[#aaa]">{order.client_email}</p>
           </div>
+
+          <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} />
 
           {/* Chat com o cliente */}
           <button onClick={onChat}
@@ -265,6 +274,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
     void refreshUnread();
   };
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
+  const { byOrder: deliveries, reload: reloadDeliveries } = useStoreDeliveries(restaurantId);
 
   return (
     <div className="bg-white rounded-2xl shadow-sm p-6 mt-5 animate-fade-in-up">
@@ -308,6 +318,8 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         </div>
       </div>
 
+      <CourierStoreCard restaurantId={restaurantId} />
+
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2].map(i => <div key={i} className="skeleton h-16" />)}
@@ -321,7 +333,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         ) : (
           <div className="space-y-3">
             {activeOrders.map(order => (
-              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} acceptMinutes={acceptMinutes} />
+              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} acceptMinutes={acceptMinutes} delivery={deliveries[order.id]} onDeliveryChange={reloadDeliveries} />
             ))}
           </div>
         )
@@ -334,7 +346,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         ) : (
           <div className="space-y-3">
             {historyOrders.map(order => (
-              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} acceptMinutes={acceptMinutes} />
+              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} acceptMinutes={acceptMinutes} delivery={deliveries[order.id]} onDeliveryChange={reloadDeliveries} />
             ))}
           </div>
         )

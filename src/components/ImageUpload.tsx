@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 
 /** Reduz a foto no próprio aparelho (máx. 1200px, WebP): carrega muito mais rápido no app. */
-async function compressImage(file: File, maxSide = 1200, quality = 0.82): Promise<Blob> {
+export async function compressImage(file: File, maxSide = 1200, quality = 0.82): Promise<Blob> {
   if (file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
   try {
     const bitmap = await createImageBitmap(file);
