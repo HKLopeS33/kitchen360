@@ -1,94 +1,27 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Clock, CheckCircle, XCircle, ChevronDown, ChevronUp, Package, History, MessageCircle } from 'lucide-react';
-import { toast } from 'sonner';
 import { useRestaurantOrders, type Order, type OrderStatus } from '../helpers/useOrders';
 import { OrderChat, chatOpen } from './OrderChat';
 import { useUnreadChats } from '../helpers/useOrderChat';
-import { supabase } from '../lib/supabase';
+import { SoldOutButton, useAutoCancelMinutes, AcceptCountdown, STATUS_LABELS, STATUS_COLORS, NEXT_LABEL, formatPrice, useOrderActions } from './orderShared';
 import { CourierStoreCard, DeliveryBadge, OrderCourierBox } from './CourierStore';
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
+import { OrdersDesk } from './OrdersDesk';
 
-/** Esgota (ou volta a vender) um item do cardápio direto do pedido. */
-function SoldOutButton({ itemId, name }: { itemId?: string; name: string }) {
-  const [off, setOff] = useState(false);
-  const [busy, setBusy] = useState(false);
-  if (!itemId) return null;
-  async function toggle() {
-    setBusy(true);
-    const { error } = await supabase.from('menu_items').update({ available: off }).eq('id', itemId);
-    setBusy(false);
-    if (error) { toast.error('Não foi possível alterar o item.'); return; }
-    toast.success(off ? `"${name}" voltou ao cardápio.` : `"${name}" marcado como esgotado. Não aparece mais para novos pedidos.`);
-    setOff(!off);
-  }
-  return (
-    <button type="button" onClick={toggle} disabled={busy}
-      className={`ml-2 align-middle text-[10px] font-bold uppercase rounded-full px-2 py-0.5 border disabled:opacity-50 ${off ? 'border-green-300 text-green-700 bg-green-50' : 'border-gray-200 text-[#999] hover:border-red-300 hover:text-red-600'}`}>
-      {off ? 'Voltar a vender' : 'Esgotou'}
-    </button>
-  );
-}
-
-/** Tempo para aceitar o pedido antes do cancelamento automático. */
-function useAutoCancelMinutes() {
-  const [min, setMin] = useState(5);
+/** Computador (tela larga): painel lista + detalhe. Celular/tablet: cards. */
+function useIsDesktop() {
+  const q = '(min-width: 1280px)';
+  const [on, setOn] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches);
   useEffect(() => {
-    void supabase.from('app_settings').select('value').eq('key', 'auto_cancel_minutes').maybeSingle()
-      .then(({ data }) => { const n = Number(data?.value); if (n > 0) setMin(n); });
+    const m = window.matchMedia(q);
+    const f = () => setOn(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
   }, []);
-  return min;
+  return on;
 }
 
-/** "Aceite em 3:42" — conta regressiva até o cancelamento automático. */
-function AcceptCountdown({ since, minutes }: { since: string; minutes: number }) {
-  const deadline = new Date(since).getTime() + minutes * 60 * 1000;
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const left = Math.max(0, Math.floor((deadline - now) / 1000));
-  const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, '0');
-  const urgent = left <= 60;
-  return (
-    <div className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold ${urgent ? 'bg-[#d90b12] text-white animate-pulse' : 'bg-[#fff3cc] text-[#7a4d00]'}`}>
-      <Clock size={13} />
-      {left > 0
-        ? <span>Aceite em <b className="tabular-nums">{mm}:{ss}</b> — depois disso o pedido é cancelado, estornado e a loja fecha.</span>
-        : <span>Tempo esgotado: o pedido será cancelado automaticamente.</span>}
-    </div>
-  );
-}
-
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  awaiting_payment: 'Aguardando pagamento',
-  pending:   'Aguardando',
-  preparing: 'Preparando',
-  ready:     'Saiu p/ entrega',
-  delivered: 'Entregue',
-  cancelled: 'Cancelado',
-};
-
-const STATUS_COLORS: Record<OrderStatus, string> = {
-  awaiting_payment: 'bg-orange-50 text-orange-600 border-orange-200',
-  pending:   'bg-yellow-50 text-yellow-700 border-yellow-200',
-  preparing: 'bg-blue-50 text-blue-700 border-blue-200',
-  ready:     'bg-[#e6f6ea] text-[#1b7a3a] border-[#bfe5c9]',
-  delivered: 'bg-gray-50 text-gray-500 border-gray-200',
-  cancelled: 'bg-red-50 text-red-600 border-red-200',
-};
-
-const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
-  pending:   'preparing',
-  preparing: 'ready',
-  ready:     'delivered',
-};
-
-const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
-  pending:   'Iniciar preparo',
-  preparing: 'Saiu para entrega 🛵',
-  ready:     'Confirmar entrega',
-};
-
-function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 function formatDate(d: string) {
   return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
@@ -98,31 +31,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
   delivery?: Delivery; onDeliveryChange: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [updating, setUpdating] = useState(false);
-
-  // Com entregador Pá Pum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
-  const courierBusy = delivery?.status === 'accepted' || delivery?.status === 'picked_up';
-  const next = courierBusy ? undefined : NEXT_STATUS[order.status];
-
-  async function handleAdvance() {
-    if (!next) return;
-    setUpdating(true);
-    try {
-      await onUpdateStatus(order.id, next);
-      toast.success(`Pedido #${order.order_number} → ${STATUS_LABELS[next]}`);
-    } catch { toast.error('Erro ao atualizar status'); }
-    finally { setUpdating(false); }
-  }
-
-  async function handleCancel() {
-    if (!confirm(`Cancelar pedido #${order.order_number}?`)) return;
-    setUpdating(true);
-    try {
-      await onUpdateStatus(order.id, 'cancelled');
-      toast.success(`Pedido #${order.order_number} cancelado.`);
-    } catch { toast.error('Erro ao cancelar pedido'); }
-    finally { setUpdating(false); }
-  }
+  const { next, updating, advance: handleAdvance, cancel: handleCancel } = useOrderActions(order, delivery, onUpdateStatus);
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden card-hover animate-fade-in-up">
@@ -275,6 +184,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
   };
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
   const { byOrder: deliveries, reload: reloadDeliveries } = useStoreDeliveries(restaurantId);
+  const desktop = useIsDesktop();
 
   return (
     <div className="bg-white rounded-2xl shadow-sm p-6 mt-5 animate-fade-in-up">
@@ -324,6 +234,10 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         <div className="space-y-3">
           {[1, 2].map(i => <div key={i} className="skeleton h-16" />)}
         </div>
+      ) : desktop ? (
+        <OrdersDesk restaurantId={restaurantId} orders={tab === 'active' ? activeOrders : historyOrders} history={tab === 'history'}
+          onUpdateStatus={updateStatus} unread={unread} onChat={setChatOrderId} acceptMinutes={acceptMinutes}
+          deliveries={deliveries} onDeliveryChange={reloadDeliveries} />
       ) : tab === 'active' ? (
         activeOrders.length === 0 ? (
           <div className="text-center py-10 text-[#bbb]">

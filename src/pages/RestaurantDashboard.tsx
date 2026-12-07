@@ -273,7 +273,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
       <NewOrderBanner alerts={alerts} onView={viewNewOrders} />
       {/* Header */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
-        <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-4 flex items-center justify-between">
+        <div className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' ? 'xl:max-w-6xl 2xl:max-w-[1400px]' : ''} mx-auto safe-px py-4 flex items-center justify-between`}>
           <Link to="/restaurantes" className="flex items-center gap-2 text-[#d90b12] font-bold text-lg">
             <img src={logo} alt="Pá Pum" className="h-10 w-auto object-contain" />
           </Link>
@@ -295,7 +295,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
         </div>
       </header>
 
-      <main className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-6">
+      <main className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' ? 'xl:max-w-6xl 2xl:max-w-[1400px]' : ''} mx-auto safe-px py-6`}>
 
         {/* Cabeçalho com nome + status */}
         <div className="flex items-center justify-between mb-5">

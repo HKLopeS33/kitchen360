@@ -123,7 +123,7 @@ function Elapsed({ since }: { since: string }) {
 }
 
 /** Dentro do pedido: pedir/cancelar entregador e acompanhar a corrida. */
-export function OrderCourierBox({ orderId, status, delivery, onChanged }: { orderId: string; status: string; delivery?: Delivery; onChanged: () => void }) {
+export function OrderCourierBox({ orderId, status, delivery, onChanged, card }: { orderId: string; status: string; delivery?: Delivery; onChanged: () => void; card?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [courier, setCourier] = useState<string | null>(null);
   useEffect(() => {
@@ -157,8 +157,8 @@ export function OrderCourierBox({ orderId, status, delivery, onChanged }: { orde
   }
 
   return (
-    <div className="rounded-xl border border-[#ece7dc] bg-[#fbfaf7] p-3">
-      <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-2 flex items-center gap-1"><Bike size={13} /> Entregador Pá Pum</p>
+    <div className={card ? 'rounded-2xl bg-white shadow-sm p-5' : 'rounded-xl border border-[#ece7dc] bg-[#fbfaf7] p-3'}>
+      <p className={`text-xs font-bold uppercase tracking-wider text-[#999] flex items-center gap-1 ${card ? 'mb-3' : 'mb-2'}`}><Bike size={13} /> Entregador Pá Pum</p>
       {!active ? (
         <button onClick={() => void request()} disabled={busy} className="w-full h-11 rounded-xl bg-[#1a1a1a] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Bike size={16} />} Pedir entregador
@@ -170,14 +170,19 @@ export function OrderCourierBox({ orderId, status, delivery, onChanged }: { orde
           <button onClick={() => void cancel()} disabled={busy} className="text-xs font-bold text-red-500">Cancelar</button>
         </div>
       ) : (
-        <div className="space-y-2">
-          <p className="text-sm text-[#1a1a1a]">
-            <b>{courier ?? 'Entregador'}</b>{' '}
-            {delivery!.status === 'accepted' ? 'está a caminho da loja.' : delivery!.status === 'picked_up' ? 'retirou e está levando ao cliente.' : 'entregou o pedido.'}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Photo path={delivery!.pickup_photo} label="Retirada" />
-            <Photo path={delivery!.dropoff_photo} label="Entrega" />
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="w-12 h-12 rounded-full bg-[#d90b12] text-white flex items-center justify-center shrink-0"><Bike size={20} /></span>
+            <span className="min-w-0">
+              <span className="block font-bold text-[16px] text-[#1a1a1a] truncate">{courier ?? 'Entregador'}</span>
+              <span className={`block text-[13px] font-semibold ${delivery!.status === 'delivered' ? 'text-[#1b7a3a]' : 'text-[#1d5fd1]'}`}>
+                {delivery!.status === 'accepted' ? 'A caminho da loja' : delivery!.status === 'picked_up' ? 'Retirou · levando ao cliente' : 'Entregou o pedido'}
+              </span>
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {delivery!.pickup_photo ? <Photo path={delivery!.pickup_photo} label="Retirada" /> : <span className="h-14 rounded-xl bg-[#f5f3ef] text-[12px] text-[#aaa] flex items-center justify-center gap-1"><Camera size={14} /> Foto retirada</span>}
+            {delivery!.dropoff_photo ? <Photo path={delivery!.dropoff_photo} label="Entrega" /> : <span className="h-14 rounded-xl bg-[#f5f3ef] text-[12px] text-[#aaa] flex items-center justify-center gap-1"><Camera size={14} /> Foto entrega</span>}
           </div>
           {delivery!.status === 'accepted' && <button onClick={() => void cancel()} disabled={busy} className="text-xs font-bold text-red-500">Cancelar entregador</button>}
         </div>
