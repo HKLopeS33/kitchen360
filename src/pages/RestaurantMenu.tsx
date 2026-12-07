@@ -152,29 +152,11 @@ export function RestaurantMenu() {
   const categories = Object.keys(grouped);
   const catLabel = (c: string) => c;
 
-  // Abas de categoria: destaca a seção visível e rola até a escolhida.
-  const [activeCat, setActiveCat] = useState(0);
+  // Filtro por categoria: -1 = Todos; tocar numa categoria mostra só os itens dela.
+  const [activeCat, setActiveCat] = useState(-1);
   const tabsRef = useRef<HTMLDivElement>(null);
-  const lockUntil = useRef(0); // enquanto a página rola até a aba tocada, a marcação não muda
   const catKey = categories.join('|');
-  useEffect(() => {
-    if (!categories.length) return;
-    const els = categories.map((_, i) => document.getElementById(`sec-${i}`)).filter(Boolean) as HTMLElement[];
-    const io = new IntersectionObserver(entries => {
-      if (Date.now() < lockUntil.current) return;
-      const vis = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (vis) setActiveCat(Number((vis.target as HTMLElement).dataset.idx));
-    }, { rootMargin: '-120px 0px -60% 0px' });
-    els.forEach(el => io.observe(el));
-    // No fim da página, a última categoria fica marcada (seções curtas nunca chegam ao topo).
-    const onScroll = () => {
-      if (Date.now() < lockUntil.current) return;
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) setActiveCat(categories.length - 1);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { io.disconnect(); window.removeEventListener('scroll', onScroll); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catKey]);
+  useEffect(() => { setActiveCat(-1); }, [catKey]);
   useEffect(() => {
     // Rola só a barra de abas na horizontal (scrollIntoView interrompia a rolagem da página no celular).
     const bar = tabsRef.current;
@@ -183,10 +165,14 @@ export function RestaurantMenu() {
   }, [activeCat]);
   const goTo = (i: number) => {
     setActiveCat(i);
-    lockUntil.current = Date.now() + 1200;
-    const el = document.getElementById(`sec-${i}`);
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 64, behavior: 'smooth' });
+    // Se a lista já passou do topo, volta para o começo dela (as pílulas ficam fixas no topo).
+    const anchor = document.getElementById('menu-top');
+    if (anchor) {
+      const top = anchor.getBoundingClientRect().top + window.scrollY;
+      if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+    }
   };
+  const visibleCats = activeCat >= 0 && categories[activeCat] ? [categories[activeCat]] : categories;
 
   const share = async () => {
     if (!id) return;
@@ -467,16 +453,17 @@ export function RestaurantMenu() {
             </section>
           )}
 
-          {/* Categorias em pílulas (fixas ao rolar) */}
+          <div id="menu-top" aria-hidden className="h-0" />
+          {/* Categorias em pílulas (fixas ao rolar); tocar numa mostra só os itens dela */}
           {!loadingMenu && categories.length > 1 && (
             <div className="sticky top-0 z-20 -mx-4 px-4 sm:mx-0 sm:px-0 mt-5 py-2.5 bg-[#f7f5f0]/95 backdrop-blur-md">
               <div ref={tabsRef} role="tablist" aria-label={`Categorias: ${words.Title.toLowerCase()}`} className="relative flex gap-2 overflow-x-auto scrollbar-none">
-                {categories.map((c, i) => (
-                  <button key={c} role="tab" aria-selected={activeCat === i} data-tab={i} onClick={() => goTo(i)}
+                {[{ c: 'Todos', i: -1 }, ...categories.map((c, i) => ({ c, i }))].map(({ c, i }) => (
+                  <button key={`${i}-${c}`} role="tab" aria-selected={activeCat === i} data-tab={i} onClick={() => goTo(activeCat === i && i >= 0 ? -1 : i)}
                     className={`shrink-0 h-9 px-4 rounded-full text-[13px] whitespace-nowrap transition-colors ${
                       activeCat === i ? 'bg-[#1a1a1a] text-white font-bold' : 'bg-white text-[#555] font-semibold border border-[#ebe6dc] hover:text-[#1a1a1a]'
                     }`}>
-                    {catLabel(c)}
+                    {i < 0 ? c : catLabel(c)}
                   </button>
                 ))}
               </div>
@@ -493,8 +480,8 @@ export function RestaurantMenu() {
             </div>
           ) : (
             <div className="mt-3 space-y-6">
-              {categories.map((cat, ci) => (
-                <section key={cat} id={`sec-${ci}`} data-idx={ci} className="scroll-mt-20">
+              {visibleCats.map(cat => (
+                <section key={cat} className="animate-fade-in-up">
                   <h2 className="text-[17px] font-black tracking-tight mb-3 text-[#1a1a1a]">{catLabel(cat)}</h2>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {grouped[cat].map(item => (
@@ -532,7 +519,7 @@ export function RestaurantMenu() {
             </div>
           )}
 
-          {/* Espaço para a última categoria conseguir chegar ao topo ao tocar na aba */}
+          {/* Espaço para a lista filtrada não "pular" quando a categoria tem poucos itens */}
           {!loadingMenu && categories.length > 1 && reviews.length === 0 && <div aria-hidden className="h-[45vh]" />}
 
           {/* Avaliações dos clientes */}
