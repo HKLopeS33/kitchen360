@@ -31,12 +31,12 @@ function rowBadge(o: Order, d?: Delivery): { label: string; cls: string } {
   return { label: 'Preparo', cls: 'bg-blue-50 text-blue-700' };
 }
 
-function useNow(ms = 15000) {
+export function useNow(ms = 15000) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
   return now;
 }
-function ago(since: string, now: number) {
+export function ago(since: string, now: number) {
   const min = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60000));
   if (min < 1) return 'agora';
   if (min < 60) return `${min} min`;
@@ -45,7 +45,7 @@ function ago(since: string, now: number) {
 const hhmm = (d: string) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const itemsLine = (o: Order) => o.items.map(i => `${i.quantity}× ${i.name}`).join(', ');
 
-function payLabel(o: Order) {
+export function payLabel(o: Order) {
   const m = o.payment_method === 'pix' ? 'Pix' : o.payment_method === 'card' || o.payment_method === 'credit_card' ? 'Cartão' : o.payment_method ? o.payment_method : '';
   const s = o.payment_status === 'approved' ? 'aprovado' : o.payment_status === 'pending' ? 'pendente' : '';
   return [m, s].filter(Boolean).join(' ');
@@ -86,18 +86,18 @@ function Steps({ order, delivery }: { order: Order; delivery?: Delivery }) {
   else if (s === 'ready') level = courier ? (delivery!.status === 'picked_up' ? 4 : delivery!.status === 'searching' ? 2 : 3) : 3;
   else if (s === 'delivered') level = labels.length;
   return (
-    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0,1fr))` }}>
+    <div className="grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0,1fr))` }}>
       {labels.map((l, i) => (
         <div key={l}>
           <div className={`h-1.5 rounded-full ${i < level ? 'bg-[#d90b12]' : 'bg-[#ece7dc]'}`} />
-          <p className={`mt-2 text-[12px] font-bold ${i < level ? 'text-[#1a1a1a]' : 'text-[#aaa]'}`}>{l}</p>
+          <p className={`mt-2 text-[11px] sm:text-[12px] leading-tight font-bold ${i < level ? 'text-[#1a1a1a]' : 'text-[#aaa]'}`}>{l}</p>
         </div>
       ))}
     </div>
   );
 }
 
-function Detail({ order, delivery, onUpdateStatus, unread, onChat, acceptMinutes, onDeliveryChange, store, storeName }: {
+export function Detail({ order, delivery, onUpdateStatus, unread, onChat, acceptMinutes, onDeliveryChange, store, storeName }: {
   order: Order; delivery?: Delivery; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>; unread: number; onChat: () => void;
   acceptMinutes: number; onDeliveryChange: () => void; store: { lat: number; lng: number } | null; storeName?: string;
 }) {
@@ -127,9 +127,9 @@ function Detail({ order, delivery, onUpdateStatus, unread, onChat, acceptMinutes
     <div className="space-y-5 animate-fade-in-up" key={order.id}>
       {order.status === 'pending' && <div className="rounded-xl overflow-hidden"><AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} /></div>}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-[240px]">
           <p className="text-[13px] text-[#888]">Pedido · {hhmm(order.created_at)}{payLabel(order) ? ` · ${payLabel(order)}` : ''}</p>
-          <h2 className="text-[28px] leading-tight font-black text-[#1a1a1a] truncate">#{order.order_number} · {order.client_name || 'Cliente'}</h2>
+          <h2 className="text-[22px] sm:text-[28px] leading-tight font-black text-[#1a1a1a] truncate">#{order.order_number} · {order.client_name || 'Cliente'}</h2>
           <p className="text-sm text-[#666] flex items-start gap-1.5 mt-0.5"><MapPin size={15} className="mt-0.5 shrink-0" /> {order.delivery_address}</p>
         </div>
         <div className="flex gap-2 shrink-0">
@@ -197,18 +197,10 @@ function Detail({ order, delivery, onUpdateStatus, unread, onChat, acceptMinutes
   );
 }
 
-/** Painel de pedidos no computador: lista à esquerda, pedido aberto à direita. */
-export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unread, onChat, acceptMinutes, deliveries, onDeliveryChange }: {
-  restaurantId: string; orders: Order[]; history: boolean; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>;
-  unread: Record<string, number>; onChat: (id: string) => void; acceptMinutes: number;
-  deliveries: Record<string, Delivery>; onDeliveryChange: () => void;
-}) {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [selected, setSelected] = useState<string | null>(null);
+/** Nome e localização da loja (para o mapa e a comanda). */
+export function useStoreInfo(restaurantId: string) {
   const [store, setStore] = useState<{ lat: number; lng: number } | null>(null);
   const [storeName, setStoreName] = useState<string>();
-  const now = useNow();
-
   useEffect(() => {
     supabase.from('restaurants').select('name, lat, lng').eq('id', restaurantId).maybeSingle().then(({ data, error }) => {
       if (error) {
@@ -220,6 +212,20 @@ export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unre
       setStore(d?.lat != null && d?.lng != null ? { lat: d.lat, lng: d.lng } : null);
     });
   }, [restaurantId]);
+
+  return { store, storeName };
+}
+
+/** Painel de pedidos no computador: lista à esquerda, pedido aberto à direita. */
+export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unread, onChat, acceptMinutes, deliveries, onDeliveryChange }: {
+  restaurantId: string; orders: Order[]; history: boolean; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>;
+  unread: Record<string, number>; onChat: (id: string) => void; acceptMinutes: number;
+  deliveries: Record<string, Delivery>; onDeliveryChange: () => void;
+}) {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [selected, setSelected] = useState<string | null>(null);
+  const { store, storeName } = useStoreInfo(restaurantId);
+  const now = useNow();
 
   useEffect(() => { setFilter('all'); }, [history]);
 

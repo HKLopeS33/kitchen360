@@ -8,6 +8,7 @@ import { SoldOutButton, useAutoCancelMinutes, AcceptCountdown, STATUS_LABELS, ST
 import { CourierStoreCard, DeliveryBadge, OrderCourierBox } from './CourierStore';
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk } from './OrdersDesk';
+import { OrdersMobile } from './OrdersMobile';
 
 /** Computador (tela larga): painel lista + detalhe. Celular/tablet: cards. */
 function useIsDesktop() {
@@ -239,16 +240,13 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
           onUpdateStatus={updateStatus} unread={unread} onChat={setChatOrderId} acceptMinutes={acceptMinutes}
           deliveries={deliveries} onDeliveryChange={reloadDeliveries} />
       ) : tab === 'active' ? (
-        activeOrders.length === 0 ? (
+        activeOrders.length > 0 ? (
+          <OrdersMobile restaurantId={restaurantId} orders={activeOrders} onUpdateStatus={updateStatus} unread={unread}
+            onChat={setChatOrderId} acceptMinutes={acceptMinutes} deliveries={deliveries} onDeliveryChange={reloadDeliveries} />
+        ) : (
           <div className="text-center py-10 text-[#bbb]">
             <Clock size={36} className="mx-auto mb-2 opacity-40" />
             <p className="text-sm">Nenhum pedido ativo no momento</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {activeOrders.map(order => (
-              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} acceptMinutes={acceptMinutes} delivery={deliveries[order.id]} onDeliveryChange={reloadDeliveries} />
-            ))}
           </div>
         )
       ) : (
