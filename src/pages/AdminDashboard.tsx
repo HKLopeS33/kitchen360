@@ -185,7 +185,7 @@ export function AdminDashboard() {
             </button>
           </div>
         </div>
-        <nav className="max-w-2xl lg:max-w-3xl mx-auto safe-px flex gap-1 overflow-x-auto pb-2 -mt-0.5">
+        <nav className="max-w-2xl lg:max-w-3xl mx-auto safe-px flex gap-1 overflow-x-auto sm:overflow-visible sm:flex-wrap pb-2 -mt-0.5">
           {TABS.map(t => {
             const I = t.icon;
             return (
