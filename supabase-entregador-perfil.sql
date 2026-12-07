@@ -40,5 +40,26 @@ begin
   return new;
 end $$;
 
+-- CPF já cadastrado em OUTRA conta? Devolve o e-mail mascarado dessa conta
+-- (ex.: he***@gmail.com) para o entregador entrar com ela em vez de duplicar.
+create or replace function public.courier_cpf_in_use(p_cpf text)
+returns text language plpgsql stable security definer set search_path = public as $$
+declare v_email text;
+begin
+  if auth.uid() is null then return null; end if;
+  select coalesce(p.email, u.email) into v_email
+    from public.couriers c
+    left join public.profiles p on p.id = c.user_id
+    left join auth.users u on u.id = c.user_id
+   where regexp_replace(c.cpf, '\D', '', 'g') = regexp_replace(coalesce(p_cpf, ''), '\D', '', 'g')
+     and c.user_id <> auth.uid()
+   order by (c.status = 'approved') desc, c.created_at
+   limit 1;
+  if v_email is null then return null; end if;
+  return left(split_part(v_email, '@', 1), 2) || '***@' || split_part(v_email, '@', 2);
+end $$;
+revoke all on function public.courier_cpf_in_use(text) from public, anon;
+grant execute on function public.courier_cpf_in_use(text) to authenticated;
+
 notify pgrst, 'reload schema';
 select 'ok' as perfil_entregador;

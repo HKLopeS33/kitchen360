@@ -87,11 +87,18 @@ export function AdminCouriers() {
   const [busy, setBusy] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [docsOf, setDocsOf] = useState<string | null>(null);
+  const [emails, setEmails] = useState<Record<string, string>>({});
 
   async function load() {
     const { data, error } = await supabase.from('couriers').select('*').order('created_at', { ascending: false });
     if (error) { setMissing(true); setList([]); return; }
-    setList((data as Courier[]) ?? []);
+    const rows = (data as Courier[]) ?? [];
+    setList(rows);
+    // E-mail da conta de login de cada entregador (para achar a conta certa no suporte).
+    if (rows.length) {
+      const { data: ps } = await supabase.from('profiles').select('id, email').in('id', rows.map(r => r.user_id));
+      setEmails(Object.fromEntries(((ps as { id: string; email: string }[]) ?? []).map(p => [p.id, p.email])));
+    }
     const { data: b } = await supabase.rpc('admin_courier_balances');
     setBalances((b as Balance[]) ?? []);
   }
@@ -150,6 +157,11 @@ export function AdminCouriers() {
                   <p className="font-bold text-[#1a1a1a]">{c.name}</p>
                   <p className="text-xs text-[#777]">CPF {c.cpf} · {c.phone} · {c.city}/{c.state}</p>
                   <p className="text-xs text-[#777]">{vehicleLabel(c.vehicle)}{c.plate ? ` · ${c.plate}` : ''} · Pix: {c.pix_key}</p>
+                  {emails[c.user_id] && <p className="text-xs text-[#777]">Conta: <b>{emails[c.user_id]}</b></p>}
+                  {(() => {
+                    const dup = list.find(o => o.user_id !== c.user_id && o.cpf.replace(/\D/g, '') === c.cpf.replace(/\D/g, ''));
+                    return dup ? <p className="text-xs font-semibold text-[#b4432d] mt-1">⚠ Mesmo CPF de {dup.name} ({dup.status === 'approved' ? 'aprovado' : dup.status}){emails[dup.user_id] ? `, conta ${emails[dup.user_id]}` : ''}. Pode ser conta duplicada: recuse esta e oriente a entrar com a conta original.</p> : null;
+                  })()}
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => void decide(c, true)} disabled={busy === c.user_id} className="h-9 px-3 rounded-lg bg-[#2e9e4f] text-white text-sm font-bold flex items-center gap-1 disabled:opacity-50"><Check size={15} /> Aprovar</button>
@@ -204,6 +216,7 @@ export function AdminCouriers() {
                       </span>
                     </p>
                     <p className="text-xs text-[#777]">{c.city}/{c.state} · {vehicleLabel(c.vehicle)}{c.plate ? ` ${c.plate}` : ''} · {c.phone} · {bal?.deliveries ?? 0} corridas</p>
+                    {emails[c.user_id] && <p className="text-xs text-[#999]">Conta: {emails[c.user_id]}</p>}
                   </div>
                   <button onClick={() => setDocsOf(docsOf === c.user_id ? null : c.user_id)} className="text-xs font-bold text-[#555] underline">{docsOf === c.user_id ? 'Ocultar documentos' : 'Documentos'}</button>
                   {docsOf === c.user_id && (

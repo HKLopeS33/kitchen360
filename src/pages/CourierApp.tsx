@@ -178,6 +178,7 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
   });
   const [terms, setTerms] = useState(!!current);
   const [busy, setBusy] = useState(false);
+  const [dupEmail, setDupEmail] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(p => ({ ...p, [k]: e.target.value }));
   const needsCnh = f.vehicle !== 'bike';
 
@@ -191,6 +192,11 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
     if (!f.selfie_photo) { toast.error('Envie uma selfie'); return; }
     if (!terms) { toast.error('Aceite o termo do entregador'); return; }
     setBusy(true);
+    // CPF já cadastrado em outra conta: orienta a entrar com ela (evita cadastro duplicado).
+    if (!current) {
+      const { data: owner, error: dupErr } = await supabase.rpc('courier_cpf_in_use', { p_cpf: cpf });
+      if (!dupErr && owner) { setBusy(false); setDupEmail(String(owner)); return; }
+    }
     const row = {
       user_id: user.id, name: f.name.trim(), phone: f.phone.trim(), cpf, city: f.city.trim(), state: f.state.trim().toUpperCase().slice(0, 2),
       vehicle: f.vehicle, plate: f.plate.trim().toUpperCase() || null, pix_key: f.pix_key.trim(), cnh_photo: f.cnh_photo, selfie_photo: f.selfie_photo,
@@ -206,6 +212,13 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {dupEmail && (
+        <div className="rounded-2xl bg-[#fff4d6] border border-[#f1d58a] p-4 text-sm text-[#5c4a1a]">
+          <p className="font-bold text-[#1a1a1a]">Você já tem cadastro de entregador</p>
+          <p className="mt-1">Este CPF está cadastrado na conta <b>{dupEmail}</b>. Saia e entre com esse e-mail para ver suas corridas.</p>
+          <p className="mt-1 text-[12px]">Esqueceu a senha? Use “Esqueci minha senha” na tela de entrar. Não reconhece esse e-mail? Fale com o suporte do Pá Pum.</p>
+        </div>
+      )}
       {current?.status === 'rejected' && (
         <div className="rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-800">
           <p className="font-bold flex items-center gap-1.5"><XCircle size={16} /> Cadastro não aprovado</p>
