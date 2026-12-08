@@ -5,7 +5,7 @@ import {
   Store, ToggleLeft, ToggleRight,
   Eye, Plus, Trash2, Pencil, X, Check,
   Package, UtensilsCrossed, EyeOff,
-  Share2, Copy, ShieldCheck, Tag, Calendar, ChevronRight, ChevronUp, ChevronDown, GripVertical, CopyPlus, Percent, Clock,
+  Share2, ShieldCheck, Tag, Calendar, ChevronRight, ChevronUp, ChevronDown, GripVertical, CopyPlus, Percent, Clock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
@@ -21,7 +21,6 @@ import { RestaurantDetailsForm, type RestaurantDetails } from '../components/Res
 import { ItemOptionsEditor } from '../components/ItemOptionsEditor';
 import { CouponRequestCard } from '../components/CouponRequestCard';
 import { isOpenNow, useNow } from '../helpers/storeHours';
-import { storeUrl } from '../helpers/siteUrl';
 import { NewOrderBanner } from '../components/OrderAlerts';
 import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect';
 import { useNewOrderAlerts } from '../helpers/useNewOrderAlerts';
@@ -30,6 +29,7 @@ import type { MenuItem } from '../lib/supabase';
 import { MenuHelpCard, sendStoreWishes } from '../components/StoreRequests';
 import { WeekdayPicker, weekdaysLabel, timeLabel, hhmm, duplicateMenuItem, BulkPriceDialog } from '../components/MenuTools';
 import logo from '../assets/logo.webp';
+import { ShareStoreArt } from '../components/ShareStoreArt';
 
 type Tab = 'pedidos' | 'cardapio' | 'promocoes';
 
@@ -42,6 +42,7 @@ export function RestaurantDashboard() {
   const [searchParams] = useSearchParams();
   const now = useNow();
   const initialTab = searchParams.get('aba');
+  const [shareOpen, setShareOpen] = useState(false);
   const [tab, setTab] = useState<Tab>(
     initialTab === 'cardapio' || initialTab === 'promocoes' ? initialTab : 'pedidos',
   );
@@ -437,24 +438,15 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-sm text-[#1a1a1a]">Compartilhe sua loja</p>
-                <p className="text-xs text-[#999] truncate">Envie o link direto da sua página para seus clientes</p>
+                <p className="text-xs text-[#999] truncate">Arte para stories e status + link da sua página</p>
               </div>
               <button
-                onClick={async () => {
-                  const url = storeUrl(restaurant.id);
-                  try {
-                    if (navigator.share) {
-                      await navigator.share({ title: restaurant.name, text: `Confira ${restaurant.name} no Pá Pum!`, url });
-                    } else {
-                      await navigator.clipboard.writeText(url);
-                      toast.success('Link copiado!');
-                    }
-                  } catch { /* usuário cancelou o compartilhamento */ }
-                }}
+                onClick={() => setShareOpen(true)}
                 className="shrink-0 flex items-center gap-1.5 text-xs font-bold px-3.5 py-2.5 rounded-xl bg-[#d90b12] text-white hover:bg-[#b8070d] transition-colors"
               >
-                <Copy size={14} /> Copiar link
+                <Share2 size={14} /> Compartilhar
               </button>
+              {shareOpen && <ShareStoreArt store={restaurant} onClose={() => setShareOpen(false)} />}
             </div>
 
             {/* Tabs de navegação */}
