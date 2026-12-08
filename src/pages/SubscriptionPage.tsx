@@ -243,7 +243,7 @@ export function SubscriptionPage() {
             </div>
             <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
               <span className="text-[#777]">Plano</span>
-              <span className="font-semibold text-[#1a1a1a]">Mensal — Pá Pum</span>
+              <span className="font-semibold text-[#1a1a1a]">Mensal — PaPum</span>
             </div>
             <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
               <span className="text-[#777]">Valor da mensalidade</span>

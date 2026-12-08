@@ -78,7 +78,7 @@ export function MercadoPagoConnect({ restaurant, onChanged }: { restaurant: Rest
           <p className="text-xs text-[#5e5e5e] leading-relaxed">
             Sua conta Mercado Pago está conectada{since ? ` desde ${since}` : ''}. O dinheiro de cada pedido cai
             direto na sua conta. O Mercado Pago separa automaticamente a comissão de <strong>{pctLabel(pct)}</strong> do
-            Pá Pum.
+            PaPum.
           </p>
           <button onClick={disconnect} disabled={busy}
             className="text-xs font-semibold text-[#6b6b6b] hover:text-red-600 flex items-center gap-1.5 disabled:opacity-60">
@@ -92,9 +92,9 @@ export function MercadoPagoConnect({ restaurant, onChanged }: { restaurant: Rest
             crédito</strong> direto na sua conta.
           </p>
           <ul className="text-xs text-[#5e5e5e] space-y-1.5">
-            <li className="flex gap-2"><CheckCircle2 size={14} className="text-[#c4080f] shrink-0 mt-px" /> Você entra na sua conta do Mercado Pago e autoriza o Pá Pum. Não precisa copiar chave nenhuma.</li>
+            <li className="flex gap-2"><CheckCircle2 size={14} className="text-[#c4080f] shrink-0 mt-px" /> Você entra na sua conta do Mercado Pago e autoriza o PaPum. Não precisa copiar chave nenhuma.</li>
             <li className="flex gap-2"><CheckCircle2 size={14} className="text-[#c4080f] shrink-0 mt-px" /> O valor de cada pedido cai direto na sua conta.</li>
-            <li className="flex gap-2"><CheckCircle2 size={14} className="text-[#c4080f] shrink-0 mt-px" /> A comissão de {pctLabel(pct)} do Pá Pum é separada automaticamente pelo Mercado Pago.</li>
+            <li className="flex gap-2"><CheckCircle2 size={14} className="text-[#c4080f] shrink-0 mt-px" /> A comissão de {pctLabel(pct)} do PaPum é separada automaticamente pelo Mercado Pago.</li>
           </ul>
           <button onClick={connect} disabled={busy}
             className="w-full h-12 rounded-xl bg-[#009ee3] hover:bg-[#008ac7] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 transition-colors">

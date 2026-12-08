@@ -18,7 +18,7 @@ export function Info() {
             <ArrowLeft size={22} />
           </Link>
           <Link to="/restaurantes" className="flex items-center gap-2">
-            <img src={logo} alt="Pá Pum" className="h-10 w-auto object-contain" />
+            <img src={logo} alt="PaPum" className="h-10 w-auto object-contain" />
           </Link>
         </div>
       </header>
@@ -33,7 +33,7 @@ export function Info() {
         </div>
 
         <p className="text-center text-xs text-[#bbb] mt-6">
-          Pá Pum · Pediu, pá pum, chegou!
+          PaPum · Pediu, pá pum, chegou!
         </p>
       </main>
     </div>

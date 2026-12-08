@@ -20,7 +20,7 @@ export function whatsappLink(store: { name?: string; whatsapp?: string | null; p
   let n = cleanWhatsapp(store.whatsapp);
   if (!n) { const p = cleanWhatsapp(store.phone); if (/^55\d{2}9\d{8}$/.test(p)) n = p; }
   if (!n) return null;
-  const text = encodeURIComponent(`Olá${store.name ? `, ${store.name}` : ''}! Vi sua loja no Pá Pum.`);
+  const text = encodeURIComponent(`Olá${store.name ? `, ${store.name}` : ''}! Vi sua loja no PaPum.`);
   return `https://wa.me/${n}?text=${text}`;
 }
 

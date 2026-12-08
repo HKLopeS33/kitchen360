@@ -150,7 +150,7 @@ export function Restaurants() {
         <div className={`${CONTAINER} pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-5 flex flex-col gap-3.5`}>
           <div className="flex items-center justify-between gap-3">
             <Link to="/" className="flex items-center min-w-0">
-              <img src={logo} alt="Pá Pum" width={60} height={45} className="h-11 w-auto object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.25)]" />
+              <img src={logo} alt="PaPum" width={60} height={45} className="h-11 w-auto object-contain shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.25)]" />
             </Link>
 
             <div className="flex items-center gap-2 shrink-0">

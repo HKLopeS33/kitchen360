@@ -12,8 +12,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
         id: '/',
-        name: 'Pá Pum — Delivery da sua cidade',
-        short_name: 'Pá Pum',
+        name: 'PaPum — Delivery da sua cidade',
+        short_name: 'PaPum',
         description: 'Peça dos estabelecimentos da sua cidade, com pagamento online via Pix ou cartão de crédito.',
         theme_color: '#D90B12',
         background_color: '#f7f5f0',

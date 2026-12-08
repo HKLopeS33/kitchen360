@@ -89,7 +89,7 @@ export function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).repla
 /** Avançar/cancelar o pedido (mesma regra no card do celular e no painel do computador). */
 export function useOrderActions(order: Order, delivery: Delivery | undefined, onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>) {
   const [updating, setUpdating] = useState(false);
-  // Com entregador Pá Pum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
+  // Com entregador PaPum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
   const courierBusy = delivery?.status === 'accepted' || delivery?.status === 'picked_up';
   const next = courierBusy ? undefined : NEXT_STATUS[order.status];
   async function advance() {

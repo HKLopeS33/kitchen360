@@ -23,7 +23,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
     body: (
       <>
         <P>
-          O <strong>Pá Pum</strong> ("nós", "nosso" ou "app") respeita a sua privacidade e está
+          O <strong>PaPum</strong> ("nós", "nosso" ou "app") respeita a sua privacidade e está
           comprometido em proteger os dados pessoais dos seus usuários, em conformidade com a
           <strong> Lei Geral de Proteção de Dados (LGPD – Lei nº 13.709/2018)</strong>. Esta política
           explica quais informações coletamos, como as usamos e quais são os seus direitos.
@@ -90,7 +90,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
   ajuda: {
     title: 'Central de Ajuda',
-    subtitle: 'Tire suas dúvidas sobre o Pá Pum',
+    subtitle: 'Tire suas dúvidas sobre o PaPum',
     body: (
       <>
         <SectionTitle>Como faço um pedido?</SectionTitle>
@@ -164,12 +164,12 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
   parcerias: {
     title: 'Parcerias',
-    subtitle: 'Cadastre seu estabelecimento no Pá Pum',
+    subtitle: 'Cadastre seu estabelecimento no PaPum',
     body: (
       <>
         <P>
           Tem um restaurante, mercado, loja de conveniência ou farmácia na sua cidade? Junte-se
-          ao Pá Pum e alcance ainda mais clientes na sua região!
+          ao PaPum e alcance ainda mais clientes na sua região!
         </P>
         <SectionTitle>Vantagens de ser parceiro</SectionTitle>
         <ul>
@@ -194,7 +194,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
   'trabalhe-conosco': {
     title: 'Trabalhe Conosco',
-    subtitle: 'Faça parte do time Pá Pum',
+    subtitle: 'Faça parte do time PaPum',
     body: (
       <>
         <P>
@@ -219,11 +219,11 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
   'politica-assinatura': {
     title: 'Política de uso e assinatura',
-    subtitle: 'Como funciona o acesso de estabelecimentos à plataforma Pá Pum',
+    subtitle: 'Como funciona o acesso de estabelecimentos à plataforma PaPum',
     body: (
       <>
         <P>
-          Para manter o Pá Pum no ar — servidores, suporte, melhorias contínuas e
+          Para manter o PaPum no ar — servidores, suporte, melhorias contínuas e
           divulgação para novos clientes — o plano dos estabelecimentos parceiros tem duas
           partes: uma <strong>mensalidade fixa</strong> e uma <strong>comissão sobre os pedidos
           pagos pelo app</strong>. Os valores são os mesmos para todos e aparecem na tela de
@@ -279,22 +279,22 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
   },
   'termo-entregador': {
     title: 'Termo do Entregador',
-    subtitle: 'Regras para entregadores parceiros do Pá Pum · Versão 1 · dezembro de 2026',
+    subtitle: 'Regras para entregadores parceiros do PaPum · Versão 1 · dezembro de 2026',
     body: (
       <>
         <P>
-          Este termo vale entre o <strong>Pá Pum</strong> (a plataforma) e o <strong>entregador parceiro</strong> que se
+          Este termo vale entre o <strong>PaPum</strong> (a plataforma) e o <strong>entregador parceiro</strong> que se
           cadastra em drive.papumdelivery.com.br. Ao marcar o aceite, o entregador declara que leu e concorda com tudo abaixo.
         </P>
         <SectionTitle>1. Relação entre as partes</SectionTitle>
         <ul>
           <Li>O entregador é <strong>autônomo e independente</strong>: escolhe quando fica disponível e quais corridas aceita. Não há vínculo de emprego, horário, exclusividade ou meta.</Li>
-          <Li>O Pá Pum apenas conecta lojas que pedem entregador aos entregadores disponíveis perto delas.</Li>
+          <Li>O PaPum apenas conecta lojas que pedem entregador aos entregadores disponíveis perto delas.</Li>
         </ul>
         <SectionTitle>2. Cadastro e aprovação</SectionTitle>
         <ul>
           <Li>Os dados (nome, CPF, telefone, veículo, placa, chave Pix) e as fotos (CNH e selfie) devem ser verdadeiros e do próprio entregador.</Li>
-          <Li>O cadastro só é liberado depois da análise do Pá Pum, que pode recusar, suspender ou bloquear contas com dados falsos, reclamações ou conduta inadequada.</Li>
+          <Li>O cadastro só é liberado depois da análise do PaPum, que pode recusar, suspender ou bloquear contas com dados falsos, reclamações ou conduta inadequada.</Li>
           <Li>A conta é pessoal: é proibido emprestar o acesso ou repassar corridas a outra pessoa.</Li>
         </ul>
         <SectionTitle>3. Veículo, documentos e trânsito</SectionTitle>
@@ -311,14 +311,14 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
         </ul>
         <SectionTitle>5. Valores e repasse</SectionTitle>
         <ul>
-          <Li>O valor de cada corrida aparece antes do aceite e é definido pelo Pá Pum.</Li>
-          <Li>Ao concluir a entrega, o valor entra no saldo do entregador, e o Pá Pum faz o repasse por Pix na chave cadastrada, na periodicidade informada no app.</Li>
+          <Li>O valor de cada corrida aparece antes do aceite e é definido pelo PaPum.</Li>
+          <Li>Ao concluir a entrega, o valor entra no saldo do entregador, e o PaPum faz o repasse por Pix na chave cadastrada, na periodicidade informada no app.</Li>
           <Li>Corridas não concluídas, canceladas ou com fraude comprovada não geram valor.</Li>
           <Li>O entregador é responsável pelos próprios tributos e contribuições como autônomo (por exemplo, MEI).</Li>
         </ul>
         <SectionTitle>6. Privacidade</SectionTitle>
         <ul>
-          <Li>Os documentos ficam em pasta privada, acessível só ao entregador e à equipe do Pá Pum, e são usados apenas para verificar o cadastro.</Li>
+          <Li>Os documentos ficam em pasta privada, acessível só ao entregador e à equipe do PaPum, e são usados apenas para verificar o cadastro.</Li>
           <Li>Os dados dos clientes (nome, endereço, telefone) só podem ser usados para fazer a entrega. É proibido guardá-los ou usá-los para outros fins.</Li>
         </ul>
         <SectionTitle>7. Alterações</SectionTitle>
@@ -328,19 +328,19 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
   },
   'termo-estabelecimento': {
     title: 'Termo do Estabelecimento',
-    subtitle: 'Contrato entre o Pá Pum e as lojas parceiras · Versão 1 · dezembro de 2026',
+    subtitle: 'Contrato entre o PaPum e as lojas parceiras · Versão 1 · dezembro de 2026',
     body: (
       <>
         <P>
-          Este termo define as regras entre o <strong>Pá Pum</strong> (a plataforma) e o
+          Este termo define as regras entre o <strong>PaPum</strong> (a plataforma) e o
           <strong> estabelecimento parceiro</strong> (a loja) que se cadastra para vender pelo app.
           Ao marcar o aceite no cadastro, a loja declara que leu e concorda com tudo abaixo.
         </P>
 
-        <SectionTitle>1. O que é o Pá Pum</SectionTitle>
+        <SectionTitle>1. O que é o PaPum</SectionTitle>
         <P>
-          O Pá Pum é uma plataforma de intermediação: exibe a loja e seu cardápio aos clientes da
-          cidade, recebe os pedidos e processa o pagamento online pelo Mercado Pago. O Pá Pum
+          O PaPum é uma plataforma de intermediação: exibe a loja e seu cardápio aos clientes da
+          cidade, recebe os pedidos e processa o pagamento online pelo Mercado Pago. O PaPum
           <strong> não produz, não vende e não entrega</strong> os produtos. Quem vende, prepara e entrega é a loja.
         </P>
 
@@ -379,11 +379,11 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
         <SectionTitle>7. Cupons e promoções</SectionTitle>
         <ul>
-          <Li><strong>Cupom pedido pela loja:</strong> só para lojas com a mensalidade paga e em dia, no máximo 1 pedido a cada 30 dias. O desconto é <strong>dividido 50/50</strong> entre o Pá Pum e a loja.</Li>
-          <Li><strong>Cupom oferecido pelo Pá Pum:</strong> a loja pode aceitar ou recusar. A divisão do desconto é informada na oferta.</Li>
-          <Li><strong>Tetos da parte do Pá Pum:</strong> até <strong>R$ 5,00 por cupom</strong> e até <strong>R$ 15,00 por loja por mês</strong>. O que passar dos tetos é custo da loja. O cliente sempre recebe o desconto anunciado.</Li>
-          <Li><strong>Primeira compra:</strong> o desconto de primeira compra do cliente é pago pelo Pá Pum.</Li>
-          <Li>A parte do Pá Pum é devolvida como <strong>crédito na mensalidade</strong> quando o pedido é entregue. Pedidos cancelados não geram crédito.</Li>
+          <Li><strong>Cupom pedido pela loja:</strong> só para lojas com a mensalidade paga e em dia, no máximo 1 pedido a cada 30 dias. O desconto é <strong>dividido 50/50</strong> entre o PaPum e a loja.</Li>
+          <Li><strong>Cupom oferecido pelo PaPum:</strong> a loja pode aceitar ou recusar. A divisão do desconto é informada na oferta.</Li>
+          <Li><strong>Tetos da parte do PaPum:</strong> até <strong>R$ 5,00 por cupom</strong> e até <strong>R$ 15,00 por loja por mês</strong>. O que passar dos tetos é custo da loja. O cliente sempre recebe o desconto anunciado.</Li>
+          <Li><strong>Primeira compra:</strong> o desconto de primeira compra do cliente é pago pelo PaPum.</Li>
+          <Li>A parte do PaPum é devolvida como <strong>crédito na mensalidade</strong> quando o pedido é entregue. Pedidos cancelados não geram crédito.</Li>
           <Li>Promoções criadas pela loja (preço promocional, combos, frete grátis) são de responsabilidade dela e devem ser cumpridas como anunciadas.</Li>
         </ul>
 
@@ -391,14 +391,14 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
         <ul>
           <Li>A loja recebe avisos antes e no dia do vencimento.</Li>
           <Li>Com a mensalidade vencida, a loja pode ser <strong>suspensa</strong> (deixa de aparecer e de receber pedidos) até o pagamento. Ao pagar, o acesso volta automaticamente.</Li>
-          <Li>O Pá Pum também pode suspender ou ocultar a loja, a qualquer tempo, em caso de descumprimento deste termo, reclamações graves ou risco aos clientes.</Li>
+          <Li>O PaPum também pode suspender ou ocultar a loja, a qualquer tempo, em caso de descumprimento deste termo, reclamações graves ou risco aos clientes.</Li>
         </ul>
 
         <SectionTitle>9. Cancelamento</SectionTitle>
         <ul>
           <Li>A loja pode encerrar a parceria a qualquer momento pelos canais de suporte, <strong>sem multa ou fidelidade</strong>.</Li>
           <Li>Valores já pagos não são devolvidos de forma proporcional. Pedidos em andamento devem ser concluídos ou estornados.</Li>
-          <Li>O Pá Pum pode encerrar a parceria com aviso de 30 dias, ou imediatamente nos casos do item 8.</Li>
+          <Li>O PaPum pode encerrar a parceria com aviso de 30 dias, ou imediatamente nos casos do item 8.</Li>
         </ul>
 
         <SectionTitle>10. Responsabilidades da loja</SectionTitle>
@@ -411,14 +411,14 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
           <Li>pelos preços, descrições, fotos e informações do cardápio, incluindo alergênicos, e por ter direito de uso das fotos publicadas;</Li>
           <Li>pela emissão de nota fiscal e pelos tributos das suas vendas;</Li>
           <Li>pelo atendimento ao cliente sobre o pedido, trocas, reclamações e estornos, de acordo com o Código de Defesa do Consumidor;</Li>
-          <Li>por eventuais danos causados aos clientes ou a terceiros pelos produtos ou pela entrega, inclusive se o Pá Pum for chamado a responder por eles.</Li>
+          <Li>por eventuais danos causados aos clientes ou a terceiros pelos produtos ou pela entrega, inclusive se o PaPum for chamado a responder por eles.</Li>
         </ul>
 
-        <SectionTitle>11. Responsabilidades do Pá Pum</SectionTitle>
+        <SectionTitle>11. Responsabilidades do PaPum</SectionTitle>
         <ul>
           <Li>Manter o app funcionando com o melhor esforço, exibir a loja aos clientes da cidade e repassar os pedidos.</Li>
           <Li>Dar suporte à loja pelos canais oficiais.</Li>
-          <Li>O Pá Pum não garante volume de vendas e não responde por falhas de internet, do Mercado Pago ou de terceiros.</Li>
+          <Li>O PaPum não garante volume de vendas e não responde por falhas de internet, do Mercado Pago ou de terceiros.</Li>
         </ul>
 
         <SectionTitle>12. Dados pessoais</SectionTitle>

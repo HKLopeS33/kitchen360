@@ -98,7 +98,7 @@ export function ResetPassword() {
 
       <div className="relative w-full max-w-sm mx-auto text-center">
         <div className="flex flex-col items-center mb-6 animate-fade-in-up px-2">
-          <img src={logo} alt="Pá Pum" className="w-48 sm:w-56 h-auto object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] mb-3" />
+          <img src={logo} alt="PaPum" className="w-48 sm:w-56 h-auto object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] mb-3" />
           <p className="text-sm text-[#ffe48a] font-medium mt-0.5 text-center leading-snug">Pediu, pá pum, chegou!</p>
         </div>
 

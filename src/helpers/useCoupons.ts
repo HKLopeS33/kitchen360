@@ -16,7 +16,7 @@ export interface CouponRow {
   decided_at: string | null;
   admin_note: string | null;
   origin?: 'store' | 'admin';
-  /** Pontos percentuais do desconto pagos pelo Pá Pum (o resto é da loja). */
+  /** Pontos percentuais do desconto pagos pelo PaPum (o resto é da loja). */
   platform_percent?: number | null;
 }
 
@@ -145,12 +145,12 @@ export function useCouponSettings() {
 
 export const pct = (n: number) => `${String(Number(n.toFixed(2))).replace('.', ',')}%`;
 
-/** "Pá Pum paga tudo", "Loja paga tudo" ou "Pá Pum 10% · loja 10%". */
+/** "PaPum paga tudo", "Loja paga tudo" ou "PaPum 10% · loja 10%". */
 export function splitLabel(c: { percent: number; platform_percent?: number | null }) {
   const plat = c.platform_percent == null ? c.percent : c.platform_percent;
-  if (plat >= c.percent) return 'Pá Pum paga tudo';
+  if (plat >= c.percent) return 'PaPum paga tudo';
   if (plat <= 0) return 'Loja paga tudo';
-  return `Pá Pum ${pct(plat)} · loja ${pct(c.percent - plat)}`;
+  return `PaPum ${pct(plat)} · loja ${pct(c.percent - plat)}`;
 }
 
 export interface CouponDeal {

@@ -45,7 +45,7 @@ export function ChatbotCard({ restaurant, onChanged }: {
     const { error } = await supabase.rpc('create_store_request', { p_restaurant: restaurant.id, p_kind: 'chatbot', p_message: '' });
     setBusy(false);
     if (error) { toast.error(translateError(error, 'Não foi possível enviar o pedido.')); return; }
-    toast.success('Pedido enviado! A equipe Pá Pum vai falar com você no WhatsApp.');
+    toast.success('Pedido enviado! A equipe PaPum vai falar com você no WhatsApp.');
     onChanged();
   }
   async function cancel() {
@@ -93,7 +93,7 @@ export function ChatbotCard({ restaurant, onChanged }: {
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Bot size={16} />} Quero o chatbot (+{brl(fee)}/mês)
         </button>
       )}
-      <p className="text-[11px] text-[#999] mt-2">O valor entra na mensalidade. A equipe Pá Pum configura tudo com você pelo WhatsApp.</p>
+      <p className="text-[11px] text-[#999] mt-2">O valor entra na mensalidade. A equipe PaPum configura tudo com você pelo WhatsApp.</p>
     </section>
   );
 }
@@ -115,7 +115,7 @@ export function MenuHelpCard({ restaurantId }: { restaurantId: string }) {
     const { error } = await supabase.rpc('create_store_request', { p_restaurant: restaurantId, p_kind: 'menu_help', p_message: msg.trim() });
     setBusy(false);
     if (error) { toast.error(translateError(error, 'Não foi possível enviar o pedido.')); return; }
-    toast.success('Pedido enviado! O suporte Pá Pum vai te chamar no WhatsApp.');
+    toast.success('Pedido enviado! O suporte PaPum vai te chamar no WhatsApp.');
     setPending(true); setOpen(false); setMsg('');
   }
 
@@ -132,7 +132,7 @@ export function MenuHelpCard({ restaurantId }: { restaurantId: string }) {
           <span className="w-9 h-9 rounded-full bg-white text-[#d90b12] flex items-center justify-center shrink-0"><LifeBuoy size={17} /></span>
           <span className="flex-1">
             <span className="block text-sm font-semibold text-[#1a1a1a]">Quer ajuda para montar seu cardápio?</span>
-            <span className="block text-xs text-[#777]">Mande seu cardápio de papel ou a arte e o suporte Pá Pum monta para você.</span>
+            <span className="block text-xs text-[#777]">Mande seu cardápio de papel ou a arte e o suporte PaPum monta para você.</span>
           </span>
         </button>
       ) : (

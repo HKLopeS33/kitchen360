@@ -34,7 +34,7 @@ export function Cart() {
   const freeShipping = shippingStatus(shippingRule, totalPrice).free;
   const firstOffer = useFirstOrderOffer(user?.id ?? 'anon');
   const firstDisc = firstOrderDiscount(firstOffer, totalPrice);
-  // Entregador Pá Pum: parte da taxa paga pelo cliente (o banco confere e soma no pedido).
+  // Entregador PaPum: parte da taxa paga pelo cliente (o banco confere e soma no pedido).
   const courierQuote = useCourierFeeQuote(restaurantId, totalPrice);
   const deliveryFee = courierQuote?.enabled ? courierQuote.client : 0;
   const finalTotal = Math.round((totalPrice - firstDisc + deliveryFee) * 100) / 100;

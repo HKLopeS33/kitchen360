@@ -40,7 +40,7 @@ export function CourierApp() {
   }, [userId]);
   useEffect(() => { setCourier(undefined); void load(); }, [load]);
 
-  useEffect(() => { document.title = 'Pá Pum Entregador'; }, []);
+  useEffect(() => { document.title = 'PaPum Entregador'; }, []);
 
   if (user && loadError && courier === undefined) {
     return <Shell><Card className="text-center py-8"><p className="font-bold text-[#1a1a1a]">Não foi possível carregar seu cadastro</p><p className="text-sm text-[#666] mt-1">Confira a internet e tente de novo.</p>
@@ -53,7 +53,7 @@ export function CourierApp() {
   if (!courier || courier.status === 'rejected') return <Shell><CourierSignup current={courier ?? null} onDone={load} /></Shell>;
   if (courier.status === 'pending') return <Shell><Waiting courier={courier} onReload={load} /></Shell>;
   if (courier.status === 'blocked') {
-    return <Shell><Card><p className="font-bold text-[#1a1a1a]">Cadastro bloqueado</p><p className="text-sm text-[#666] mt-1">Fale com o suporte do Pá Pum para saber mais.</p></Card></Shell>;
+    return <Shell><Card><p className="font-bold text-[#1a1a1a]">Cadastro bloqueado</p><p className="text-sm text-[#666] mt-1">Fale com o suporte do PaPum para saber mais.</p></Card></Shell>;
   }
   try { localStorage.setItem('papum-courier', '1'); } catch { /* sem armazenamento */ }
   return <CourierHome courier={courier} onReload={load} />;
@@ -66,7 +66,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <header className="bg-[#d90b12] text-white">
         <div className="max-w-md mx-auto px-4 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <img src={logo} alt="Pá Pum" className="h-9 w-auto" />
+            <img src={logo} alt="PaPum" className="h-9 w-auto" />
             <span className="text-[13px] font-black uppercase tracking-wider bg-[#ffd000] text-[#1a1a1a] px-2 py-0.5 rounded-md">Entregador</span>
           </div>
           {user && <button onClick={() => void logout()} className="text-white/90 text-sm font-semibold flex items-center gap-1"><LogOut size={16} /> Sair</button>}
@@ -218,7 +218,7 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
         <div className="rounded-2xl bg-[#fff4d6] border border-[#f1d58a] p-4 text-sm text-[#5c4a1a]">
           <p className="font-bold text-[#1a1a1a]">Você já tem cadastro de entregador</p>
           <p className="mt-1">Este CPF está cadastrado na conta <b>{dupEmail}</b>. Saia e entre com esse e-mail para ver suas corridas.</p>
-          <p className="mt-1 text-[12px]">Esqueceu a senha? Use “Esqueci minha senha” na tela de entrar. Não reconhece esse e-mail? Fale com o suporte do Pá Pum.</p>
+          <p className="mt-1 text-[12px]">Esqueceu a senha? Use “Esqueci minha senha” na tela de entrar. Não reconhece esse e-mail? Fale com o suporte do PaPum.</p>
         </div>
       )}
       {current?.status === 'rejected' && (
@@ -260,12 +260,12 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
           {needsCnh && <PhotoField label="CNH" hint="Foto nítida da CNH aberta" path={f.cnh_photo} onPath={p => setF(x => ({ ...x, cnh_photo: p }))} capture="environment" />}
           <PhotoField label="Selfie" hint="Rosto visível, sem óculos escuros" path={f.selfie_photo} onPath={p => setF(x => ({ ...x, selfie_photo: p }))} capture="user" />
         </div>
-        <p className="text-[11px] text-[#888] flex gap-1"><ShieldCheck size={13} className="shrink-0 text-[#2e9e4f]" /> Documentos ficam em pasta privada: só você e o admin do Pá Pum veem.</p>
+        <p className="text-[11px] text-[#888] flex gap-1"><ShieldCheck size={13} className="shrink-0 text-[#2e9e4f]" /> Documentos ficam em pasta privada: só você e o admin do PaPum veem.</p>
       </Card>
       <Card className="space-y-3">
         <p className="font-bold text-[#1a1a1a]">Recebimento</p>
         <PixFields type={f.pix_key_type} value={f.pix_key} cpf={f.cpf} onChange={(t, k) => setF(p => ({ ...p, pix_key_type: t, pix_key: k }))} />
-        <p className="text-[12px] text-[#777]">O valor de cada corrida entra no seu saldo e o Pá Pum faz o repasse por Pix.</p>
+        <p className="text-[12px] text-[#777]">O valor de cada corrida entra no seu saldo e o PaPum faz o repasse por Pix.</p>
       </Card>
       <label className="flex gap-2.5 items-start text-[13px] text-[#444]">
         <input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} className="mt-0.5 w-5 h-5 accent-[#d90b12]" />
@@ -418,7 +418,7 @@ function CourierHome({ courier, onReload }: { courier: Courier; onReload: () => 
         <div className="max-w-md mx-auto px-4 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <img src={logo} alt="Pá Pum" className="h-9 w-auto" />
+              <img src={logo} alt="PaPum" className="h-9 w-auto" />
               <span className="text-[13px] font-black uppercase tracking-wider bg-[#ffd000] text-[#1a1a1a] px-2 py-0.5 rounded-md">Entregador</span>
             </div>
             <LogoutBtn />
@@ -691,7 +691,7 @@ function Profile({ courier, busy, onSaved }: { courier: Courier; busy: boolean; 
         {locked('E-mail', user?.email ?? '')}
         {locked('Nome', courier.name)}
         {locked('CPF', courier.cpf.replace(/^(\d{3})\d{3}\d{3}(\d{2})$/, '$1.***.***-$2'))}
-        <p className="text-[12px] text-[#777]">Para alterar e-mail, nome ou CPF, fale com o <Link to="/suporte" className="font-bold text-[#d90b12] underline">suporte do Pá Pum</Link>.</p>
+        <p className="text-[12px] text-[#777]">Para alterar e-mail, nome ou CPF, fale com o <Link to="/suporte" className="font-bold text-[#d90b12] underline">suporte do PaPum</Link>.</p>
       </Card>
       <Card className="space-y-3">
         <p className="font-bold text-[#1a1a1a]">Contato e cidade</p>

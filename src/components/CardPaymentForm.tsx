@@ -114,7 +114,7 @@ export function CardPaymentForm({ publicKey, amount, email, method, maxInstallme
       {state === 'ready' && (
         <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-[#8a8a8a]">
           <ShieldCheck size={13} className="text-[#e8590c]" />
-          Dados do cartão protegidos pelo Mercado Pago — não ficam salvos no Pá Pum.
+          Dados do cartão protegidos pelo Mercado Pago — não ficam salvos no PaPum.
         </p>
       )}
     </div>

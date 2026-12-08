@@ -111,7 +111,7 @@ export function SplashScreen() {
       onClick={src ? finish : undefined}
       className={`fixed inset-0 z-[9999] overflow-hidden transition-opacity ${fading ? 'opacity-0' : 'opacity-100'}`}
       style={{ background: src ? '#1d2729' : 'radial-gradient(circle at 50% 40%, #ffffff, #fff4c2 75%)', transitionDuration: `${FADE_MS}ms` }}
-      aria-label="Abertura do Pá Pum"
+      aria-label="Abertura do PaPum"
     >
       {src ? (
         <>
@@ -131,7 +131,7 @@ export function SplashScreen() {
         </>
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center gap-4 px-8">
-          <img src={logo} alt="Pá Pum" width={520} height={394} className="w-64 sm:w-80 h-auto object-contain animate-scale-in drop-shadow-[0_10px_24px_rgba(0,0,0,0.18)]" />
+          <img src={logo} alt="PaPum" width={520} height={394} className="w-64 sm:w-80 h-auto object-contain animate-scale-in drop-shadow-[0_10px_24px_rgba(0,0,0,0.18)]" />
           <p className="text-base font-black text-[#1a1a1a] animate-fade-in-up" style={{ animationDelay: '150ms' }}>Pediu, pá pum, chegou!</p>
         </div>
       )}

@@ -17,7 +17,7 @@ export function AdminCoupons() {
 
   const pending = coupons.filter(c => c.status === 'pending');
   const others = coupons.filter(c => c.status !== 'pending');
-  // Custo estimado do Pá Pum com os cupons ativos/encerrados (10% × unidades usadas).
+  // Custo estimado do PaPum com os cupons ativos/encerrados (10% × unidades usadas).
   const cost = others.filter(c => c.status === 'approved' || c.status === 'finished')
     .reduce((t, c) => t + (c.item_price ?? 0) * ((c.platform_percent ?? c.percent) / 100) * c.used, 0);
 
@@ -27,8 +27,8 @@ export function AdminCoupons() {
         <span className="w-10 h-10 rounded-full bg-[#fff3cc] text-[#d90b12] flex items-center justify-center shrink-0"><Ticket size={18} /></span>
         <div className="text-sm text-[#555]">
           <p className="font-bold text-[#1a1a1a]">Cupom de lançamento</p>
-          Cada loja pode pedir <b>{settings.uses} cupons de {pct(settings.percent)}</b> em um item, no máximo <b>1 pedido a cada {settings.cooldownDays} dias</b>. Ao aprovar, o desconto entra no cardápio; o desconto é dividido 50/50 e, quando o pedido é entregue, a parte do Pá Pum vira crédito na mensalidade (máx. R$ 5 por cupom e R$ 15 por loja no mês). Só lojas com a mensalidade em dia podem pedir.
-          <p className="mt-1 text-xs text-[#888]">Descontos já usados (custo do Pá Pum): <b>{brl(cost)}</b></p>
+          Cada loja pode pedir <b>{settings.uses} cupons de {pct(settings.percent)}</b> em um item, no máximo <b>1 pedido a cada {settings.cooldownDays} dias</b>. Ao aprovar, o desconto entra no cardápio; o desconto é dividido 50/50 e, quando o pedido é entregue, a parte do PaPum vira crédito na mensalidade (máx. R$ 5 por cupom e R$ 15 por loja no mês). Só lojas com a mensalidade em dia podem pedir.
+          <p className="mt-1 text-xs text-[#888]">Descontos já usados (custo do PaPum): <b>{brl(cost)}</b></p>
         </div>
       </div>
 
@@ -81,7 +81,7 @@ function PendingCard({ c, decide }: { c: CouponRow; decide: (id: string, s: 'app
       <div>
         <p className="font-bold text-[#1a1a1a]">{c.restaurant_name}</p>
         <p className="text-sm text-[#555]">{c.item_name} · {pct(c.percent)} · de {brl(price)} por <b className="text-[#d90b12]">{brl(price - off)}</b></p>
-        <p className="text-[11px] text-[#888]">{c.uses_total} unidades · custo máximo para o Pá Pum: {brl(off * c.uses_total)} · pedido em {new Date(c.requested_at).toLocaleDateString('pt-BR')}</p>
+        <p className="text-[11px] text-[#888]">{c.uses_total} unidades · custo máximo para o PaPum: {brl(off * c.uses_total)} · pedido em {new Date(c.requested_at).toLocaleDateString('pt-BR')}</p>
       </div>
       <input value={note} onChange={e => setNote(e.target.value)} placeholder="Mensagem para a loja (opcional)"
         className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#d90b12]" />

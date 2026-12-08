@@ -178,7 +178,7 @@ export function RestaurantMenu() {
     if (!id) return;
     const url = storeUrl(id);
     try {
-      if (navigator.share) await navigator.share({ title: restaurant?.name ?? 'Pá Pum', text: `Confira ${restaurant?.name ?? 'esta loja'} no Pá Pum!`, url });
+      if (navigator.share) await navigator.share({ title: restaurant?.name ?? 'PaPum', text: `Confira ${restaurant?.name ?? 'esta loja'} no PaPum!`, url });
       else { await navigator.clipboard.writeText(url); toast.success('Link copiado!'); }
     } catch { /* cancelado */ }
   };
@@ -343,7 +343,7 @@ export function RestaurantMenu() {
             <div className="rounded-2xl p-4 mt-5 bg-[#fdecea] border border-[#f5c2bc] animate-fade-in-up">
               <p className="font-bold text-[#9b2c1a] flex items-center gap-2"><MapPin size={16} /> Esta loja fica em {cityLabel(restaurant)}</p>
               <p className="text-sm text-[#7a2a1d] mt-1">
-                Sua cidade é <b>{cityLabel(myCity)}</b>. No Pá Pum você só pode pedir de lojas da sua cidade.
+                Sua cidade é <b>{cityLabel(myCity)}</b>. No PaPum você só pode pedir de lojas da sua cidade.
               </p>
               <button
                 onClick={async () => {

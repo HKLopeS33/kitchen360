@@ -6,7 +6,7 @@ import { useCoupons, useCouponSettings, COUPON_STATUS, pct, splitLabel, type Cou
 
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
-/** Cupom de lançamento: a loja escolhe um item; o admin aprova; 5 unidades com 10% pagos pelo Pá Pum. */
+/** Cupom de lançamento: a loja escolhe um item; o admin aprova; 5 unidades com 10% pagos pelo PaPum. */
 export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: string; menuItems: MenuItem[] }) {
   const { coupons, loading, missing, request, respond, end } = useCoupons(restaurantId);
   const [ending, setEnding] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
   const [sending, setSending] = useState(false);
 
   const offers = coupons.filter(c => c.status === 'offered');
-  // Todos os cupons em uso ou aguardando (a loja pode ter o seu e uma oferta do Pá Pum ao mesmo tempo).
+  // Todos os cupons em uso ou aguardando (a loja pode ter o seu e uma oferta do PaPum ao mesmo tempo).
   const actives = coupons.filter(c => c.status === 'pending' || (c.status === 'approved' && c.used < c.uses_total));
   const active = actives[0];
   const items = menuItems.filter(i => i.available);
@@ -36,7 +36,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
   const send = async () => {
     if (!itemId) { toast.error('Escolha o item do cupom.'); return; }
     setSending(true);
-    try { await request(itemId); toast.success('Pedido enviado! A equipe Pá Pum vai analisar.'); setItemId(''); }
+    try { await request(itemId); toast.success('Pedido enviado! A equipe PaPum vai analisar.'); setItemId(''); }
     catch (err: any) { toast.error(err.message); }
     finally { setSending(false); }
   };
@@ -50,7 +50,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
         <div>
           <p className="font-black">Cupom de lançamento</p>
           <p className="text-xs text-white/75 mt-0.5 leading-relaxed">
-            <b className="text-[#ffd000]">{settings.uses} cupons de {pct(settings.percent)}</b> em um item do seu cardápio. O desconto é <b>dividido meio a meio</b> entre o Pá Pum e a loja: a parte do Pá Pum volta como <b>crédito na sua mensalidade</b> quando o pedido é entregue (até R$ 5 por cupom e R$ 15 por mês). Para lojas com a mensalidade em dia, 1 vez a cada {settings.cooldownDays} dias.
+            <b className="text-[#ffd000]">{settings.uses} cupons de {pct(settings.percent)}</b> em um item do seu cardápio. O desconto é <b>dividido meio a meio</b> entre o PaPum e a loja: a parte do PaPum volta como <b>crédito na sua mensalidade</b> quando o pedido é entregue (até R$ 5 por cupom e R$ 15 por mês). Para lojas com a mensalidade em dia, 1 vez a cada {settings.cooldownDays} dias.
           </p>
         </div>
       </div>
@@ -113,7 +113,7 @@ export function CouponRequestCard({ restaurantId, menuItems }: { restaurantId: s
   );
 }
 
-/** Oferta de cupom do Pá Pum: a loja aceita ou recusa. */
+/** Oferta de cupom do PaPum: a loja aceita ou recusa. */
 function OfferCard({ c, respond }: { c: CouponRow; respond: (id: string, accept: boolean) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const act = async (accept: boolean) => {
@@ -130,14 +130,14 @@ function OfferCard({ c, respond }: { c: CouponRow; respond: (id: string, accept:
       <div className="flex items-start gap-3">
         <span className="w-10 h-10 rounded-full bg-[#fff3cc] text-[#d90b12] flex items-center justify-center shrink-0"><Gift size={18} /></span>
         <div className="min-w-0">
-          <p className="font-black text-[#1a1a1a]">O Pá Pum ofereceu um cupom para sua loja</p>
+          <p className="font-black text-[#1a1a1a]">O PaPum ofereceu um cupom para sua loja</p>
           <p className="text-sm text-[#444] mt-0.5"><b>{c.uses_total} cupons de {pct(c.percent)}</b> em <b>{c.item_name}</b>{price > 0 && <>: de {brl(price)} por <b className="text-[#d90b12]">{brl(price * (1 - c.percent / 100))}</b></>}.</p>
           <p className="text-xs text-[#666] mt-1 leading-relaxed">
             {store <= 0
-              ? <>O Pá Pum paga <b>todo o desconto</b>: o valor volta como crédito na sua mensalidade quando o pedido é entregue.</>
+              ? <>O PaPum paga <b>todo o desconto</b>: o valor volta como crédito na sua mensalidade quando o pedido é entregue.</>
               : plat <= 0
                 ? <>O desconto é <b>por conta da loja</b>.</>
-                : <>O Pá Pum paga <b>{pct(plat)}</b> (volta como crédito na mensalidade) e a loja <b>{pct(store)}</b>{price > 0 && <> ({brl(price * store / 100)} por unidade)</>}.</>}
+                : <>O PaPum paga <b>{pct(plat)}</b> (volta como crédito na mensalidade) e a loja <b>{pct(store)}</b>{price > 0 && <> ({brl(price * store / 100)} por unidade)</>}.</>}
           </p>
         </div>
       </div>

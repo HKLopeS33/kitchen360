@@ -27,10 +27,10 @@ export function InstallBanner() {
     <div className="rounded-2xl bg-[#d90b12] text-white p-4 shadow-[0_6px_20px_rgba(40,20,10,0.18)] animate-fade-in-up">
       <div className="flex items-center gap-3">
         <span className="w-12 h-12 rounded-2xl bg-white shrink-0 flex items-center justify-center shadow-sm">
-          <img src={logo} alt="Pá Pum" className="w-9 h-9 object-contain" />
+          <img src={logo} alt="PaPum" className="w-9 h-9 object-contain" />
         </span>
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-sm">Instale o Pá Pum</p>
+          <p className="font-bold text-sm">Instale o PaPum</p>
           <p className="text-xs text-white/80">Abra direto da tela inicial e receba avisos dos pedidos.</p>
         </div>
         <button onClick={dismiss} aria-label="Dispensar" className="self-start -mr-1 -mt-1 w-8 h-8 rounded-full flex items-center justify-center text-white/70 hover:bg-white/10">

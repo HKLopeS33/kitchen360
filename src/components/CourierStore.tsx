@@ -7,7 +7,7 @@ import { money, useSignedUrl, type Delivery } from '../helpers/couriers';
 
 type StoreCourierInfo = { lat: number | null; lng: number | null; courier_delivery: boolean; mp_oauth_connected: boolean };
 
-/** Painel da loja: "Entregadores Pá Pum" — localização da loja e adesão à taxa no pedido. */
+/** Painel da loja: "Entregadores PaPum" — localização da loja e adesão à taxa no pedido. */
 export function CourierStoreCard({ restaurantId }: { restaurantId: string }) {
   const [info, setInfo] = useState<StoreCourierInfo | null>(null);
   const [quote, setQuote] = useState<{ total: number; client: number } | null>(null);
@@ -53,7 +53,7 @@ export function CourierStoreCard({ restaurantId }: { restaurantId: string }) {
       <button type="button" onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-3 p-4 text-left">
         <span className="w-10 h-10 rounded-full bg-[#d90b12] text-white flex items-center justify-center shrink-0"><Bike size={18} /></span>
         <span className="flex-1 min-w-0">
-          <span className="block font-bold text-[#1a1a1a]">Entregadores Pá Pum</span>
+          <span className="block font-bold text-[#1a1a1a]">Entregadores PaPum</span>
           <span className="block text-xs text-[#7a5a1a]">
             {!hasLoc ? 'Marque a localização da loja para pedir entregador' : info.courier_delivery ? 'Taxa de entrega dividida com o cliente · ativo' : 'Peça entregador direto no pedido'}
           </span>
@@ -158,7 +158,7 @@ export function OrderCourierBox({ orderId, status, delivery, onChanged, card }: 
 
   return (
     <div className={card ? 'rounded-2xl bg-white shadow-sm p-5' : 'rounded-xl border border-[#ece7dc] bg-[#fbfaf7] p-3'}>
-      <p className={`text-xs font-bold uppercase tracking-wider text-[#999] flex items-center gap-1 ${card ? 'mb-3' : 'mb-2'}`}><Bike size={13} /> Entregador Pá Pum</p>
+      <p className={`text-xs font-bold uppercase tracking-wider text-[#999] flex items-center gap-1 ${card ? 'mb-3' : 'mb-2'}`}><Bike size={13} /> Entregador PaPum</p>
       {!active ? (
         <button onClick={() => void request()} disabled={busy} className="w-full h-11 rounded-xl bg-[#1a1a1a] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Bike size={16} />} Pedir entregador

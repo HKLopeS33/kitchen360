@@ -74,7 +74,7 @@ export function OrderReview({ orderId, restaurantName }: { orderId: string; rest
             value={comment}
             onChange={e => setComment(e.target.value.slice(0, 500))}
             rows={3}
-            placeholder={rating <= 2 ? 'Conte o que aconteceu (opcional). A equipe Pá Pum vai verificar.' : 'Quer deixar um comentário? (opcional)'}
+            placeholder={rating <= 2 ? 'Conte o que aconteceu (opcional). A equipe PaPum vai verificar.' : 'Quer deixar um comentário? (opcional)'}
             className="mt-3 w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 resize-none"
           />
           <button onClick={send} disabled={sending}

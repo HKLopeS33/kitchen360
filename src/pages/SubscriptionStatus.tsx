@@ -64,7 +64,7 @@ export function SubscriptionStatus() {
   return (
     <div className="min-h-screen bg-[#f7f5f0] flex flex-col items-center justify-center px-6 py-12">
       <Link to="/meu-restaurante" className="flex items-center gap-2 text-[#d90b12] font-bold text-lg mb-8">
-        <img src={logo} alt="Pá Pum" className="h-12 w-auto object-contain" />
+        <img src={logo} alt="PaPum" className="h-12 w-auto object-contain" />
       </Link>
 
       <div className="w-full max-w-sm bg-white rounded-3xl shadow-sm p-7 text-center animate-fade-in-up">

@@ -103,7 +103,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-1">Entrega</p>
             <p className="text-sm text-[#555]">{order.delivery_address}</p>
-            {Number(order.delivery_fee ?? 0) > 0 && <p className="text-xs font-bold mt-1 text-[#1b7a3a]">Cliente pagou {formatPrice(Number(order.delivery_fee))} de entrega (Entregador Pá Pum)</p>}
+            {Number(order.delivery_fee ?? 0) > 0 && <p className="text-xs font-bold mt-1 text-[#1b7a3a]">Cliente pagou {formatPrice(Number(order.delivery_fee))} de entrega (Entregador PaPum)</p>}
             {order.free_shipping != null && !Number(order.courier_fee_total ?? 0) && (
               <p className={`text-xs font-bold mt-1 ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#b4432d]'}`}>
                 {order.free_shipping ? 'Frete grátis: não cobre a entrega' : 'Frete a combinar com o cliente'}

@@ -107,7 +107,7 @@ export function OrderChat({ orderId, orderNumber, myRole, title, subtitle, close
                     admin ? 'bg-[#fff3cc] text-[#5c3d00] text-center'
                       : me ? 'bg-[#d90b12] text-white rounded-br-md' : 'bg-white text-[#1a1a1a] rounded-bl-md'
                   }`}>
-                    {admin && <p className="text-[10px] font-bold uppercase tracking-wide mb-0.5">Equipe Pá Pum</p>}
+                    {admin && <p className="text-[10px] font-bold uppercase tracking-wide mb-0.5">Equipe PaPum</p>}
                     <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
                     <p className={`text-[10px] mt-0.5 flex items-center justify-end gap-1 ${me ? 'text-white/75' : 'text-[#999]'}`}>
                       {time(m.created_at)}

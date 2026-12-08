@@ -180,7 +180,7 @@ export function useStoreDeliveries(restaurantId: string | null | undefined) {
   return { byOrder, reload: load };
 }
 
-/** Taxa de entrega do Entregador Pá Pum para esta loja (parte do cliente). */
+/** Taxa de entrega do Entregador PaPum para esta loja (parte do cliente). */
 export function useCourierFeeQuote(restaurantId: string | null | undefined, subtotal: number) {
   const [q, setQ] = useState<{ enabled: boolean; client: number; total: number } | null>(null);
   const bucket = Math.floor(subtotal); // evita consultar a cada centavo

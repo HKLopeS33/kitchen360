@@ -57,7 +57,7 @@ export function Register() {
 
       <div className="relative w-full max-w-sm">
         <div className="flex flex-col items-center mb-6 animate-fade-in-up">
-          <img src={logo} alt="Pá Pum" className="w-48 sm:w-56 h-auto object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] mb-3" />
+          <img src={logo} alt="PaPum" className="w-48 sm:w-56 h-auto object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] mb-3" />
           <p className="text-sm text-[#ffe48a] font-medium mt-0.5">Pediu, pá pum, chegou!</p>
         </div>
 
@@ -99,7 +99,7 @@ export function Register() {
 
             {isStore && (
               <div className="rounded-2xl bg-gradient-to-br from-[#fff7dc] to-[#fff1e6] border border-[#f5dc9a] p-4 animate-fade-in">
-                <p className="font-black text-[#1a1a1a] flex items-center gap-1.5"><Gift size={17} className="text-[#d90b12]" /> Venda pelo Pá Pum</p>
+                <p className="font-black text-[#1a1a1a] flex items-center gap-1.5"><Gift size={17} className="text-[#d90b12]" /> Venda pelo PaPum</p>
                 <ul className="mt-2 space-y-1.5 text-[13px] text-[#444]">
                   <li className="flex gap-2"><Check size={15} className="text-[#1b7a3a] shrink-0 mt-0.5" /> <span><b>15 dias grátis</b> para testar com vendas reais</span></li>
                   <li className="flex gap-2"><Smartphone size={15} className="text-[#1b7a3a] shrink-0 mt-0.5" /> Pedidos com Pix e cartão, avisos no celular</li>
@@ -161,7 +161,7 @@ export function Register() {
                 <WishOption on={chatbot} onToggle={() => setChatbot(v => !v)} icon={<Bot size={18} />}
                   title="Chatbot no WhatsApp" tag="+R$ 50/mês"
                   desc="Atendimento automático 24h: responde clientes, manda o cardápio e agiliza os pedidos." />
-                <p className="text-[11px] text-[#999]">A equipe Pá Pum entra em contato depois que você cadastrar a loja. Dá para mudar depois.</p>
+                <p className="text-[11px] text-[#999]">A equipe PaPum entra em contato depois que você cadastrar a loja. Dá para mudar depois.</p>
               </div>
             )}
 

@@ -57,7 +57,7 @@ function ReviewCard({ r, phone, onCheck, onRemove }: {
   const [busy, setBusy] = useState(false);
   const pending = r.rating <= 2 && r.admin_status === 'new';
   const wa = phone ? `https://wa.me/55${phone.replace(/\D/g, '').replace(/^55/, '')}?text=${encodeURIComponent(
-    `Olá! Aqui é da equipe Pá Pum. Recebemos uma avaliação de ${r.rating} estrela(s) no pedido #${r.order_number ?? ''}${r.comment ? `: "${r.comment}"` : ''}. Podemos conversar sobre o que aconteceu?`)}` : null;
+    `Olá! Aqui é da equipe PaPum. Recebemos uma avaliação de ${r.rating} estrela(s) no pedido #${r.order_number ?? ''}${r.comment ? `: "${r.comment}"` : ''}. Podemos conversar sobre o que aconteceu?`)}` : null;
 
   const check = async () => {
     setBusy(true);

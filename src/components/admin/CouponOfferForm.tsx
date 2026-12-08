@@ -44,7 +44,7 @@ export function CouponOfferForm({ offer }: {
     if (!storeId || !itemId) { toast.error('Escolha a loja e o item.'); return; }
     if (!(p >= 1 && p <= 50)) { toast.error('O desconto precisa ser de 1% a 50%.'); return; }
     if (!(u >= 1 && u <= 100)) { toast.error('A quantidade precisa ser de 1 a 100.'); return; }
-    if (!(plat >= 0 && plat <= p)) { toast.error(`A parte do Pá Pum precisa ser de 0% a ${pct(p)}.`); return; }
+    if (!(plat >= 0 && plat <= p)) { toast.error(`A parte do PaPum precisa ser de 0% a ${pct(p)}.`); return; }
     setSending(true);
     try {
       await offer({ restaurantId: storeId, menuItemId: itemId, percent: p, uses: u, platformPercent: plat });
@@ -85,23 +85,23 @@ export function CouponOfferForm({ offer }: {
         <p className="text-xs text-[#666] font-semibold mb-1.5">Quem paga o desconto</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setMode('half')} className={chip(mode === 'half')}>Metade cada</button>
-          <button type="button" onClick={() => setMode('all')} className={chip(mode === 'all')}>Tudo pelo Pá Pum</button>
+          <button type="button" onClick={() => setMode('all')} className={chip(mode === 'all')}>Tudo pelo PaPum</button>
           <button type="button" onClick={() => setMode('custom')} className={chip(mode === 'custom')}>Outra divisão</button>
         </div>
         {mode === 'custom' && (
-          <label className="mt-2 flex items-center gap-2 text-xs text-[#666] font-semibold">Pá Pum paga
+          <label className="mt-2 flex items-center gap-2 text-xs text-[#666] font-semibold">PaPum paga
             <input value={custom} onChange={e => setCustom(e.target.value)} inputMode="decimal" className="w-20 border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold outline-none focus:border-[#d90b12]" />
             % do preço
           </label>
         )}
         {p > 0 && plat >= 0 && plat <= p && (
-          <p className="mt-1.5 text-[11px] text-[#555]">Pá Pum <b>{pct(plat)}</b> · loja <b>{pct(Math.max(0, p - plat))}</b></p>
+          <p className="mt-1.5 text-[11px] text-[#555]">PaPum <b>{pct(plat)}</b> · loja <b>{pct(Math.max(0, p - plat))}</b></p>
         )}
       </div>
       {item && p > 0 && (
         <p className="text-xs text-[#555] bg-[#fffbef] rounded-xl p-2.5">
           {item.name}: de {brl(item.price)} por <b className="text-[#d90b12]">{brl(item.price - off)}</b>.
-          Custo máximo para o Pá Pum: <b>{brl(item.price * (Math.min(plat, p) / 100) * (Math.round(Number(uses)) || 0))}</b>.
+          Custo máximo para o PaPum: <b>{brl(item.price * (Math.min(plat, p) / 100) * (Math.round(Number(uses)) || 0))}</b>.
         </p>
       )}
       <button onClick={send} disabled={sending || !storeId || !itemId}

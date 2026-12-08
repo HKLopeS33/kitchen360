@@ -82,7 +82,7 @@ function FeeSettings() {
         ))}
       </div>
       <p className="text-xs text-[#777] mt-3">
-        Por corrida: cliente paga {money(total * share / 100)}, loja paga {money(total - total * share / 100)}, entregador recebe {money(courier)} e o Pá Pum fica com {money(total - courier)}.
+        Por corrida: cliente paga {money(total * share / 100)}, loja paga {money(total - total * share / 100)}, entregador recebe {money(courier)} e o PaPum fica com {money(total - courier)}.
       </p>
       <button onClick={() => void save()} disabled={busy} className="mt-3 h-10 px-4 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:opacity-50">Salvar valores</button>
     </div>
@@ -122,7 +122,7 @@ export function AdminCouriers() {
     const total = list.reduce((t, b) => t + Number(b.to_pay), 0);
     if (!list.length) { toast.error('Ninguém com saldo de pelo menos R$ 1,00 e tipo de chave Pix informado.'); return; }
     const who = target === 'all' ? `${list.length} ${list.length === 1 ? 'entregador' : 'entregadores'}` : `${target.name} (${pixTypeLabel(target.pix_key_type)}: ${target.pix_key})`;
-    if (!confirm(`Enviar ${money(total)} por Pix para ${who}, saindo da conta Mercado Pago do Pá Pum?`)) return;
+    if (!confirm(`Enviar ${money(total)} por Pix para ${who}, saindo da conta Mercado Pago do PaPum?`)) return;
     setSending(target === 'all' ? 'all' : target.courier_id);
     const { data, error } = await supabase.functions.invoke('courier-payout', {
       body: { action: 'send', couriers: target === 'all' ? list.map(b => b.courier_id) : [target.courier_id] },
@@ -254,7 +254,7 @@ export function AdminCouriers() {
             ))}
           </div>
         )}
-        <p className="mt-3 text-[11px] text-[#999]"><b>Pix</b> envia automático da conta Mercado Pago do Pá Pum (precisa de saldo lá). <b>Marcar pago</b> é para quando você já pagou por fora.</p>
+        <p className="mt-3 text-[11px] text-[#999]"><b>Pix</b> envia automático da conta Mercado Pago do PaPum (precisa de saldo lá). <b>Marcar pago</b> é para quando você já pagou por fora.</p>
 
         {payouts.length > 0 && (
           <div className="mt-4 pt-4 border-t border-gray-100">

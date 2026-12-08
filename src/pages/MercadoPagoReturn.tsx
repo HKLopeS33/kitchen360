@@ -25,7 +25,7 @@ async function finishConnection(code: string, state: string): Promise<{ connecte
   }
 }
 
-/** Volta do Mercado Pago depois que a loja autoriza o Pá Pum. */
+/** Volta do Mercado Pago depois que a loja autoriza o PaPum. */
 export function MercadoPagoReturn() {
   const [params] = useSearchParams();
   const { user } = useAuth();

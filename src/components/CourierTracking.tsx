@@ -5,7 +5,7 @@ import { useOrderDelivery, useSignedUrl } from '../helpers/couriers';
 
 const DeliveryMap = lazy(() => import('./DeliveryMap'));
 
-/** Cliente acompanha o entregador Pá Pum no mapa (tempo real). */
+/** Cliente acompanha o entregador PaPum no mapa (tempo real). */
 export function CourierTracking({ orderId, restaurantId }: { orderId: string; restaurantId: string }) {
   const { delivery, courierName } = useOrderDelivery(orderId);
   const [store, setStore] = useState<{ lat: number; lng: number } | null>(null);
@@ -27,7 +27,7 @@ export function CourierTracking({ orderId, restaurantId }: { orderId: string; re
       <div className="flex items-center gap-3">
         <span className="w-11 h-11 rounded-full bg-[#d90b12] text-white flex items-center justify-center shrink-0"><Bike size={20} /></span>
         <div className="min-w-0 flex-1">
-          <p className="font-bold text-[#1a1a1a] truncate">{courierName ?? 'Entregador Pá Pum'}</p>
+          <p className="font-bold text-[#1a1a1a] truncate">{courierName ?? 'Entregador PaPum'}</p>
           <p className="text-xs text-[#777]">
             {delivery.status === 'accepted' ? 'Indo até a loja buscar seu pedido' : delivery.status === 'picked_up' ? 'Seu pedido está a caminho 🛵' : 'Pedido entregue'}
             {live && <span className={`ml-1.5 font-bold ${fresh ? 'text-[#2e9e4f]' : 'text-[#aaa]'}`}>· {fresh ? 'ao vivo' : 'aguardando sinal'}</span>}

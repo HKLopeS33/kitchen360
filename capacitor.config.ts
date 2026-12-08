@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'br.com.florestaja.app',
-  appName: 'Pá Pum',
+  appName: 'PaPum',
   webDir: 'dist',
   server: {
     url: 'https://papumdelivery.com.br',

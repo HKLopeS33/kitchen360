@@ -62,7 +62,7 @@ function printOrder(o: Order, storeName?: string) {
     h1{font-size:20px;margin:4px 0}table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top;border-bottom:1px dashed #999}
     .r{text-align:right;white-space:nowrap}.s{font-size:11px;margin-left:12px}.t{font-size:16px;font-weight:800}hr{border:0;border-top:1px dashed #000}
   </style></head><body>
-    <div>${esc(storeName ?? 'Pá Pum')}</div><h1>Pedido #${o.order_number}</h1>
+    <div>${esc(storeName ?? 'PaPum')}</div><h1>Pedido #${o.order_number}</h1>
     <div>${new Date(o.created_at).toLocaleString('pt-BR')}</div><hr>
     <div><b>${esc(o.client_name)}</b></div><div>${esc(o.delivery_address)}</div>${o.notes ? `<div><b>Obs.: ${esc(o.notes)}</b></div>` : ''}<hr>
     <table>${items}</table>

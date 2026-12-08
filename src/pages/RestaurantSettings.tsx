@@ -135,7 +135,7 @@ export function RestaurantSettings() {
                 <RowLink to={`/restaurantes/${restaurant.id}`} icon={<OpenIcon size={16} />} title="Ver minha loja" desc={catalogWords(restaurant.category).Title === 'Cardápio' ? 'Como os clientes veem seu cardápio' : 'Como os clientes veem seus produtos'} />
                 <RowLink to="/meus-dados" icon={<User size={16} />} title="Meu perfil" desc="Seu nome, telefone e senha" />
                 <RowLink to="/assinatura" icon={<CreditCard size={16} />} title="Assinatura" desc="Mensalidade e situação do acesso" />
-                <RowLink to="/suporte" icon={<LifeBuoy size={16} />} title="Ajuda e suporte" desc="Fale com a equipe Pá Pum" />
+                <RowLink to="/suporte" icon={<LifeBuoy size={16} />} title="Ajuda e suporte" desc="Fale com a equipe PaPum" />
               </div>
             </Section>
           </>

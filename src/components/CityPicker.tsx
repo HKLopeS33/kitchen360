@@ -69,7 +69,7 @@ function CityDialog({ current, onPick, onClose }: { current: City; onPick: (c: C
             );
           })}
         </ul>
-        <p className="text-[11px] text-[#8a8a8a] mt-4 text-center">Sua cidade ainda não aparece? O Pá Pum está chegando em novas cidades.</p>
+        <p className="text-[11px] text-[#8a8a8a] mt-4 text-center">Sua cidade ainda não aparece? O PaPum está chegando em novas cidades.</p>
       </div>
     </div>
   );
