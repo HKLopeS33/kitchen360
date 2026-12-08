@@ -10,7 +10,7 @@ type Store = { id: string; name: string; category?: string | null; city?: string
 type Theme = 'red' | 'yellow' | 'dark';
 
 const W = 1080, H = 1920;
-/** Instagram do Pá Pum (lojas marcam nos stories). */
+/** Instagram do PaPum (lojas marcam nos stories). */
 export const PAPUM_IG = '@papumfloresta';
 const THEMES: Record<Theme, { bg: string; bg2: string; bolt: string; text: string; accent: string; label: string }> = {
   red: { bg: '#d90b12', bg2: '#a8060b', bolt: '#ffd000', text: '#ffffff', accent: '#ffd000', label: 'Vermelho' },
@@ -81,13 +81,13 @@ async function drawArt(canvas: HTMLCanvasElement, store: Store, theme: Theme) {
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   bolt(c, -40, 120, 2.6, t.bolt, 0.14); bolt(c, 820, 40, 1.8, t.bolt, 0.18); bolt(c, 860, 1420, 2.4, t.bolt, 0.14); bolt(c, -30, 1500, 1.6, t.bolt, 0.12);
 
-  // Logo do Pá Pum
+  // Logo do PaPum
   if (logo) { const lw = 380, lh = lw * logo.height / logo.width; c.drawImage(logo, (W - lw) / 2, 90, lw, lh); }
 
   // Chamada
   c.textAlign = 'center'; c.fillStyle = t.text;
   c.font = font(900, 92); c.fillText('AGORA ESTAMOS NO', W / 2, 470);
-  c.fillStyle = t.accent; c.font = font(900, 150); c.fillText('PÁ PUM!', W / 2, 620);
+  c.fillStyle = t.accent; c.font = font(900, 150); c.fillText('PAPUM!', W / 2, 620);
 
   // Cartão da loja
   const cx = 90, cy = 690, cw = W - 180, ch = 820;
@@ -192,7 +192,7 @@ export function ShareStoreArt({ store, onClose }: { store: Store; onClose: () =>
   async function share() {
     const b = await blob(); if (!b) return;
     const file = new File([b], fileName, { type: 'image/png' });
-    const text = `Agora ${store.name} está no Pá Pum! ${PAPUM_IG} Peça aqui: ${url}`;
+    const text = `Agora ${store.name} está no PaPum! ${PAPUM_IG} Peça aqui: ${url}`;
     try {
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, title: store.name });
       else if (navigator.share) await navigator.share({ title: store.name, text, url });
@@ -240,7 +240,7 @@ export function ShareStoreArt({ store, onClose }: { store: Store; onClose: () =>
               <button onClick={() => void copy()} className="w-full h-12 rounded-xl border-2 border-[#ece7dc] text-[#1a1a1a] font-bold flex items-center justify-center gap-2"><Copy size={16} /> Copiar link da loja</button>
             </div>
             <div className="rounded-2xl bg-gradient-to-br from-[#fff4f0] to-[#fff0f6] border border-[#f7d6dc] p-3.5">
-              <p className="text-[13px] font-bold text-[#1a1a1a]">Marque o Pá Pum no story 📸</p>
+              <p className="text-[13px] font-bold text-[#1a1a1a]">Marque o PaPum no story 📸</p>
               <p className="text-[12px] text-[#666] mt-0.5 leading-relaxed">Poste a arte, adicione a figurinha <b>Menção</b> com <b>{PAPUM_IG}</b> e a figurinha <b>Link</b> com o endereço da sua loja.</p>
               <button onClick={() => void copyIg()} className="mt-2 h-9 px-3 rounded-lg bg-white border border-[#f0c9d0] text-[13px] font-bold text-[#c13584] flex items-center gap-1.5"><Copy size={14} /> Copiar {PAPUM_IG}</button>
             </div>
