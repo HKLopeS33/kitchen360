@@ -11,7 +11,7 @@ type Theme = 'red' | 'yellow' | 'dark';
 
 const W = 1080, H = 1920;
 /** Instagram do PaPum (lojas marcam nos stories). */
-export const PAPUM_IG = '@papumfloresta';
+export const PAPUM_IG = '@papumdelivery.oficial';
 const THEMES: Record<Theme, { bg: string; bg2: string; bolt: string; text: string; accent: string; label: string }> = {
   red: { bg: '#d90b12', bg2: '#a8060b', bolt: '#ffd000', text: '#ffffff', accent: '#ffd000', label: 'Vermelho' },
   yellow: { bg: '#ffd000', bg2: '#f5b400', bolt: '#d90b12', text: '#1a1a1a', accent: '#d90b12', label: 'Amarelo' },
@@ -152,7 +152,7 @@ async function drawArt(canvas: HTMLCanvasElement, store: Store, theme: Theme) {
   c.font = font(600, 38); c.globalAlpha = 0.92;
   c.fillText('Aponte a câmera para o', 410, qy + 148); c.fillText('código ou toque no link', 410, qy + 196);
   c.globalAlpha = 1;
-  c.textAlign = 'center'; c.font = font(800, 38); c.fillStyle = t.accent;
+  c.textAlign = 'center'; c.font = font(800, 34); c.fillStyle = t.accent;
   c.fillText(`${PAPUM_IG}  •  papumdelivery.com.br`, W / 2, H - 56);
 }
 
