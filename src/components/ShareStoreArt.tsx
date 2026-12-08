@@ -174,7 +174,12 @@ export function ShareStoreArt({ store, onClose }: { store: Store; onClose: () =>
   }, [onClose]);
 
   const fileName = `papum-${store.name.toLowerCase().normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'loja'}.png`;
-  const blob = () => new Promise<Blob | null>(res => ref.current?.toBlob(res, 'image/png') ?? res(null));
+  // toBlob não devolve nada (responde no callback): o "?? res(null)" antigo resolvia null na hora.
+  const blob = () => new Promise<Blob | null>(res => {
+    const cv = ref.current;
+    if (!cv) { res(null); return; }
+    try { cv.toBlob(b => res(b), 'image/png'); } catch { res(null); }
+  });
 
   async function download() {
     const b = await blob(); if (!b) { toast.error('Não foi possível gerar a imagem.'); return; }
