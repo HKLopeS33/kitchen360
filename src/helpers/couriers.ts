@@ -62,7 +62,7 @@ export const PIX_TYPES: { value: PixKeyType; label: string; placeholder: string 
   { value: 'cnpj', label: 'CNPJ', placeholder: '00.000.000/0000-00' },
 ];
 function validCpf(d: string) {
-  if (!/^\d{11}$/.test(d) || /^(\d){10}$/.test(d)) return false;
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
   const dv = (n: number) => { let t = 0; for (let i = 0; i < n; i++) t += Number(d[i]) * (n + 1 - i); const r = (t * 10) % 11; return r === 10 ? 0 : r; };
   return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
 }
