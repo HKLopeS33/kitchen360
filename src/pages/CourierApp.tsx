@@ -636,7 +636,9 @@ async function withoutMissingPixType<T extends { pix_key_type?: unknown }>(row: 
   const res = await run(row);
   if (res.error && /pix_key_type/.test(res.error.message ?? '')) {
     const { pix_key_type: _drop, ...rest } = row;
-    return run(rest as Partial<T>);
+    const retry = await run(rest as Partial<T>);
+    if (!retry.error) toast.warning('Dados salvos, mas o tipo da chave Pix ainda não pode ser gravado (o sistema está sendo atualizado). Tente de novo mais tarde.');
+    return retry;
   }
   return res;
 }

@@ -21,6 +21,8 @@ update public.couriers set pix_key_type = case
     when pix_key ~ '^\+' then 'phone'
     when regexp_replace(pix_key, '\D', '', 'g') = regexp_replace(cpf, '\D', '', 'g') then 'cpf'
     when length(regexp_replace(pix_key, '\D', '', 'g')) = 14 then 'cnpj'
+    -- 11 números sem o 9 depois do DDD não é celular: é CPF.
+    when length(regexp_replace(pix_key, '\D', '', 'g')) = 11 and substr(regexp_replace(pix_key, '\D', '', 'g'), 3, 1) <> '9' then 'cpf'
     when length(regexp_replace(pix_key, '\D', '', 'g')) in (10, 11, 12, 13) then 'phone'
     else null end
  where pix_key_type is null;

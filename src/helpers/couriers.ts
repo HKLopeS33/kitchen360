@@ -61,6 +61,11 @@ export const PIX_TYPES: { value: PixKeyType; label: string; placeholder: string 
   { value: 'random', label: 'Aleatória', placeholder: 'chave aleatória (32 caracteres)' },
   { value: 'cnpj', label: 'CNPJ', placeholder: '00.000.000/0000-00' },
 ];
+function validCpf(d: string) {
+  if (!/^\d{11}$/.test(d) || /^(\d){10}$/.test(d)) return false;
+  const dv = (n: number) => { let t = 0; for (let i = 0; i < n; i++) t += Number(d[i]) * (n + 1 - i); const r = (t * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
+}
 /** Palpite do tipo da chave Pix pelo formato digitado. */
 export function guessPixType(key: string, cpf?: string): PixKeyType | null {
   const k = key.trim(), d = k.replace(/\D/g, '');
@@ -70,7 +75,7 @@ export function guessPixType(key: string, cpf?: string): PixKeyType | null {
   if (k.startsWith('+')) return 'phone';
   if (cpf && d === cpf.replace(/\D/g, '')) return 'cpf';
   if (d.length === 14) return 'cnpj';
-  if (d.length === 11 && /[.-]/.test(k)) return 'cpf';
+  if (d.length === 11 && (/[.-]/.test(k) || d[2] !== '9' || validCpf(d))) return 'cpf'; // celular tem 9 depois do DDD
   if (d.length >= 10 && d.length <= 13) return 'phone';
   return null;
 }
