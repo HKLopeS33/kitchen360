@@ -10,7 +10,7 @@ import { useAuth } from '../helpers/useAuth';
 import { useCity } from '../helpers/useCity';
 import { translateError } from '../lib/errorMessages';
 import { getPushState, enablePush, type PushState } from '../helpers/webPush';
-import { VEHICLES, money, mapsLink, uploadCourierPhoto, useSignedUrl, type Courier } from '../helpers/couriers';
+import { VEHICLES, PIX_TYPES, money, mapsLink, uploadCourierPhoto, useSignedUrl, guessPixType, pixKeyError, type Courier, type PixKeyType } from '../helpers/couriers';
 
 const DeliveryMap = lazy(() => import('../components/DeliveryMap'));
 
@@ -173,7 +173,7 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
   const [f, setF] = useState({
     name: current?.name ?? user?.name ?? '', phone: current?.phone ?? user?.phone ?? '', cpf: current?.cpf ?? '',
     city: current?.city ?? myCity.city, state: current?.state ?? myCity.state,
-    vehicle: (current?.vehicle ?? 'moto') as Courier['vehicle'], plate: current?.plate ?? '', pix_key: current?.pix_key ?? '',
+    vehicle: (current?.vehicle ?? 'moto') as Courier['vehicle'], plate: current?.plate ?? '', pix_key: current?.pix_key ?? '', pix_key_type: (current?.pix_key_type ?? null) as PixKeyType | null,
     cnh_photo: current?.cnh_photo ?? null as string | null, selfie_photo: current?.selfie_photo ?? null as string | null,
   });
   const [terms, setTerms] = useState(!!current);
@@ -190,6 +190,8 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
     if (needsCnh && !f.plate.trim()) { toast.error('Informe a placa do veículo'); return; }
     if (needsCnh && !f.cnh_photo) { toast.error('Envie a foto da CNH'); return; }
     if (!f.selfie_photo) { toast.error('Envie uma selfie'); return; }
+    const pixErr = pixKeyError(f.pix_key_type, f.pix_key);
+    if (pixErr) { toast.error(pixErr); return; }
     if (!terms) { toast.error('Aceite o termo do entregador'); return; }
     setBusy(true);
     // CPF já cadastrado em outra conta: orienta a entrar com ela (evita cadastro duplicado).
@@ -199,11 +201,11 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
     }
     const row = {
       user_id: user.id, name: f.name.trim(), phone: f.phone.trim(), cpf, city: f.city.trim(), state: f.state.trim().toUpperCase().slice(0, 2),
-      vehicle: f.vehicle, plate: f.plate.trim().toUpperCase() || null, pix_key: f.pix_key.trim(), cnh_photo: f.cnh_photo, selfie_photo: f.selfie_photo,
+      vehicle: f.vehicle, plate: f.plate.trim().toUpperCase() || null, pix_key: f.pix_key.trim(), pix_key_type: f.pix_key_type, cnh_photo: f.cnh_photo, selfie_photo: f.selfie_photo,
     };
-    const { error } = current
-      ? await supabase.from('couriers').update(row).eq('user_id', user.id)
-      : await supabase.from('couriers').insert(row);
+    const { error } = await withoutMissingPixType(row, r => current
+      ? supabase.from('couriers').update(r).eq('user_id', user.id)
+      : supabase.from('couriers').insert(r));
     setBusy(false);
     if (error) { toast.error(translateError(error)); return; }
     toast.success('Cadastro enviado! Vamos analisar e te avisar.');
@@ -262,7 +264,7 @@ function CourierSignup({ current, onDone }: { current: Courier | null; onDone: (
       </Card>
       <Card className="space-y-3">
         <p className="font-bold text-[#1a1a1a]">Recebimento</p>
-        <input className={input} placeholder="Chave Pix (CPF, celular, e-mail…)" value={f.pix_key} onChange={set('pix_key')} required minLength={3} />
+        <PixFields type={f.pix_key_type} value={f.pix_key} cpf={f.cpf} onChange={(t, k) => setF(p => ({ ...p, pix_key_type: t, pix_key: k }))} />
         <p className="text-[12px] text-[#777]">O valor de cada corrida entra no seu saldo e o Pá Pum faz o repasse por Pix.</p>
       </Card>
       <label className="flex gap-2.5 items-start text-[13px] text-[#444]">
@@ -608,29 +610,63 @@ function CurrentRun({ run, me, onChange }: { run: Current; me: { lat: number; ln
   );
 }
 
+/** Tipo + chave Pix. O tipo é sugerido pelo formato, e o entregador pode trocar. */
+function PixFields({ type, value, cpf, onChange }: { type: PixKeyType | null; value: string; cpf?: string; onChange: (t: PixKeyType | null, k: string) => void }) {
+  const [touched, setTouched] = useState(!!type);
+  const ph = PIX_TYPES.find(t => t.value === type)?.placeholder ?? 'Chave Pix';
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-1.5">
+        {PIX_TYPES.map(t => (
+          <button key={t.value} type="button" onClick={() => { setTouched(true); onChange(t.value, value); }}
+            className={`h-9 px-3 rounded-full text-[13px] font-bold border ${type === t.value ? 'bg-[#1a1a1a] text-white border-[#1a1a1a]' : 'bg-white text-[#555] border-[#e6e1d6]'}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <input className={input} placeholder={ph} value={value} inputMode={type === 'email' || type === 'random' ? 'text' : type ? 'numeric' : 'text'}
+        onChange={e => { const k = e.target.value; onChange(touched ? type : guessPixType(k, cpf), k); }} required minLength={3} />
+      {value.trim() && pixKeyError(type, value) && <p className="text-[12px] font-semibold text-[#b4432d]">{pixKeyError(type, value)}</p>}
+    </div>
+  );
+}
+
+/** Salva sem o tipo da chave Pix se o banco ainda não tiver essa coluna (SQL de repasses não rodado). */
+async function withoutMissingPixType<T extends { pix_key_type?: unknown }>(row: T, run: (r: Partial<T>) => PromiseLike<{ error: { message?: string } | null }>) {
+  const res = await run(row);
+  if (res.error && /pix_key_type/.test(res.error.message ?? '')) {
+    const { pix_key_type: _drop, ...rest } = row;
+    return run(rest as Partial<T>);
+  }
+  return res;
+}
+
 /** Perfil: ver e alterar dados. E-mail, nome e CPF só mudam com o suporte. */
 function Profile({ courier, busy, onSaved }: { courier: Courier; busy: boolean; onSaved: () => void }) {
   const { user } = useAuth();
   const [f, setF] = useState({
     phone: courier.phone, city: courier.city, state: courier.state, vehicle: courier.vehicle,
     plate: courier.plate ?? '', pix_key: courier.pix_key, cnh_photo: courier.cnh_photo,
+    pix_key_type: (courier.pix_key_type ?? guessPixType(courier.pix_key, courier.cpf)) as PixKeyType | null,
   });
   const [saving, setSaving] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF(p => ({ ...p, [k]: e.target.value }));
   const needsCnh = f.vehicle !== 'bike';
   const changed = f.phone !== courier.phone || f.city !== courier.city || f.state !== courier.state || f.vehicle !== courier.vehicle
-    || f.plate !== (courier.plate ?? '') || f.pix_key !== courier.pix_key || f.cnh_photo !== courier.cnh_photo;
+    || f.plate !== (courier.plate ?? '') || f.pix_key !== courier.pix_key || f.cnh_photo !== courier.cnh_photo
+    || f.pix_key_type !== (courier.pix_key_type ?? null);
 
   async function save() {
     if (f.phone.trim().length < 8) { toast.error('Informe o WhatsApp com DDD'); return; }
-    if (f.pix_key.trim().length < 3) { toast.error('Informe a chave Pix'); return; }
+    const pixErr = pixKeyError(f.pix_key_type, f.pix_key);
+    if (pixErr) { toast.error(pixErr); return; }
     if (needsCnh && !f.plate.trim()) { toast.error('Informe a placa do veículo'); return; }
     if (needsCnh && !f.cnh_photo) { toast.error('Para moto ou carro, envie a foto da CNH'); return; }
     setSaving(true);
-    const { error } = await supabase.from('couriers').update({
+    const { error } = await withoutMissingPixType({
       phone: f.phone.trim(), city: f.city.trim(), state: f.state.trim().toUpperCase().slice(0, 2), vehicle: f.vehicle,
-      plate: needsCnh ? f.plate.trim().toUpperCase() : null, pix_key: f.pix_key.trim(), cnh_photo: f.cnh_photo,
-    }).eq('user_id', courier.user_id);
+      plate: needsCnh ? f.plate.trim().toUpperCase() : null, pix_key: f.pix_key.trim(), pix_key_type: f.pix_key_type, cnh_photo: f.cnh_photo,
+    }, r => supabase.from('couriers').update(r).eq('user_id', courier.user_id));
     setSaving(false);
     if (error) { toast.error(translateError(error)); return; }
     toast.success('Dados atualizados!');
@@ -679,7 +715,7 @@ function Profile({ courier, busy, onSaved }: { courier: Courier; busy: boolean; 
       </Card>
       <Card className="space-y-3">
         <p className="font-bold text-[#1a1a1a]">Recebimento</p>
-        <input className={input} placeholder="Chave Pix" value={f.pix_key} onChange={set('pix_key')} />
+        <PixFields type={f.pix_key_type} value={f.pix_key} cpf={courier.cpf} onChange={(t, k) => setF(p => ({ ...p, pix_key_type: t, pix_key: k }))} />
         <p className="text-[12px] text-[#777]">Os próximos repasses vão para esta chave.</p>
       </Card>
       <button onClick={() => void save()} disabled={!changed || saving} className={btnRed}>

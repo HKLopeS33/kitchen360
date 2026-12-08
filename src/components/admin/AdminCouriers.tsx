@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Bike, Check, Copy, Loader2, Ban, RotateCcw, Wallet, X, Settings } from 'lucide-react';
+import { Bike, Check, Copy, Loader2, Ban, RotateCcw, Wallet, X, Settings, Send, RefreshCw, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { translateError } from '../../lib/errorMessages';
-import { money, useSignedUrl, vehicleLabel, type Courier } from '../../helpers/couriers';
+import { money, useSignedUrl, vehicleLabel, PIX_TYPES, type Courier } from '../../helpers/couriers';
 
-type Balance = { courier_id: string; name: string; phone: string; pix_key: string; city: string; deliveries: number; to_pay: number; paid_total: number };
+type Balance = { courier_id: string; name: string; phone: string; pix_key: string; pix_key_type?: string | null; city: string; deliveries: number; to_pay: number; sending?: number; paid_total: number };
+type Payout = { id: string; courier_id: string; name: string; amount: number; status: 'sending' | 'processing' | 'paid' | 'failed'; mp_status: string | null; mp_status_detail: string | null; error: string | null; test: boolean; created_at: string; updated_at: string };
+
+const P_LABEL: Record<Payout['status'], [string, string]> = {
+  sending: ['Enviando', 'bg-[#fff3cc] text-[#7a4d00]'],
+  processing: ['Processando', 'bg-blue-50 text-blue-700'],
+  paid: ['Pago', 'bg-green-50 text-green-700'],
+  failed: ['Falhou', 'bg-red-50 text-red-600'],
+};
+const pixTypeLabel = (t?: string | null) => PIX_TYPES.find(x => x.value === t)?.label;
 
 function Doc({ path, label }: { path: string | null; label: string }) {
   const url = useSignedUrl(path);
@@ -88,6 +97,8 @@ export function AdminCouriers() {
   const [missing, setMissing] = useState(false);
   const [docsOf, setDocsOf] = useState<string | null>(null);
   const [emails, setEmails] = useState<Record<string, string>>({});
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [sending, setSending] = useState<string | null>(null); // 'all' | courier_id | 'refresh'
 
   async function load() {
     const { data, error } = await supabase.from('couriers').select('*').order('created_at', { ascending: false });
@@ -101,6 +112,35 @@ export function AdminCouriers() {
     }
     const { data: b } = await supabase.rpc('admin_courier_balances');
     setBalances((b as Balance[]) ?? []);
+    const { data: po } = await supabase.rpc('admin_courier_payouts', { p_limit: 20 });
+    setPayouts((po as Payout[]) ?? []);
+  }
+
+  // Repasse automático por Pix (Mercado Pago Payouts), feito pelo servidor.
+  async function payPix(target: Balance | 'all') {
+    const list = target === 'all' ? balances.filter(b => Number(b.to_pay) >= 1 && b.pix_key_type) : [target];
+    const total = list.reduce((t, b) => t + Number(b.to_pay), 0);
+    if (!list.length) { toast.error('Ninguém com saldo de pelo menos R$ 1,00 e tipo de chave Pix informado.'); return; }
+    const who = target === 'all' ? `${list.length} ${list.length === 1 ? 'entregador' : 'entregadores'}` : `${target.name} (${pixTypeLabel(target.pix_key_type)}: ${target.pix_key})`;
+    if (!confirm(`Enviar ${money(total)} por Pix para ${who}, saindo da conta Mercado Pago do Pá Pum?`)) return;
+    setSending(target === 'all' ? 'all' : target.courier_id);
+    const { data, error } = await supabase.functions.invoke('courier-payout', {
+      body: { action: 'send', couriers: target === 'all' ? list.map(b => b.courier_id) : [target.courier_id] },
+    });
+    setSending(null);
+    const r = data as { error?: string; sent?: number; total?: number; test?: boolean; message?: string } | null;
+    if (error || r?.error) { toast.error(r?.error ?? 'Não foi possível enviar. Confira se a função courier-payout foi publicada.'); void load(); return; }
+    if (!r?.sent) toast(r?.message ?? 'Nada para enviar.');
+    else toast.success(`${r.sent} Pix enviado${r.sent > 1 ? 's' : ''} (${money(r.total ?? 0)})${r.test ? ' · MODO TESTE' : ''}. A confirmação chega em instantes.`);
+    void load();
+  }
+  async function refreshPayouts() {
+    setSending('refresh');
+    const { data } = await supabase.functions.invoke('courier-payout', { body: { action: 'refresh' } });
+    setSending(null);
+    const r = data as { error?: string } | null;
+    if (r?.error) toast.error(r.error);
+    void load();
   }
   useEffect(() => { void load(); }, []);
 
@@ -135,6 +175,7 @@ export function AdminCouriers() {
   const pending = list.filter(c => c.status === 'pending');
   const others = list.filter(c => c.status !== 'pending');
   const toPay = balances.filter(b => Number(b.to_pay) > 0);
+  const sendingNow = balances.filter(b => Number(b.sending ?? 0) > 0);
   const onlineNow = list.filter(c => c.online && c.location_at && Date.now() - new Date(c.location_at).getTime() < 20 * 60 * 1000).length;
 
   return (
@@ -178,21 +219,63 @@ export function AdminCouriers() {
       )}
 
       <div className="bg-white rounded-2xl shadow-sm p-5">
-        <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2 mb-3"><Wallet size={16} className="text-[#e8590c]" /> Repasses por Pix</h3>
-        {toPay.length === 0 ? <p className="text-sm text-[#888]">Nenhum valor a repassar.</p> : (
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2"><Wallet size={16} className="text-[#e8590c]" /> Repasses por Pix</h3>
+          {toPay.length > 0 && (
+            <button onClick={() => void payPix('all')} disabled={!!sending} className="h-9 px-3 rounded-lg bg-[#d90b12] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50">
+              {sending === 'all' ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Pagar todos por Pix
+            </button>
+          )}
+        </div>
+        {toPay.length === 0 && sendingNow.length === 0 ? <p className="text-sm text-[#888]">Nenhum valor a repassar.</p> : (
           <div className="divide-y divide-gray-100">
-            {toPay.map(b => (
+            {[...toPay, ...sendingNow.filter(b => !toPay.includes(b))].map(b => (
               <div key={b.courier_id} className="py-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold text-sm text-[#1a1a1a]">{b.name} <span className="text-xs text-[#999] font-normal">· {b.city}</span></p>
-                  <button onClick={() => { void navigator.clipboard.writeText(b.pix_key); toast.success('Chave Pix copiada'); }} className="text-xs text-[#555] flex items-center gap-1">Pix: <b>{b.pix_key}</b> <Copy size={11} /></button>
+                  <button onClick={() => { void navigator.clipboard.writeText(b.pix_key); toast.success('Chave Pix copiada'); }} className="text-xs text-[#555] flex items-center gap-1">
+                    Pix{pixTypeLabel(b.pix_key_type) ? ` (${pixTypeLabel(b.pix_key_type)})` : ''}: <b>{b.pix_key}</b> <Copy size={11} />
+                  </button>
+                  {!b.pix_key_type && <p className="text-[11px] font-semibold text-[#b4432d] flex items-center gap-1"><AlertTriangle size={11} /> Tipo da chave não informado: peça para o entregador escolher no Perfil (ou pague à mão).</p>}
+                  {Number(b.sending ?? 0) > 0 && <p className="text-[11px] font-semibold text-blue-700">Enviando {money(b.sending)} por Pix…</p>}
                 </div>
-                <div className="flex items-center gap-3">
-                  <b className="text-[#2e9e4f]">{money(b.to_pay)}</b>
-                  <button onClick={() => void pay(b)} disabled={busy === b.courier_id} className="h-9 px-3 rounded-lg bg-[#1a1a1a] text-white text-xs font-bold disabled:opacity-50">{busy === b.courier_id ? <Loader2 size={14} className="animate-spin" /> : 'Marcar pago'}</button>
-                </div>
+                {Number(b.to_pay) > 0 && (
+                  <div className="flex items-center gap-2">
+                    <b className="text-[#2e9e4f] mr-1">{money(b.to_pay)}</b>
+                    {b.pix_key_type && Number(b.to_pay) >= 1 && (
+                      <button onClick={() => void payPix(b)} disabled={!!sending} className="h-9 px-3 rounded-lg bg-[#d90b12] text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50">
+                        {sending === b.courier_id ? <Loader2 size={14} className="animate-spin" /> : <Send size={13} />} Pix
+                      </button>
+                    )}
+                    <button onClick={() => void pay(b)} disabled={busy === b.courier_id || !!sending} title="Já paguei por fora (Pix manual)" className="h-9 px-3 rounded-lg border border-[#e6e1d6] text-[#1a1a1a] text-xs font-bold disabled:opacity-50">{busy === b.courier_id ? <Loader2 size={14} className="animate-spin" /> : 'Marcar pago'}</button>
+                  </div>
+                )}
               </div>
             ))}
+          </div>
+        )}
+        <p className="mt-3 text-[11px] text-[#999]"><b>Pix</b> envia automático da conta Mercado Pago do Pá Pum (precisa de saldo lá). <b>Marcar pago</b> é para quando você já pagou por fora.</p>
+
+        {payouts.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#999]">Últimos repasses automáticos</p>
+              <button onClick={() => void refreshPayouts()} disabled={!!sending} className="text-xs font-bold text-[#555] flex items-center gap-1 disabled:opacity-50">
+                <RefreshCw size={12} className={sending === 'refresh' ? 'animate-spin' : ''} /> Atualizar
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              {payouts.map(p => (
+                <div key={p.id} className="text-xs flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className={`px-1.5 py-0.5 rounded font-bold ${P_LABEL[p.status]?.[1] ?? 'bg-gray-100'}`}>{P_LABEL[p.status]?.[0] ?? p.status}</span>
+                  <span className="font-semibold text-[#1a1a1a]">{p.name}</span>
+                  <span className="text-[#555]">{money(p.amount)}</span>
+                  <span className="text-[#aaa]">{new Date(p.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+                  {p.test && <span className="px-1 rounded bg-gray-100 text-[#777] font-bold">TESTE</span>}
+                  {p.status === 'failed' && p.error && <span className="w-full text-[#b4432d]">{p.error}</span>}
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

@@ -15,6 +15,7 @@ export interface Courier {
   vehicle: 'moto' | 'bike' | 'carro';
   plate: string | null;
   pix_key: string;
+  pix_key_type?: PixKeyType | null;
   cnh_photo: string | null;
   selfie_photo: string | null;
   status: CourierStatus;
@@ -51,6 +52,39 @@ export const VEHICLES: { value: Courier['vehicle']; label: string; emoji: string
   { value: 'carro', label: 'Carro', emoji: '🚗' },
 ];
 export const vehicleLabel = (v?: string | null) => VEHICLES.find(x => x.value === v)?.label ?? 'Veículo';
+
+export type PixKeyType = 'cpf' | 'cnpj' | 'email' | 'phone' | 'random';
+export const PIX_TYPES: { value: PixKeyType; label: string; placeholder: string }[] = [
+  { value: 'cpf', label: 'CPF', placeholder: '000.000.000-00' },
+  { value: 'phone', label: 'Celular', placeholder: '(87) 99999-9999' },
+  { value: 'email', label: 'E-mail', placeholder: 'voce@email.com' },
+  { value: 'random', label: 'Aleatória', placeholder: 'chave aleatória (32 caracteres)' },
+  { value: 'cnpj', label: 'CNPJ', placeholder: '00.000.000/0000-00' },
+];
+/** Palpite do tipo da chave Pix pelo formato digitado. */
+export function guessPixType(key: string, cpf?: string): PixKeyType | null {
+  const k = key.trim(), d = k.replace(/\D/g, '');
+  if (!k) return null;
+  if (k.includes('@')) return 'email';
+  if (/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(k)) return 'random';
+  if (k.startsWith('+')) return 'phone';
+  if (cpf && d === cpf.replace(/\D/g, '')) return 'cpf';
+  if (d.length === 14) return 'cnpj';
+  if (d.length === 11 && /[.-]/.test(k)) return 'cpf';
+  if (d.length >= 10 && d.length <= 13) return 'phone';
+  return null;
+}
+/** Confere se a chave combina com o tipo; devolve a mensagem de erro ou null. */
+export function pixKeyError(type: PixKeyType | null | undefined, key: string): string | null {
+  const k = key.trim(), d = k.replace(/\D/g, '');
+  if (!type) return 'Escolha o tipo da chave Pix';
+  if (type === 'cpf' && d.length !== 11) return 'Chave CPF deve ter 11 números';
+  if (type === 'cnpj' && d.length !== 14) return 'Chave CNPJ deve ter 14 números';
+  if (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(k)) return 'E-mail da chave Pix inválido';
+  if (type === 'phone' && (d.length < 10 || d.length > 13)) return 'Celular da chave Pix: informe com DDD';
+  if (type === 'random' && !/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(k)) return 'Chave aleatória inválida (copie do app do seu banco)';
+  return null;
+}
 
 export const money = (n: number | string | null | undefined) => `R$ ${Number(n ?? 0).toFixed(2).replace('.', ',')}`;
 

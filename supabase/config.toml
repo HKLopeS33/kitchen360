@@ -35,3 +35,11 @@ entrypoint = "./functions/mp-connect/index.ts"
 [functions.auto-cancel]
 verify_jwt = false
 entrypoint = "./functions/auto-cancel/index.ts"
+
+[functions.courier-payout]
+verify_jwt = false
+entrypoint = "./functions/courier-payout/index.ts"
+
+[functions.payout-webhook]
+verify_jwt = false
+entrypoint = "./functions/payout-webhook/index.ts"
