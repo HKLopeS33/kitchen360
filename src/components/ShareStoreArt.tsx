@@ -101,7 +101,13 @@ async function drawArt(canvas: HTMLCanvasElement, store: Store, theme: Theme) {
   const r = 110, lx = W / 2, ly = cy + ph;
   c.save(); c.shadowColor = 'rgba(0,0,0,.2)'; c.shadowBlur = 24; c.beginPath(); c.arc(lx, ly, r + 10, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.restore();
   c.save(); c.beginPath(); c.arc(lx, ly, r, 0, Math.PI * 2); c.clip();
-  if (storeLogo) cover(c, storeLogo, lx - r, ly - r, r * 2, r * 2);
+  if (storeLogo) {
+    // Logo inteira (contain) sobre fundo branco: logos largas não ficam cortadas.
+    c.fillStyle = '#fff'; c.fillRect(lx - r, ly - r, r * 2, r * 2);
+    const box = r * 1.6, s = Math.min(box / storeLogo.width, box / storeLogo.height);
+    const w = storeLogo.width * s, h = storeLogo.height * s;
+    c.drawImage(storeLogo, lx - w / 2, ly - h / 2, w, h);
+  }
   else { c.fillStyle = '#d90b12'; c.fillRect(lx - r, ly - r, r * 2, r * 2); c.fillStyle = '#fff'; c.font = font(900, 110); c.textBaseline = 'middle'; c.fillText(store.name.trim().charAt(0).toUpperCase(), lx, ly + 6); c.textBaseline = 'alphabetic'; }
   c.restore();
 
