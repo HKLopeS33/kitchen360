@@ -10,6 +10,8 @@ type Store = { id: string; name: string; category?: string | null; city?: string
 type Theme = 'red' | 'yellow' | 'dark';
 
 const W = 1080, H = 1920;
+/** Instagram do Pá Pum (lojas marcam nos stories). */
+export const PAPUM_IG = '@papumfloresta';
 const THEMES: Record<Theme, { bg: string; bg2: string; bolt: string; text: string; accent: string; label: string }> = {
   red: { bg: '#d90b12', bg2: '#a8060b', bolt: '#ffd000', text: '#ffffff', accent: '#ffd000', label: 'Vermelho' },
   yellow: { bg: '#ffd000', bg2: '#f5b400', bolt: '#d90b12', text: '#1a1a1a', accent: '#d90b12', label: 'Amarelo' },
@@ -150,8 +152,8 @@ async function drawArt(canvas: HTMLCanvasElement, store: Store, theme: Theme) {
   c.font = font(600, 38); c.globalAlpha = 0.92;
   c.fillText('Aponte a câmera para o', 410, qy + 148); c.fillText('código ou toque no link', 410, qy + 196);
   c.globalAlpha = 1;
-  c.textAlign = 'center'; c.font = font(800, 40); c.fillStyle = t.accent;
-  c.fillText('papumdelivery.com.br', W / 2, H - 56);
+  c.textAlign = 'center'; c.font = font(800, 38); c.fillStyle = t.accent;
+  c.fillText(`${PAPUM_IG}  •  papumdelivery.com.br`, W / 2, H - 56);
 }
 
 /** Quadro "Compartilhe sua loja": arte 9:16 para stories/status + link. */
@@ -190,12 +192,15 @@ export function ShareStoreArt({ store, onClose }: { store: Store; onClose: () =>
   async function share() {
     const b = await blob(); if (!b) return;
     const file = new File([b], fileName, { type: 'image/png' });
-    const text = `Agora ${store.name} está no Pá Pum! Peça aqui: ${url}`;
+    const text = `Agora ${store.name} está no Pá Pum! ${PAPUM_IG} Peça aqui: ${url}`;
     try {
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, title: store.name });
       else if (navigator.share) await navigator.share({ title: store.name, text, url });
       else { await download(); }
     } catch { /* cancelado */ }
+  }
+  async function copyIg() {
+    try { await navigator.clipboard.writeText(PAPUM_IG); toast.success(`${PAPUM_IG} copiado! Cole na figurinha Menção do story.`); } catch { toast.error('Não foi possível copiar.'); }
   }
   async function copy() {
     try { await navigator.clipboard.writeText(url); toast.success('Link copiado!'); } catch { toast.error('Não foi possível copiar.'); }
@@ -234,9 +239,11 @@ export function ShareStoreArt({ store, onClose }: { store: Store; onClose: () =>
               <button onClick={() => void download()} disabled={busy} className="w-full h-12 rounded-xl bg-[#1a1a1a] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50"><Download size={17} /> Baixar imagem</button>
               <button onClick={() => void copy()} className="w-full h-12 rounded-xl border-2 border-[#ece7dc] text-[#1a1a1a] font-bold flex items-center justify-center gap-2"><Copy size={16} /> Copiar link da loja</button>
             </div>
-            <p className="text-[12px] text-[#888] leading-relaxed">
-              Dica: nos stories do Instagram, adicione a figurinha <b>Link</b> com o endereço da sua loja. O QR code da arte leva direto para a sua página.
-            </p>
+            <div className="rounded-2xl bg-gradient-to-br from-[#fff4f0] to-[#fff0f6] border border-[#f7d6dc] p-3.5">
+              <p className="text-[13px] font-bold text-[#1a1a1a]">Marque o Pá Pum no story 📸</p>
+              <p className="text-[12px] text-[#666] mt-0.5 leading-relaxed">Poste a arte, adicione a figurinha <b>Menção</b> com <b>{PAPUM_IG}</b> e a figurinha <b>Link</b> com o endereço da sua loja.</p>
+              <button onClick={() => void copyIg()} className="mt-2 h-9 px-3 rounded-lg bg-white border border-[#f0c9d0] text-[13px] font-bold text-[#c13584] flex items-center gap-1.5"><Copy size={14} /> Copiar {PAPUM_IG}</button>
+            </div>
           </div>
         </div>
       </div>
