@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import QRCode from 'qrcode';
 import { Copy, Download, Loader2, Share2, X } from 'lucide-react';
@@ -189,7 +190,8 @@ export function ShareStoreArt({ store, onClose }: { store: Store; onClose: () =>
     try { await navigator.clipboard.writeText(url); toast.success('Link copiado!'); } catch { toast.error('Não foi possível copiar.'); }
   }
 
-  return (
+  // Portal no <body>: o cartão de origem tem animação (transform), que prenderia o "fixed" dentro dele.
+  return createPortal(
     <div className="fixed inset-0 z-[70] bg-black/70 flex items-end sm:items-center justify-center" onClick={onClose} role="dialog" aria-modal="true" aria-label="Compartilhe sua loja">
       <div className="bg-white w-full sm:max-w-[760px] rounded-t-3xl sm:rounded-3xl max-h-[94vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
@@ -227,6 +229,7 @@ export function ShareStoreArt({ store, onClose }: { store: Store; onClose: () =>
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
