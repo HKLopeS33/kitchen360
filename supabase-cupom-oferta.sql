@@ -2,12 +2,12 @@
 -- OFERTA DE CUPOM PELO ADMIN — rode inteiro (pode rodar de novo).
 -- Rode DEPOIS de supabase-coupons.sql e supabase-coupon-settings.sql.
 --
--- 1) O admin escolhe loja, item, % de desconto, quantidade e quanto o Pá Pum paga.
+-- 1) O admin escolhe loja, item, % de desconto, quantidade e quanto o PaPum paga.
 -- 2) A loja recebe a notificação e ACEITA ou RECUSA.
 -- 3) Aceito: o desconto entra no cardápio.
--- 4) Pedido entregue: só a parte do Pá Pum vira crédito na mensalidade.
+-- 4) Pedido entregue: só a parte do PaPum vira crédito na mensalidade.
 --    A parte da loja é o desconto que ela deixou de receber.
---    Ex.: 20% de desconto, Pá Pum paga 10% → a loja recebe metade do desconto de volta.
+--    Ex.: 20% de desconto, PaPum paga 10% → a loja recebe metade do desconto de volta.
 -- =====================================================================
 
 alter table public.store_coupons add column if not exists origin text not null default 'store';
@@ -64,7 +64,7 @@ begin
     return new;
   end if;
 
-  -- ── Pedido da loja (como antes: o Pá Pum paga tudo) ──
+  -- ── Pedido da loja (como antes: o PaPum paga tudo) ──
   new.origin := 'store';
   if exists (
     select 1 from public.store_coupons c
@@ -130,9 +130,9 @@ begin
 
   if tg_op = 'INSERT' and new.origin = 'admin' and v_owner is not null then
     v_split := case
-      when coalesce(new.platform_percent, new.percent) >= new.percent then 'O Pá Pum paga todo o desconto (volta como crédito na sua mensalidade).'
+      when coalesce(new.platform_percent, new.percent) >= new.percent then 'O PaPum paga todo o desconto (volta como crédito na sua mensalidade).'
       when coalesce(new.platform_percent, 0) = 0 then 'O desconto é por conta da loja.'
-      else 'O Pá Pum paga ' || regexp_replace(replace(trim(to_char(new.platform_percent, fmt)), '.', ','), ',$', '') || '% e a loja '
+      else 'O PaPum paga ' || regexp_replace(replace(trim(to_char(new.platform_percent, fmt)), '.', ','), ',$', '') || '% e a loja '
            || regexp_replace(replace(trim(to_char(new.percent - new.platform_percent, fmt)), '.', ','), ',$', '') || '%.' end;
     insert into public.notifications (user_id, type, title, body, data)
     values (v_owner, 'system', 'Oferta de cupom: ' || v_pct || ' em "' || coalesce(v_item, 'item') || '"',
@@ -160,14 +160,14 @@ begin
       case when new.status = 'approved' then 'Cupom aprovado! 🎉' else 'Cupom não aprovado' end,
       case when new.status = 'approved'
         then '"' || coalesce(v_item, 'Item') || '" está com ' || v_pct || ' de desconto nas ' || new.uses_total || ' primeiras vendas. O desconto volta como crédito na sua mensalidade.'
-        else coalesce(nullif(new.admin_note, ''), 'Fale com a equipe Pá Pum para saber mais.') end,
+        else coalesce(nullif(new.admin_note, ''), 'Fale com a equipe PaPum para saber mais.') end,
       jsonb_build_object('kind', 'coupon_decision', 'coupon_id', new.id, 'url', '/meu-restaurante?aba=promocoes'));
   end if;
   return new;
 end;
 $$;
 
--- Crédito na mensalidade: só a parte do Pá Pum.
+-- Crédito na mensalidade: só a parte do PaPum.
 create or replace function public.orders_coupon_credit()
 returns trigger
 language plpgsql
@@ -197,7 +197,7 @@ begin
 end;
 $$;
 
--- Painel: inclui origem e parte do Pá Pum.
+-- Painel: inclui origem e parte do PaPum.
 drop function if exists public.coupon_overview(uuid);
 create function public.coupon_overview(p_restaurant uuid default null)
 returns table (

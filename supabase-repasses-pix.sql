@@ -2,8 +2,8 @@
 -- REPASSES AUTOMÁTICOS POR PIX (Mercado Pago Payouts) — rode no SQL Editor
 -- (pode rodar de novo). Rode DEPOIS de supabase-entregadores.sql.
 --
--- O admin clica "Pagar por Pix" e o Pá Pum envia o Pix da conta Mercado Pago
--- do Pá Pum direto para a chave do entregador. Enquanto o Pix está sendo
+-- O admin clica "Pagar por Pix" e o PaPum envia o Pix da conta Mercado Pago
+-- do PaPum direto para a chave do entregador. Enquanto o Pix está sendo
 -- processado, as corridas ficam "reservadas" (não são pagas duas vezes).
 -- Só marca como pago e avisa o entregador quando o Mercado Pago confirma.
 -- =====================================================================

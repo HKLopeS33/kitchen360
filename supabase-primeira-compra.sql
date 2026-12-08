@@ -1,5 +1,5 @@
 -- =====================================================================
--- CUPOM DE PRIMEIRA COMPRA (pago pelo Pá Pum) — pode rodar de novo.
+-- CUPOM DE PRIMEIRA COMPRA (pago pelo PaPum) — pode rodar de novo.
 -- Rode DEPOIS de supabase-auto-cancel.sql e supabase-free-shipping.sql.
 --
 -- Cliente sem nenhum pedido pago/aceito ganha X% no primeiro pedido (limite em R$).
@@ -52,7 +52,7 @@ drop trigger if exists zzz_orders_first_order on public.orders;
 create trigger zzz_orders_first_order before insert on public.orders
   for each row execute function public.orders_apply_first_order();
 
--- Entregue: o Pá Pum devolve o desconto à loja (só para o primeiro pedido que vingou).
+-- Entregue: o PaPum devolve o desconto à loja (só para o primeiro pedido que vingou).
 create or replace function public.orders_first_order_credit()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin

@@ -2,9 +2,9 @@
 -- NOVAS REGRAS DO CUPOM PEDIDO PELA LOJA — rode inteiro (pode rodar de novo).
 -- Rode DEPOIS de supabase-cupom-oferta.sql.
 --
--- 1) Dividido 50/50: a loja pede 20% → Pá Pum paga 10%, a loja 10%.
--- 2) Teto por loja por mês: o Pá Pum devolve no máximo R$ 15 em cupons por mês.
--- 3) Máximo de R$ 5 por cupom (por unidade) pagos pelo Pá Pum.
+-- 1) Dividido 50/50: a loja pede 20% → PaPum paga 10%, a loja 10%.
+-- 2) Teto por loja por mês: o PaPum devolve no máximo R$ 15 em cupons por mês.
+-- 3) Máximo de R$ 5 por cupom (por unidade) pagos pelo PaPum.
 --    O cliente continua com o desconto cheio; o que passar do teto é da loja.
 -- 4) Só loja com mensalidade paga e em dia pode pedir (teste grátis não pode).
 -- 5) Intervalo de 30 dias entre pedidos.
@@ -13,8 +13,8 @@
 -- Valores ajustáveis em app_settings (veja abaixo).
 -- =====================================================================
 insert into public.app_settings (key, value) values
-  ('coupon_platform_share', '50'),      -- % do desconto pago pelo Pá Pum nos pedidos da loja
-  ('coupon_platform_unit_max', '5'),    -- R$ máximo por cupom pago pelo Pá Pum
+  ('coupon_platform_share', '50'),      -- % do desconto pago pelo PaPum nos pedidos da loja
+  ('coupon_platform_unit_max', '5'),    -- R$ máximo por cupom pago pelo PaPum
   ('coupon_platform_month_cap', '15')   -- R$ máximo por loja por mês
 on conflict (key) do nothing;
 insert into public.app_settings (key, value) values ('coupon_cooldown_days', '30')
@@ -85,7 +85,7 @@ begin
 end;
 $$;
 
--- Crédito na mensalidade: parte do Pá Pum, no máx. R$ 5 por cupom e R$ 15 por loja no mês.
+-- Crédito na mensalidade: parte do PaPum, no máx. R$ 5 por cupom e R$ 15 por loja no mês.
 create or replace function public.orders_coupon_credit()
 returns trigger
 language plpgsql

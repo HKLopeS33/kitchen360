@@ -290,7 +290,7 @@ Deno.serve(async (req) => {
 
     const mpToken = secret ? await freshToken(supabase, order.restaurant_id, secret as Secret) : '';
     // Comissão do app: só no modo conectado (OAuth).
-    // Taxa de entregador (Entrega pelo Pá Pum): a taxa inteira (parte do cliente + parte da loja)
+    // Taxa de entregador (Entrega pelo PaPum): a taxa inteira (parte do cliente + parte da loja)
     // também vai para a conta do app; o entregador recebe o repasse depois, por Pix.
     const deliveryFee = Number(order.delivery_fee ?? 0) || 0;
     const courierFee = Number(order.courier_fee_total ?? 0) || 0;
@@ -336,7 +336,7 @@ Deno.serve(async (req) => {
       const key = `${order.id}_pix_${Date.now()}`;
       const pix = await createPix(mpToken, {
         amount: Number(order.total),
-        description: `Pedido #${order.order_number} — Pá Pum`,
+        description: `Pedido #${order.order_number} — PaPum`,
         email: user.email ?? '',
         firstName: String(user.user_metadata?.name ?? 'Cliente'),
         externalRef: String(order.order_number),
@@ -358,7 +358,7 @@ Deno.serve(async (req) => {
       const result = await createCardPayment(mpToken, card as CardForm, {
         amount: Number(order.total),
         maxInstallments: paymentMethod === 'debit_card' ? 1 : 12,
-        description: `Pedido #${order.order_number} — Pá Pum`,
+        description: `Pedido #${order.order_number} — PaPum`,
         email: user.email ?? '',
         externalRef: String(order.order_number),
         notificationUrl,

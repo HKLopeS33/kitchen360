@@ -6,7 +6,7 @@
 -- 2) O admin aprova (ou recusa).
 -- 3) As 5 primeiras unidades vendidas desse item saem com 10% de desconto.
 -- 4) Quando o pedido é ENTREGUE, o valor do desconto vira crédito na próxima
---    mensalidade da loja (quem paga o desconto é o Pá Pum).
+--    mensalidade da loja (quem paga o desconto é o PaPum).
 -- =====================================================================
 
 create table if not exists public.store_coupons (
@@ -103,7 +103,7 @@ begin
       case when new.status = 'approved' then 'Cupom aprovado! 🎉' else 'Cupom não aprovado' end,
       case when new.status = 'approved'
         then '"' || coalesce(v_item, 'Item') || '" está com 10% de desconto nas 5 primeiras vendas. O desconto volta como crédito na sua mensalidade.'
-        else coalesce(nullif(new.admin_note, ''), 'Fale com a equipe Pá Pum para saber mais.') end,
+        else coalesce(nullif(new.admin_note, ''), 'Fale com a equipe PaPum para saber mais.') end,
       jsonb_build_object('kind', 'coupon_decision', 'coupon_id', new.id, 'url', '/meu-restaurante?aba=promocoes'));
   end if;
   return new;

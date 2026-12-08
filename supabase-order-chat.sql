@@ -135,7 +135,7 @@ begin
     v_url := '/pedido/' || o.id || '?chat=1';
   else
     v_to := array[o.client_id, v_owner];
-    v_title := 'Equipe Pá Pum · pedido #' || o.order_number;
+    v_title := 'Equipe PaPum · pedido #' || o.order_number;
     v_url := null;
   end if;
 

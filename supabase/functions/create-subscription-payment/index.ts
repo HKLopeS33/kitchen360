@@ -212,7 +212,7 @@ Deno.serve(async (req) => {
     const pendingFees = Math.round((pendingCharges ?? []).reduce((t, c) => t + Number(c.amount || 0), 0) * 100) / 100;
     const totalDue = Math.max(1, Math.round((monthlyFee + pendingFees) * 100) / 100);
     const brlTxt = (n: number) => `R$ ${Math.abs(n).toFixed(2).replace('.', ',')}`;
-    const chargeTitle = `Mensalidade Pá Pum — ${restaurantName ?? 'Estabelecimento'}${
+    const chargeTitle = `Mensalidade PaPum — ${restaurantName ?? 'Estabelecimento'}${
       pendingFees > 0 ? ` + taxas (${brlTxt(pendingFees)})` : pendingFees < 0 ? ` − créditos (${brlTxt(pendingFees)})` : ''}`;
 
     if (!adminToken) {

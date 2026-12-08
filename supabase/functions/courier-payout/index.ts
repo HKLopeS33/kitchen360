@@ -8,7 +8,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   POST { action: 'refresh' }                    → consulta no Mercado Pago os repasses ainda em andamento
 
   Segredos da função (Edge Functions → Secrets):
-    MP_PAYOUT_TOKEN        = Access Token da conta Mercado Pago do Pá Pum (de TESTE enquanto testa)
+    MP_PAYOUT_TOKEN        = Access Token da conta Mercado Pago do PaPum (de TESTE enquanto testa)
     MP_PAYOUT_MODE         = test (padrão) ou production
     MP_PAYOUT_PRIVATE_KEY  = chave privada Ed25519 (PEM) — obrigatória em produção;
                              a chave pública vai para a equipe de Integrações do Mercado Pago.
@@ -73,7 +73,7 @@ function pixFor(type: string, key: string): { type: string; chave: string } {
   }
 }
 
-/** Situação do Mercado Pago → situação no Pá Pum. */
+/** Situação do Mercado Pago → situação no PaPum. */
 function classify(status?: string | null, detail?: string | null): 'processing' | 'paid' | 'failed' {
   const s = (status ?? '').toLowerCase(), d = (detail ?? '').toLowerCase();
   if ((s === 'success' && d !== 'in_progress') || s === 'processed') return 'paid';
@@ -88,7 +88,7 @@ const DETAIL_PT: Record<string, string> = {
   downstream_service_unavailable: 'Falha temporária ao consultar a chave Pix. Tente de novo.',
   account_finder_internal_error: 'Erro do Mercado Pago ao consultar a chave Pix. Tente de novo.',
   processing_cancelled: 'A consulta da chave Pix foi cancelada. Tente de novo.',
-  insufficient_funds: 'Saldo insuficiente na conta Mercado Pago do Pá Pum.',
+  insufficient_funds: 'Saldo insuficiente na conta Mercado Pago do PaPum.',
   by_bank: 'Recusado pelo banco do entregador.',
   by_provider: 'Recusado pelo Mercado Pago.',
   high_risk: 'Recusado por segurança pelo Mercado Pago.',
@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
     if (prof?.role !== 'admin') return ok({ error: 'Só o admin pode fazer repasses.' });
 
     const cfg = payoutConfig();
-    if (!cfg.token) return ok({ error: 'Configure o segredo MP_PAYOUT_TOKEN (Access Token do Mercado Pago do Pá Pum) nas Edge Functions.' });
+    if (!cfg.token) return ok({ error: 'Configure o segredo MP_PAYOUT_TOKEN (Access Token do Mercado Pago do PaPum) nas Edge Functions.' });
     if (cfg.production && !cfg.privateKey) return ok({ error: 'Em produção é preciso o segredo MP_PAYOUT_PRIVATE_KEY (chave Ed25519).' });
     const test = !cfg.production;
 
@@ -162,11 +162,11 @@ Deno.serve(async (req) => {
 
     const payload = {
       external_reference: batch,
-      description: 'Repasses Pa Pum',
+      description: 'Repasses PaPum',
       config: { notification_url: `${SUPABASE_URL}/functions/v1/payout-webhook` },
       transactions: list.map(p => ({
         type: 'pix',
-        description: 'Repasse entregas Pa Pum',
+        description: 'Repasse entregas PaPum',
         pix: pixFor(p.pix_key_type, p.pix_key),
         amount: { currency: 'BRL', value: Number(Number(p.amount).toFixed(2)) },
         external_reference: p.external_reference,

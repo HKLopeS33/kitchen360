@@ -71,7 +71,7 @@ begin
 
     v_body := case
       when v_days >= 0 then 'Vencimento em ' || v_date || '. Pague por Pix ou cartão para sua loja continuar recebendo pedidos sem interrupção. Toque para pagar.'
-      else 'Venceu em ' || v_date || '. Pague por Pix ou cartão para manter sua loja ativa no Pá Pum. Toque para pagar.' end;
+      else 'Venceu em ' || v_date || '. Pague por Pix ou cartão para manter sua loja ativa no PaPum. Toque para pagar.' end;
 
     insert into public.notifications (user_id, type, title, body, data)
     values (r.owner_id, 'system', v_title, v_body,

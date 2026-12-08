@@ -101,9 +101,9 @@ begin
       case when v_q.kind = 'chatbot' then case when p_accept then 'Chatbot aprovado! 🤖' else 'Chatbot não aprovado' end
            else case when p_accept then 'Pedido de ajuda com o cardápio concluído ✅' else 'Pedido de ajuda com o cardápio' end end,
       case when v_q.kind = 'chatbot' then case when p_accept
-             then 'A equipe Pá Pum vai falar com você no WhatsApp para configurar. O valor entra na próxima mensalidade.'
-             else 'Fale com a equipe Pá Pum para saber mais.' end
-           else case when p_accept then 'Confira seu cardápio no painel.' else 'Fale com a equipe Pá Pum para saber mais.' end end,
+             then 'A equipe PaPum vai falar com você no WhatsApp para configurar. O valor entra na próxima mensalidade.'
+             else 'Fale com a equipe PaPum para saber mais.' end
+           else case when p_accept then 'Confira seu cardápio no painel.' else 'Fale com a equipe PaPum para saber mais.' end end,
       jsonb_build_object('kind', 'store_request_answer', 'url', case when v_q.kind = 'chatbot' then '/configuracoes#chatbot' else '/meu-restaurante?aba=cardapio' end));
   end if;
   return case when p_accept then 'done' else 'declined' end;

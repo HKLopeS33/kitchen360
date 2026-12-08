@@ -1,5 +1,5 @@
 -- =====================================================================
--- ENTREGADORES PÁ PUM (drive.papumdelivery.com.br) — rode inteiro no SQL Editor.
+-- ENTREGADORES PAPUM (drive.papumdelivery.com.br) — rode inteiro no SQL Editor.
 -- Pode rodar de novo. Rode DEPOIS de supabase-primeira-compra.sql.
 --
 -- Como funciona:
@@ -9,8 +9,8 @@
 --  • Foto na retirada e na entrega; localização em tempo real para o cliente.
 --  • Taxa (ajustes em app_settings): courier_fee_total (8) dividida entre cliente
 --    e loja (courier_client_share = 50%). O entregador ganha courier_fee_courier (7)
---    e o resto fica com o Pá Pum. O valor entra no split do Mercado Pago (vai para
---    a conta do Pá Pum) e o admin repassa o saldo do entregador por Pix.
+--    e o resto fica com o PaPum. O valor entra no split do Mercado Pago (vai para
+--    a conta do PaPum) e o admin repassa o saldo do entregador por Pix.
 -- =====================================================================
 
 insert into public.app_settings (key, value) values
@@ -258,7 +258,7 @@ begin
   select * into r from public.restaurants where id = o.restaurant_id;
   if r.owner_id is distinct from auth.uid() then raise exception 'Sem permissão'; end if;
   if o.status not in ('preparing', 'ready') then raise exception 'Aceite o pedido antes de pedir entregador'; end if;
-  if r.lat is null or r.lng is null then raise exception 'Marque a localização da loja (Entregadores Pá Pum) antes de pedir entregador'; end if;
+  if r.lat is null or r.lng is null then raise exception 'Marque a localização da loja (Entregadores PaPum) antes de pedir entregador'; end if;
   if exists (select 1 from public.deliveries where order_id = p_order and status <> 'cancelled') then
     raise exception 'Este pedido já tem entregador ou está procurando um';
   end if;
@@ -429,7 +429,7 @@ begin
   elsif new.courier_fee_total = 0 and v_used then
     v_fee := coalesce(public.setting_num('courier_fee_total', 8), 8);
     insert into public.store_charges (restaurant_id, amount, reason)
-    values (new.restaurant_id, v_fee, 'Entregador Pá Pum · pedido #' || new.order_number);
+    values (new.restaurant_id, v_fee, 'Entregador PaPum · pedido #' || new.order_number);
   end if;
   return new;
 end $$;

@@ -99,7 +99,7 @@ begin
       case when new.status = 'approved' then 'Cupom aprovado! 🎉' else 'Cupom não aprovado' end,
       case when new.status = 'approved'
         then '"' || coalesce(v_item, 'Item') || '" está com ' || v_pct || ' de desconto nas ' || new.uses_total || ' primeiras vendas. O desconto volta como crédito na sua mensalidade.'
-        else coalesce(nullif(new.admin_note, ''), 'Fale com a equipe Pá Pum para saber mais.') end,
+        else coalesce(nullif(new.admin_note, ''), 'Fale com a equipe PaPum para saber mais.') end,
       jsonb_build_object('kind', 'coupon_decision', 'coupon_id', new.id, 'url', '/meu-restaurante?aba=promocoes'));
   end if;
   return new;

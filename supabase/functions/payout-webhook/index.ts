@@ -59,7 +59,7 @@ function pixFor(type: string, key: string): { type: string; chave: string } {
   }
 }
 
-/** Situação do Mercado Pago → situação no Pá Pum. */
+/** Situação do Mercado Pago → situação no PaPum. */
 function classify(status?: string | null, detail?: string | null): 'processing' | 'paid' | 'failed' {
   const s = (status ?? '').toLowerCase(), d = (detail ?? '').toLowerCase();
   if ((s === 'success' && d !== 'in_progress') || s === 'processed') return 'paid';
@@ -74,7 +74,7 @@ const DETAIL_PT: Record<string, string> = {
   downstream_service_unavailable: 'Falha temporária ao consultar a chave Pix. Tente de novo.',
   account_finder_internal_error: 'Erro do Mercado Pago ao consultar a chave Pix. Tente de novo.',
   processing_cancelled: 'A consulta da chave Pix foi cancelada. Tente de novo.',
-  insufficient_funds: 'Saldo insuficiente na conta Mercado Pago do Pá Pum.',
+  insufficient_funds: 'Saldo insuficiente na conta Mercado Pago do PaPum.',
   by_bank: 'Recusado pelo banco do entregador.',
   by_provider: 'Recusado pelo Mercado Pago.',
   high_risk: 'Recusado por segurança pelo Mercado Pago.',
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
     const payoutId = n?.payout?.id ? String(n.payout.id) : '';
     if (!txId || !payoutId) return new Response('ok');
 
-    // Acha o repasse pela transação (ou pela referência que o Pá Pum criou).
+    // Acha o repasse pela transação (ou pela referência que o PaPum criou).
     let { data: row } = await db.from('courier_payouts').select('id, test, status').eq('mp_transaction_id', txId).maybeSingle();
     if (!row && n?.external_reference) {
       ({ data: row } = await db.from('courier_payouts').select('id, test, status').eq('external_reference', String(n.external_reference)).maybeSingle());

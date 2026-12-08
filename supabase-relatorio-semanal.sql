@@ -46,7 +46,7 @@ begin
     end if;
 
     insert into public.notifications (user_id, type, title, body, data)
-    values (r.owner_id, 'system', '📊 Sua semana no Pá Pum', v_body,
+    values (r.owner_id, 'system', '📊 Sua semana no PaPum', v_body,
             jsonb_build_object('kind', 'weekly_report', 'url', '/configuracoes/relatorios'));
     v_n := v_n + 1;
   end loop;

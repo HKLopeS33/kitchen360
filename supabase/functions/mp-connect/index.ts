@@ -8,7 +8,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   POST { action: 'disconnect' }          → remove a conexão
 
   Segredos da função (Edge Functions → Secrets):
-    MP_CLIENT_ID      = App ID da aplicação do Pá Pum no Mercado Pago
+    MP_CLIENT_ID      = App ID da aplicação do PaPum no Mercado Pago
     MP_CLIENT_SECRET  = Client Secret da mesma aplicação
     APP_URL           = endereço do site (ex.: https://papumdelivery.com.br)
   O endereço de retorno cadastrado na aplicação do Mercado Pago precisa ser
