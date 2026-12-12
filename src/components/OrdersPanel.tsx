@@ -5,7 +5,7 @@ import { useRestaurantOrders, type Order, type OrderStatus } from '../helpers/us
 import { OrderChat, chatOpen } from './OrderChat';
 import { useUnreadChats } from '../helpers/useOrderChat';
 import { SoldOutButton, useAutoCancelMinutes, AcceptCountdown, STATUS_LABELS, STATUS_COLORS, NEXT_LABEL, formatPrice, useOrderActions } from './orderShared';
-import { CourierStoreCard, DeliveryBadge, OrderCourierBox } from './CourierStore';
+import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBadge, OrderCourierBox, useCourierAccess } from './CourierStore';
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk } from './OrdersDesk';
 import { OrdersMobile } from './OrdersMobile';
@@ -186,8 +186,11 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
   const { byOrder: deliveries, reload: reloadDeliveries } = useStoreDeliveries(restaurantId);
   const desktop = useIsDesktop();
+  const { info: courierAccess, reload: reloadCourierAccess } = useCourierAccess(restaurantId);
+  const courierAllowed = !!courierAccess && courierAccess.access !== 'off';
 
   return (
+    <CourierAllowedContext.Provider value={courierAllowed}>
     <div className="bg-white rounded-2xl shadow-sm p-6 mt-5 animate-fade-in-up">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
@@ -229,7 +232,9 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         </div>
       </div>
 
-      <CourierStoreCard restaurantId={restaurantId} />
+      {courierAccess && (courierAllowed
+        ? <CourierStoreCard restaurantId={restaurantId} />
+        : <CourierLockedCard restaurantId={restaurantId} info={courierAccess} onChanged={reloadCourierAccess} />)}
 
       {isLoading ? (
         <div className="space-y-3">
@@ -276,5 +281,6 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         />
       )}
     </div>
+    </CourierAllowedContext.Provider>
   );
 }

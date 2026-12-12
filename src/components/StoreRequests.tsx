@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bot, Check, Clock, LifeBuoy, Loader2, MessageCircle, Send, X } from 'lucide-react';
+import { Bike, Bot, Check, Clock, LifeBuoy, Loader2, MessageCircle, Send, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 
 export interface StoreRequest {
-  id: string; restaurant_id: string; kind: 'chatbot' | 'menu_help'; message: string;
+  id: string; restaurant_id: string; kind: 'chatbot' | 'menu_help' | 'courier'; message: string;
   status: 'open' | 'done' | 'declined'; created_at: string; decided_at: string | null;
 }
 
@@ -168,9 +168,11 @@ export function AdminRequests() {
   }
   useEffect(() => { load(); }, []);
 
-  async function decide(id: string, accept: boolean) {
-    setBusy(id);
-    const { error } = await supabase.rpc('decide_store_request', { p_request: id, p_accept: accept });
+  async function decide(r: StoreRequest, accept: boolean) {
+    setBusy(r.id);
+    const { error } = r.kind === 'courier'
+      ? await supabase.rpc('admin_set_courier_access', { p_restaurant: r.restaurant_id, p_access: accept ? 'paid' : 'off' })
+      : await supabase.rpc('decide_store_request', { p_request: r.id, p_accept: accept });
     setBusy(null);
     if (error) { toast.error(translateError(error, 'Não foi possível responder.')); return; }
     toast.success(accept ? 'Aprovado.' : 'Recusado.'); load();
@@ -188,8 +190,8 @@ export function AdminRequests() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-bold text-[#1a1a1a] flex items-center gap-1.5">
-                  {r.kind === 'chatbot' ? <Bot size={16} className="text-[#e8590c]" /> : <LifeBuoy size={16} className="text-[#e8590c]" />}
-                  {r.kind === 'chatbot' ? 'Chatbot' : 'Ajuda com o cardápio'} · {r.restaurants?.name ?? 'Loja'}
+                  {r.kind === 'courier' ? <Bike size={16} className="text-[#e8590c]" /> : r.kind === 'chatbot' ? <Bot size={16} className="text-[#e8590c]" /> : <LifeBuoy size={16} className="text-[#e8590c]" />}
+                  {r.kind === 'courier' ? 'Entregadores' : r.kind === 'chatbot' ? 'Chatbot' : 'Ajuda com o cardápio'} · {r.restaurants?.name ?? 'Loja'}
                 </p>
                 <p className="text-xs text-[#888]">{new Date(r.created_at).toLocaleString('pt-BR')}</p>
                 {r.message && <p className="text-sm text-[#444] mt-1.5 whitespace-pre-wrap">{r.message}</p>}
@@ -198,16 +200,16 @@ export function AdminRequests() {
               </div>
               <span className={`text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${
                 r.status === 'open' ? 'bg-[#fff7dc] text-[#8a6d00]' : r.status === 'done' ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-[#777]'}`}>
-                {r.status === 'open' ? 'Aguardando' : r.status === 'done' ? (r.kind === 'chatbot' ? 'Aprovado' : 'Concluído') : 'Recusado'}
+                {r.status === 'open' ? 'Aguardando' : r.status === 'done' ? (r.kind === 'menu_help' ? 'Concluído' : 'Aprovado') : 'Recusado'}
               </span>
             </div>
             {r.status === 'open' && (
               <div className="flex gap-2 mt-3">
-                <button onClick={() => decide(r.id, true)} disabled={busy === r.id}
+                <button onClick={() => decide(r, true)} disabled={busy === r.id}
                   className="flex-1 bg-green-600 text-white text-sm font-bold rounded-xl py-2 disabled:opacity-60">
-                  {r.kind === 'chatbot' ? 'Aprovar (cobra na mensalidade)' : 'Marcar concluído'}
+                  {r.kind === 'menu_help' ? 'Marcar concluído' : 'Aprovar (cobra na mensalidade)'}
                 </button>
-                <button onClick={() => decide(r.id, false)} disabled={busy === r.id}
+                <button onClick={() => decide(r, false)} disabled={busy === r.id}
                   className="px-4 border border-gray-200 text-[#777] text-sm font-semibold rounded-xl">Recusar</button>
               </div>
             )}

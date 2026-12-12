@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, Bike, Check, ChevronRight, Loader2, MapPin, MessageCircle, Inbox } from 'lucide-react';
 import type { Order, OrderStatus } from '../helpers/useOrders';
@@ -6,6 +6,7 @@ import type { Delivery } from '../helpers/couriers';
 import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 import { NEXT_LABEL, formatPrice, useOrderActions } from './orderShared';
+import { CourierAllowedContext } from './CourierStore';
 import { Detail, useStoreInfo, useNow, ago, payLabel } from './OrdersDesk';
 
 type Stage = 'new' | 'prep' | 'wait' | 'route';
@@ -176,6 +177,7 @@ export function OrdersMobile({ restaurantId, orders, onUpdateStatus, unread, onC
   deliveries: Record<string, Delivery>; onDeliveryChange: () => void;
 }) {
   const { store, storeName } = useStoreInfo(restaurantId);
+  const courierAllowed = useContext(CourierAllowedContext);
   const groups = useMemo(() => {
     const g: Record<Stage, Order[]> = { new: [], prep: [], wait: [], route: [] };
     for (const o of orders) g[stageOf(o, deliveries[o.id])].push(o);
@@ -229,7 +231,7 @@ export function OrdersMobile({ restaurantId, orders, onUpdateStatus, unread, onC
         <>
           <p className="pt-2 text-[13px] font-black uppercase tracking-wider text-[#aaa]">Ação rápida em outras etapas</p>
           {others.map(o => (
-            <QuickRow key={o.id} order={o} delivery={deliveries[o.id]} canCourier={!!store} onDeliveryChange={onDeliveryChange}
+            <QuickRow key={o.id} order={o} delivery={deliveries[o.id]} canCourier={!!store && courierAllowed} onDeliveryChange={onDeliveryChange}
               onUpdateStatus={onUpdateStatus} onOpen={() => setOpenId(o.id)} />
           ))}
         </>

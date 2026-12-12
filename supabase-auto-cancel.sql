@@ -133,9 +133,10 @@ select cron.schedule(
   )
   where exists (
     select 1 from public.orders
-    where status = 'pending'
+    where (status = 'cancelled' and refund_status = 'queued')
+       or (status = 'pending'
       and coalesce(pending_since, created_at) < now() - make_interval(mins => coalesce(
-        (select nullif(value, '')::int from public.app_settings where key = 'auto_cancel_minutes'), 5))
+        (select nullif(value, '')::int from public.app_settings where key = 'auto_cancel_minutes'), 5)))
   );
   $cron$
 );

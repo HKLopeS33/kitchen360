@@ -1,11 +1,67 @@
-import { useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Bike, ChevronDown, ChevronUp, Loader2, MapPin, Camera, X } from 'lucide-react';
+import { Bike, ChevronDown, ChevronUp, Clock, Loader2, MapPin, Camera, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 import { money, useSignedUrl, type Delivery } from '../helpers/couriers';
 
 type StoreCourierInfo = { lat: number | null; lng: number | null; courier_delivery: boolean; mp_oauth_connected: boolean };
+
+export type CourierAccess = { access: 'off' | 'free' | 'paid'; fee: number; requested: boolean };
+
+/** A função Entregadores está liberada para esta loja? (o admin liga/desliga por loja) */
+export function useCourierAccess(restaurantId: string) {
+  const [info, setInfo] = useState<CourierAccess | null>(null);
+  const reload = useCallback(async () => {
+    const { data, error } = await supabase.rpc('store_courier_access', { p_restaurant: restaurantId });
+    if (!error) setInfo(data as CourierAccess);
+    // Sem o SQL (ou sem internet) não esconde nada: quem bloqueia de verdade é o banco.
+    else setInfo(cur => cur ?? { access: 'free', fee: 0, requested: false });
+  }, [restaurantId]);
+  useEffect(() => {
+    void reload();
+    const onVisible = () => { if (document.visibilityState === 'visible') void reload(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [reload]);
+  return { info, reload };
+}
+
+/** true = a loja pode pedir entregador. Preenchido pelo OrdersPanel. */
+export const CourierAllowedContext = createContext(true);
+
+/** Função desativada: a loja conhece e pede a ativação. */
+export function CourierLockedCard({ restaurantId, info, onChanged }: { restaurantId: string; info: CourierAccess; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  async function request() {
+    setBusy(true);
+    const { error } = await supabase.rpc('request_courier_access', { p_restaurant: restaurantId });
+    if (error) toast.error(translateError(error, 'Não foi possível enviar o pedido.'));
+    else toast.success('Pedido enviado! A equipe PaPum vai responder.');
+    await onChanged();
+    setBusy(false);
+  }
+  return (
+    <div className="rounded-2xl border border-[#f1e3b5] bg-[#fffaf0] mb-5 p-4">
+      <div className="flex items-start gap-3">
+        <span className="w-10 h-10 rounded-full bg-[#d90b12] text-white flex items-center justify-center shrink-0"><Bike size={18} /></span>
+        <div className="flex-1 min-w-0">
+          <p className="font-bold text-[#1a1a1a]">Entregadores PaPum</p>
+          <p className="text-[13px] text-[#5c4a1a] mt-0.5">Peça um entregador direto no pedido e acompanhe no mapa.
+            {info.fee > 0 && <> Custa <b>{money(info.fee)} por mês</b>, somado à mensalidade, mais a taxa de cada corrida.</>}
+          </p>
+        </div>
+      </div>
+      {info.requested ? (
+        <p className="mt-3 rounded-xl bg-[#fff3cc] p-3 text-sm font-semibold text-[#7a4d00] flex items-center gap-2"><Clock size={16} /> Pedido enviado. Aguarde a resposta da equipe PaPum.</p>
+      ) : (
+        <button onClick={() => void request()} disabled={busy} className="mt-3 w-full min-h-11 px-3 py-2 rounded-xl bg-[#1a1a1a] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+          {busy && <Loader2 size={16} className="animate-spin" />} {info.fee > 0 ? `Quero ativar por ${money(info.fee)}/mês` : 'Quero ativar'}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /** Painel da loja: "Entregadores PaPum" — localização da loja e adesão à taxa no pedido. */
 export function CourierStoreCard({ restaurantId }: { restaurantId: string }) {
@@ -126,6 +182,7 @@ function Elapsed({ since }: { since: string }) {
 export function OrderCourierBox({ orderId, status, delivery, onChanged, card }: { orderId: string; status: string; delivery?: Delivery; onChanged: () => void; card?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [courier, setCourier] = useState<string | null>(null);
+  const allowed = useContext(CourierAllowedContext);
   useEffect(() => {
     if (!delivery?.courier_id) { setCourier(null); return; }
     supabase.rpc('delivery_courier_info', { p_delivery: delivery.id }).then(({ data }) => {
@@ -135,7 +192,7 @@ export function OrderCourierBox({ orderId, status, delivery, onChanged, card }: 
   }, [delivery?.courier_id, delivery?.id]);
 
   const active = delivery && delivery.status !== 'cancelled';
-  if (!active && !['preparing', 'ready'].includes(status)) return null;
+  if (!active && (!allowed || !['preparing', 'ready'].includes(status))) return null;
 
   async function request() {
     setBusy(true);

@@ -49,7 +49,7 @@ export function AcceptCountdown({ since, minutes }: { since: string; minutes: nu
       <Clock size={13} />
       {left > 0
         ? <span>Aceite em <b className="tabular-nums">{mm}:{ss}</b> — depois disso o pedido é cancelado, estornado e a loja fecha.</span>
-        : <span>Tempo esgotado: o pedido será cancelado automaticamente.</span>}
+        : <span>Tempo esgotado: o pedido será cancelado e estornado em até 1 minuto, com taxa para a loja.</span>}
     </div>
   );
 }
@@ -102,7 +102,18 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
     finally { setUpdating(false); }
   }
   async function cancel() {
-    if (!confirm(`Cancelar pedido #${order.order_number}?`)) return;
+    let late = '';
+    if (order.status === 'pending') {
+      // Passou do tempo de aceite: cancelar à mão também gera a taxa (quem cobra é o banco).
+      const { data } = await supabase.from('app_settings').select('key, value').in('key', ['auto_cancel_minutes', 'auto_cancel_fee']);
+      const conf = Object.fromEntries(((data as { key: string; value: string }[]) ?? []).map(r => [r.key, Number(r.value)]));
+      const minutes = conf.auto_cancel_minutes > 0 ? conf.auto_cancel_minutes : 5;
+      const fee = conf.auto_cancel_fee ?? 1;
+      if (Date.now() - new Date(order.pending_since ?? order.created_at).getTime() >= minutes * 60000) {
+        late = `\n\nO prazo de ${minutes} minutos para aceitar já passou. O cliente será reembolsado${fee > 0 ? ` e a taxa de ${formatPrice(fee)} entra na sua próxima mensalidade` : ''}.`;
+      }
+    }
+    if (!confirm(`Cancelar pedido #${order.order_number}?${late}`)) return;
     setUpdating(true);
     try {
       await onUpdateStatus(order.id, 'cancelled');

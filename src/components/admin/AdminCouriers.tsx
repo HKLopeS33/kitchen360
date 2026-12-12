@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { Bike, Check, Copy, Loader2, Ban, RotateCcw, Wallet, X, Settings, Send, RefreshCw, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { translateError } from '../../lib/errorMessages';
+import { CourierAccessAdmin } from './CourierAccessAdmin';
 import { money, useSignedUrl, vehicleLabel, PIX_TYPES, type Courier } from '../../helpers/couriers';
 
 type Balance = { courier_id: string; name: string; phone: string; pix_key: string; pix_key_type?: string | null; city: string; deliveries: number; to_pay: number; sending?: number; paid_total: number };
@@ -279,6 +280,8 @@ export function AdminCouriers() {
           </div>
         )}
       </div>
+
+      <CourierAccessAdmin />
 
       <FeeSettings />
 

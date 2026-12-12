@@ -174,5 +174,42 @@ Deno.serve(async (req) => {
     results.push({ order: o.order_number, refund: refundStatus });
   }
 
-  return ok({ checked: due?.length ?? 0, cancelled: results });
+  // Pedidos que a própria loja cancelou depois do tempo: a taxa já foi lançada
+  // pelo banco (supabase-cancelamento-apos-limite.sql); aqui só falta o estorno.
+  const { data: queued } = await db.from('orders')
+    .select('id, order_number, restaurant_id, client_id, total, payment_id')
+    .eq('status', 'cancelled').eq('refund_status', 'queued')
+    .limit(20);
+  for (const o of queued ?? []) {
+    const token = o.payment_id ? await storeToken(db, o.restaurant_id) : '';
+    const refundStatus = !o.payment_id ? 'not_needed' : token ? await refund(token, String(o.payment_id), o.id) : 'failed';
+    const { data: done } = await db.from('orders').update({
+      refund_status: refundStatus,
+      ...(refundStatus === 'refunded' ? { payment_status: 'refunded' } : {}),
+    }).eq('id', o.id).eq('refund_status', 'queued').select('id').maybeSingle();
+    if (!done) continue;
+
+    const { data: rest } = await db.from('restaurants').select('name').eq('id', o.restaurant_id).maybeSingle();
+    const store = rest?.name ?? 'Loja';
+    const notes: Record<string, unknown>[] = (admins ?? []).map(a => ({
+      user_id: a.id, type: 'system',
+      title: `Cancelado pela loja após ${minutes} min: ${store} · pedido #${o.order_number}`,
+      body: refundStatus === 'failed' ? 'ESTORNO FALHOU — verificar.' : refundStatus === 'refunded' ? 'Valor estornado ao cliente.' : 'Sem cobrança a estornar.',
+      data: { kind: 'auto_cancel', order_id: o.id, restaurant_id: o.restaurant_id, refund: refundStatus, url: '/admin?aba=lojas' },
+    }));
+    if (o.client_id && refundStatus !== 'not_needed') {
+      notes.push({
+        user_id: o.client_id, type: 'system',
+        title: refundStatus === 'refunded' ? `Reembolso do pedido #${o.order_number}` : `Pedido #${o.order_number} cancelado`,
+        body: refundStatus === 'refunded'
+          ? `O valor de ${brl(Number(o.total))} foi devolvido para você.`
+          : `Nossa equipe vai providenciar o reembolso de ${brl(Number(o.total))}.`,
+        data: { kind: 'auto_cancel', order_id: o.id, url: `/pedido/${o.id}` },
+      });
+    }
+    if (notes.length) await db.from('notifications').insert(notes);
+    results.push({ order: o.order_number, refund: refundStatus });
+  }
+
+  return ok({ checked: (due?.length ?? 0) + (queued?.length ?? 0), cancelled: results });
 });

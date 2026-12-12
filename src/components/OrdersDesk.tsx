@@ -76,7 +76,7 @@ function printOrder(o: Order, storeName?: string) {
 
 /** Barra de etapas do pedido. */
 function Steps({ order, delivery }: { order: Order; delivery?: Delivery }) {
-  if (order.status === 'cancelled') return <div className="rounded-xl bg-red-50 text-red-700 text-sm font-bold px-4 py-3">Pedido cancelado{order.cancel_reason === 'auto_timeout' ? ' automaticamente (não foi aceito a tempo)' : ''}{order.refund_status === 'refunded' ? ' · valor estornado' : ''}</div>;
+  if (order.status === 'cancelled') return <div className="rounded-xl bg-red-50 text-red-700 text-sm font-bold px-4 py-3">Pedido cancelado{order.cancel_reason === 'auto_timeout' ? ' automaticamente (não foi aceito a tempo)' : ''}{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'queued' ? ' · estorno em andamento' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}</div>;
   const courier = !!delivery && delivery.status !== 'cancelled';
   const labels = courier ? ['Recebido', 'Em preparo', 'Entregador', 'Em rota', 'Entregue'] : ['Recebido', 'Em preparo', 'Saiu p/ entrega', 'Entregue'];
   let level = 0;
