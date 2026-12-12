@@ -24,6 +24,18 @@ const ok = (body: unknown) => new Response(JSON.stringify(body), { headers: { ..
 
 const STATE_TTL_MS = 20 * 60 * 1000;
 
+// PKCE: o Mercado Pago exige quando a opção está ligada na aplicação.
+// O code_verifier sai do "state" + Client Secret (só o servidor consegue refazer),
+// então não precisa ser guardado no banco.
+const enc = new TextEncoder();
+const b64url = (b: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function codeVerifier(state: string, secret: string) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`pkce:${state}`)));
+}
+const codeChallenge = async (verifier: string) => b64url(await crypto.subtle.digest('SHA-256', enc.encode(verifier)));
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
@@ -72,6 +84,8 @@ Deno.serve(async (req) => {
       url.searchParams.set('platform_id', 'mp');
       url.searchParams.set('state', state);
       url.searchParams.set('redirect_uri', REDIRECT_URI);
+      url.searchParams.set('code_challenge', await codeChallenge(await codeVerifier(state, CLIENT_SECRET)));
+      url.searchParams.set('code_challenge_method', 'S256');
       return ok({ url: url.toString() });
     }
 
@@ -99,6 +113,7 @@ Deno.serve(async (req) => {
           grant_type: 'authorization_code',
           code,
           redirect_uri: REDIRECT_URI,
+          code_verifier: await codeVerifier(state, CLIENT_SECRET),
         }),
       });
       const text = await res.text();

@@ -174,8 +174,9 @@ Deno.serve(async (req) => {
     results.push({ order: o.order_number, refund: refundStatus });
   }
 
-  // Pedidos que a própria loja cancelou depois do tempo: a taxa já foi lançada
-  // pelo banco (supabase-cancelamento-apos-limite.sql); aqui só falta o estorno.
+  // Pedidos pagos que a própria loja cancelou (a qualquer momento): o banco põe o
+  // estorno na fila e, se passou do tempo, já lança a taxa
+  // (supabase-cancelamento-apos-limite.sql). Aqui só falta devolver o dinheiro.
   const { data: queued } = await db.from('orders')
     .select('id, order_number, restaurant_id, client_id, total, payment_id')
     .eq('status', 'cancelled').eq('refund_status', 'queued')
@@ -193,7 +194,7 @@ Deno.serve(async (req) => {
     const store = rest?.name ?? 'Loja';
     const notes: Record<string, unknown>[] = (admins ?? []).map(a => ({
       user_id: a.id, type: 'system',
-      title: `Cancelado pela loja após ${minutes} min: ${store} · pedido #${o.order_number}`,
+      title: `Cancelado pela loja: ${store} · pedido #${o.order_number}`,
       body: refundStatus === 'failed' ? 'ESTORNO FALHOU — verificar.' : refundStatus === 'refunded' ? 'Valor estornado ao cliente.' : 'Sem cobrança a estornar.',
       data: { kind: 'auto_cancel', order_id: o.id, restaurant_id: o.restaurant_id, refund: refundStatus, url: '/admin?aba=lojas' },
     }));

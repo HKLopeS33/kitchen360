@@ -102,7 +102,7 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
     finally { setUpdating(false); }
   }
   async function cancel() {
-    let late = '';
+    let late = '\n\nO valor pago será devolvido ao cliente.';
     if (order.status === 'pending') {
       // Passou do tempo de aceite: cancelar à mão também gera a taxa (quem cobra é o banco).
       const { data } = await supabase.from('app_settings').select('key, value').in('key', ['auto_cancel_minutes', 'auto_cancel_fee']);
