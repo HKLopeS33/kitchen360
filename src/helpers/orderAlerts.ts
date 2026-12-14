@@ -60,6 +60,24 @@ export function playOrderChime() {
   });
 }
 
+/** Toque discreto de mensagem no WhatsApp (diferente da campainha de pedido). */
+export function playMessageTone() {
+  const c = getCtx();
+  if (!c) return;
+  if (c.state === 'suspended') void c.resume();
+  [[660, 0], [990, 0.12]].forEach(([freq, at]) => {
+    const t = c.currentTime + at, osc = c.createOscillator(), gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    osc.connect(gain).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.22);
+  });
+}
+
 // ── Notificação do navegador ─────────────────────────────────────────
 export type BrowserPermission = 'granted' | 'denied' | 'default' | 'unsupported';
 

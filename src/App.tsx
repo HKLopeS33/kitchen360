@@ -31,6 +31,7 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then(m => ({ 
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then(m => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('./pages/ResetPassword').then(m => ({ default: m.ResetPassword })));
 const DesktopAutoPrint = lazy(() => import('./components/DesktopPrinting').then(m => ({ default: m.DesktopAutoPrint })));
+const WaDock = lazy(() => import('./components/WaDock').then(m => ({ default: m.WaDock })));
 const WhatsappInbox = lazy(() => import('./pages/WhatsappInbox').then(m => ({ default: m.WhatsappInbox })));
 const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
 const SubscriptionStatus = lazy(() => import('./pages/SubscriptionStatus').then(m => ({ default: m.SubscriptionStatus })));
@@ -45,6 +46,7 @@ export default function App() {
         <BrowserRouter>
           {!DRIVE && <SplashScreen />}
           <Toaster position="top-right" richColors />
+          {!DRIVE && <Suspense fallback={null}><WaDock /></Suspense>}
           {desktop() && <Suspense fallback={null}><DesktopAutoPrint /></Suspense>}
           <AppErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-[#f7f5f0]" />}>
