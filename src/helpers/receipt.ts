@@ -3,7 +3,18 @@ import type { Order } from './useOrders';
 /* Comanda de 80 mm, igual no programa de Windows e no navegador.
    Tudo em preto puro: impressora térmica não imprime cinza. */
 
-export interface ReceiptInfo { storeName?: string; phone?: string | null; courier?: string | null; sideMargin?: number }
+export interface ReceiptInfo { storeName?: string; phone?: string | null; courier?: string | null; sideMargin?: number; width?: number; ruler?: boolean }
+
+/* O papel tem 80 mm, mas a maioria das impressoras só imprime 72 mm de largura.
+   A loja ajusta neste computador, olhando a régua da impressão de teste. */
+const WIDTH_KEY = 'papum-print-width';
+export const PRINT_WIDTHS = [80, 78, 76, 74, 72, 70, 68, 66, 64, 60, 56, 52, 48];
+export function printWidth() {
+  try { const n = Number(localStorage.getItem(WIDTH_KEY)); return PRINT_WIDTHS.includes(n) ? n : 72; } catch { return 72; }
+}
+export function savePrintWidth(n: number) { try { localStorage.setItem(WIDTH_KEY, String(n)); } catch { /* sem armazenamento */ } }
+
+const RULER = `<div class="ruler">${Array.from({ length: 16 }, (_, i) => `<i style="left:${(i + 1) * 5}mm"></i>${i % 2 ? `<b style="left:${(i + 1) * 5}mm">${(i + 1) * 5}</b>` : ''}`).join('')}</div>`;
 
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
@@ -20,7 +31,7 @@ export function orderPayment(o: Pick<Order, 'payment_method' | 'payment_status'>
   return [m, o.payment_status === 'approved' ? 'PAGO' : ''].filter(Boolean).join(' - ');
 }
 
-export function receiptHtml(o: Order, { storeName, phone, courier, sideMargin = 2 }: ReceiptInfo = {}) {
+export function receiptHtml(o: Order, { storeName, phone, courier, sideMargin = 2, width = printWidth(), ruler }: ReceiptInfo = {}) {
   const side = Math.min(8, Math.max(2, Number(sideMargin) || 2));
   const items = o.items.map(i => `
     <div class="item"><span class="q">${i.quantity}x</span><span class="n">${esc(i.name)}</span><span class="p">${brl(i.price * i.quantity)}</span></div>
@@ -36,7 +47,7 @@ export function receiptHtml(o: Order, { storeName, phone, courier, sideMargin = 
 <title>Pedido #${esc(o.order_number)}</title><style>
 @page{margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:80mm;background:#fff}
+html{width:80mm;background:#fff}body{width:${width}mm}
 body{padding:2mm ${side}mm;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;color:#000;overflow-wrap:anywhere}
 .c{text-align:center}.b{font-weight:700}
 .store{font-size:16px;font-weight:700}
@@ -50,8 +61,10 @@ h2{font-size:12px;font-weight:700;letter-spacing:.5px;margin-bottom:1.5mm}
 .total{font-size:20px;font-weight:900;margin:1.5mm 0}
 .box{border:1px solid #000;padding:2mm;margin-top:2mm;font-weight:700}
 .line{border-bottom:1px solid #000;height:8mm}
+.ruler{position:relative;width:80mm;height:9mm;margin:0 0 2mm -${side}mm;border-top:1px solid #000}
+.ruler i{position:absolute;top:0;height:3mm;border-right:1px solid #000}.ruler b{position:absolute;top:3.5mm;font-size:11px;transform:translateX(-100%);white-space:nowrap}
 .item,.row,.f,.box{break-inside:avoid}
-</style></head><body>
+</style></head><body>${ruler ? `<div class="b">Qual é o último número que aparece na régua?</div>${RULER}` : ''}
 <div class="c"><div class="store">${esc(storeName || 'PaPum')}</div><div class="num">PEDIDO #${esc(o.order_number)}</div><div>${new Date(o.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' })}</div></div>
 <hr>
 <div class="f"><small>Cliente</small><strong>${esc(o.client_name || 'Cliente')}</strong></div>

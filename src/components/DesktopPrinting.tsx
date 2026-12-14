@@ -7,7 +7,7 @@ import { useAuth } from '../helpers/useAuth';
 import { useMyRestaurant } from '../helpers/useRestaurants';
 import type { Order } from '../helpers/useOrders';
 import { desktop, orderExtras, DESKTOP_EVENT, type DesktopSettings } from '../helpers/desktop';
-import { receiptHtml } from '../helpers/receipt';
+import { PRINT_WIDTHS, printWidth, receiptHtml, savePrintWidth } from '../helpers/receipt';
 
 function useDesktopSettings() {
   const [conf, setConf] = useState<DesktopSettings | null>(null);
@@ -100,6 +100,7 @@ export function DesktopPrinterCard({ storeName }: { storeName?: string }) {
   const [conf, setConf] = useDesktopSettings();
   const [printers, setPrinters] = useState<{ name: string; label: string }[] | null>(null);
   const [testing, setTesting] = useState(false);
+  const [width, setWidth] = useState(printWidth);
   const app = desktop();
 
   const load = useCallback(() => {
@@ -119,7 +120,7 @@ export function DesktopPrinterCard({ storeName }: { storeName?: string }) {
   }
   async function test() {
     setTesting(true);
-    const r = await app!.print({ html: receiptHtml({ ...SAMPLE, created_at: new Date().toISOString() }, { storeName, phone: '87999990000', sideMargin: conf!.sideMargin }) })
+    const r = await app!.print({ html: receiptHtml({ ...SAMPLE, created_at: new Date().toISOString() }, { storeName, phone: '87999990000', sideMargin: conf!.sideMargin, ruler: true }) })
       .catch(() => ({ ok: false, error: 'Erro ao imprimir.' }));
     setTesting(false);
     if (r.ok) toast.success('Teste enviado para a impressora.'); else toast.error(r.error ?? 'Não imprimiu.');
@@ -151,6 +152,9 @@ export function DesktopPrinterCard({ storeName }: { storeName?: string }) {
         <input type="checkbox" className="mt-0.5 w-5 h-5 accent-[#d90b12]" checked={conf.autostart} onChange={e => void save({ autostart: e.target.checked })} />
         <span className="text-sm font-semibold text-[#1a1a1a]">Abrir o PaPum junto com o Windows</span>
       </label>
+      <label className="block text-sm font-semibold text-[#333]">Largura da impressão
+        <select value={width} onChange={e => { const n = Number(e.target.value); savePrintWidth(n); setWidth(n); }} className={field}>{PRINT_WIDTHS.map(n => <option key={n} value={n}>{n} mm{n === 72 ? ' (padrão)' : ''}</option>)}</select>
+      </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="text-sm font-semibold text-[#333]">Cópias
           <select value={conf.copies} onChange={e => void save({ copies: Number(e.target.value) })} className={field}>{[1, 2, 3].map(n => <option key={n}>{n}</option>)}</select>
@@ -159,7 +163,7 @@ export function DesktopPrinterCard({ storeName }: { storeName?: string }) {
           <select value={conf.sideMargin} onChange={e => void save({ sideMargin: Number(e.target.value) })} className={field}>{[2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} mm{n === 2 ? ' (padrão)' : ''}</option>)}</select>
         </label>
       </div>
-      <p className="text-xs text-[#666]">Se a impressora cortar as letras nas laterais, aumente a margem para 4 ou 5 mm.</p>
+      <p className="text-xs text-[#666]">Está cortando do lado direito? Imprima um teste e olhe a régua no topo: escolha em Largura da impressão o último número que saiu inteiro, ou um pouco menos.</p>
       <button onClick={() => void test()} disabled={!conf.printer || testing} className="w-full h-11 rounded-xl border border-gray-300 text-sm font-bold text-[#1a1a1a] flex items-center justify-center gap-2 disabled:opacity-50">
         {testing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />} Imprimir teste
       </button>
