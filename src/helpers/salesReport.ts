@@ -1,5 +1,6 @@
 import type { MenuItem, Restaurant } from '../lib/supabase';
 import type { Order } from './useOrders';
+import { isCounter } from './orderKind';
 import type { Promotion } from './usePromotions';
 import { isPromoLive } from './usePromotions';
 
@@ -68,7 +69,7 @@ export function summarize(orders: Order[], r: Range): Summary {
     revenue,
     orders: sales.length,
     avgTicket: sales.length ? revenue / sales.length : 0,
-    customers: new Set(sales.map(customerKey)).size,
+    customers: new Set(sales.filter(o => !isCounter(o)).map(customerKey)).size,
     cancelled,
     cancelRate: all.length ? cancelled / all.length : 0,
   };
@@ -134,7 +135,7 @@ export interface CustomerStat { key: string; name: string; orders: number; total
 export function customers(orders: Order[]): Map<string, CustomerStat> {
   const m = new Map<string, CustomerStat>();
   for (const o of orders) {
-    if (!isSale(o)) continue;
+    if (!isSale(o) || isCounter(o)) continue; // no balcão não dá para saber quem é
     const k = customerKey(o);
     const t = new Date(o.created_at);
     const c = m.get(k) ?? { key: k, name: o.client_name || 'Cliente', orders: 0, total: 0, last: t, first: t };
@@ -148,7 +149,7 @@ export function customers(orders: Order[]): Map<string, CustomerStat> {
 }
 
 export function newVsReturning(orders: Order[], r: Range, all: Map<string, CustomerStat>) {
-  const inPeriod = new Set(orders.filter(o => isSale(o) && inRange(o, r)).map(customerKey));
+  const inPeriod = new Set(orders.filter(o => isSale(o) && !isCounter(o) && inRange(o, r)).map(customerKey));
   let fresh = 0, back = 0;
   for (const k of inPeriod) {
     const c = all.get(k);
@@ -161,7 +162,7 @@ export function paymentSplit(orders: Order[], r: Range) {
   const m = new Map<string, { count: number; total: number }>();
   for (const o of orders) {
     if (!isSale(o) || !inRange(o, r)) continue;
-    const k = (o.payment_method || 'outro').toLowerCase();
+    const k = (isCounter(o) ? 'balcao-' : '') + (o.payment_method || 'outro').toLowerCase();
     const cur = m.get(k) ?? { count: 0, total: 0 };
     cur.count += 1;
     cur.total += Number(o.total || 0);
@@ -170,8 +171,8 @@ export function paymentSplit(orders: Order[], r: Range) {
   return [...m.entries()].sort((a, b) => b[1].count - a[1].count);
 }
 
-export const paymentLabel = (k: string) =>
-  ({ pix: 'Pix', card: 'Cartão', cartao: 'Cartão', credit_card: 'Cartão', debit_card: 'Cartão de débito', checkout: 'Mercado Pago' } as Record<string, string>)[k] ?? k;
+export const paymentLabel = (k: string): string => k.startsWith('balcao-') ? `Balcão · ${paymentLabel(k.slice(7))}` :
+  ({ pix: 'Pix', cash: 'Dinheiro', later: 'Pago na saída', card: 'Cartão', cartao: 'Cartão', credit_card: 'Cartão', debit_card: 'Cartão de débito', checkout: 'Mercado Pago' } as Record<string, string>)[k] ?? k;
 
 export const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 

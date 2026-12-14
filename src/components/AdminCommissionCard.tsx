@@ -71,7 +71,7 @@ export function AdminCommissionCard() {
       <div className="rounded-xl bg-[#fffbef] border border-[#f0e6cf] p-3">
         <p className="text-xs text-[#5e5e5e]">Comissões em {month}</p>
         <p className="text-2xl font-black text-[#d90b12]">{rows == null ? '…' : brl(total)}</p>
-        <p className="text-[11px] text-[#6b6b6b]">{orders} pedido{orders === 1 ? '' : 's'} pago{orders === 1 ? '' : 's'} com comissão · cai direto na sua conta Mercado Pago</p>
+        <p className="text-[11px] text-[#6b6b6b]">{orders} pedido{orders === 1 ? '' : 's'} pago{orders === 1 ? '' : 's'} com comissão · Pix e cartão caem direto na sua conta Mercado Pago; dinheiro vem com a mensalidade</p>
         {rows && rows.length > 0 && (
           <ul className="mt-3 space-y-1.5">
             {rows.map(r => (
@@ -82,6 +82,38 @@ export function AdminCommissionCard() {
             ))}
           </ul>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Admin: comissão dos pedidos em dinheiro, cobrada junto com a mensalidade. */
+export function AdminCashCommission() {
+  const [saved, setSaved] = useState<string | null>(null);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void supabase.from('app_settings').select('value').eq('key', 'cash_commission_percent').maybeSingle()
+      .then(({ data }) => { const v = String(data?.value ?? 5).replace('.', ','); setSaved(v); setInput(v); });
+  }, []);
+  async function save() {
+    const v = Number(input.trim().replace(',', '.'));
+    if (!input.trim() || !Number.isFinite(v) || v < 0 || v > 30) { toast.error('Use um valor entre 0 e 30%.'); return; }
+    setBusy(true);
+    const { error } = await supabase.from('app_settings').upsert({ key: 'cash_commission_percent', value: String(v), updated_at: new Date().toISOString() });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    const t = String(v).replace('.', ','); setSaved(t); setInput(t);
+    toast.success('Comissão do dinheiro salva. Vale para os próximos pedidos entregues.');
+  }
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-4">
+      <label htmlFor="cash-pct" className="block font-bold text-sm text-[#1a1a1a]">Comissão dos pedidos em dinheiro</label>
+      <p className="text-[13px] text-[#666] mt-0.5 mb-3">Sobre cada pedido entregue, sem a taxa de entrega. A loja paga junto com a mensalidade.</p>
+      <div className="flex items-center gap-2">
+        <input id="cash-pct" value={input} onChange={e => setInput(e.target.value)} inputMode="decimal" className="h-10 w-20 px-3 rounded-xl border border-gray-300 text-sm font-bold outline-none focus:border-[#d90b12]" />
+        <span className="text-sm text-[#666]">%</span>
+        <button onClick={() => void save()} disabled={busy || saved === null || input === saved} className="h-10 px-4 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:bg-gray-200 disabled:text-gray-500">Salvar</button>
       </div>
     </div>
   );

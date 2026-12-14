@@ -1,4 +1,5 @@
 import type { Order } from './useOrders';
+import { METHOD_LABEL, changeDue, isCash, isCounter } from './orderKind';
 
 /* Comanda de 80 mm, igual no programa de Windows e no navegador.
    Tudo em preto puro: impressora térmica não imprime cinza. */
@@ -27,8 +28,9 @@ export function formatPhone(p?: string | null) {
 }
 
 export function orderPayment(o: Pick<Order, 'payment_method' | 'payment_status'>) {
-  const m = o.payment_method === 'pix' ? 'Pix' : o.payment_method === 'card' || o.payment_method === 'credit_card' ? 'Cartão' : o.payment_method === 'debit_card' ? 'Débito' : o.payment_method ?? '';
-  return [m, o.payment_status === 'approved' ? 'PAGO' : ''].filter(Boolean).join(' - ');
+  const m = METHOD_LABEL[o.payment_method ?? ''] ?? o.payment_method ?? '';
+  if (o.payment_method === 'later') return o.payment_status === 'approved' ? 'PAGO' : 'RECEBER NA SAÍDA';
+  return [m, o.payment_status === 'approved' ? 'PAGO' : isCash(o) ? 'RECEBER' : ''].filter(Boolean).join(' - ');
 }
 
 export function receiptHtml(o: Order, { storeName, phone, courier, sideMargin = 2, width = printWidth(), ruler }: ReceiptInfo = {}) {
@@ -42,6 +44,13 @@ export function receiptHtml(o: Order, { storeName, phone, courier, sideMargin = 
   const discount = subtotal + fee - Number(o.total);
   const row = (l: string, v: string, c = '') => `<div class="row ${c}"><span>${l}</span><span>${v}</span></div>`;
   const pay = orderPayment(o);
+  const counter = isCounter(o), change = isCash(o) ? changeDue(o) : 0;
+  const people = counter ? `
+<div class="c place">${esc(o.delivery_address || 'Balcão')}</div>
+${o.client_name && o.client_name !== 'Cliente do balcão' ? `<div class="f"><small>Cliente</small><strong>${esc(o.client_name)}</strong></div>` : ''}` : `
+<div class="f"><small>Cliente</small><strong>${esc(o.client_name || 'Cliente')}</strong></div>
+<div class="f"><small>Telefone</small><strong>${esc(formatPhone(phone)) || 'Não informado'}</strong></div>
+<div class="f"><small>Endereço</small><strong>${esc(o.delivery_address || 'Não informado')}</strong></div>`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Pedido #${esc(o.order_number)}</title><style>
@@ -56,6 +65,8 @@ hr{border:0;border-top:1px dashed #000;margin:3mm 0}
 h2{font-size:12px;font-weight:700;letter-spacing:.5px;margin-bottom:1.5mm}
 .f{margin-bottom:1.8mm}.f:last-child{margin-bottom:0}.f small{display:block;font-size:11px}.f strong{display:block;font-size:15px;line-height:1.3}
 .item{display:flex;gap:2mm;font-size:14px;font-weight:700}.q{flex:none}.n{flex:1;min-width:0}.p{flex:none;white-space:nowrap}
+.place{font-size:22px;font-weight:900;line-height:1.2;margin-bottom:1.8mm}
+.counter .item{font-size:17px}.counter .opt{font-size:15px}
 .opt{padding-left:7mm;font-size:13px}.gap{height:2mm}
 .row{display:flex;justify-content:space-between;gap:2mm;margin-bottom:1mm}
 .total{font-size:20px;font-weight:900;margin:1.5mm 0}
@@ -64,12 +75,10 @@ h2{font-size:12px;font-weight:700;letter-spacing:.5px;margin-bottom:1.5mm}
 .ruler{position:relative;width:80mm;height:9mm;margin:0 0 2mm -${side}mm;border-top:1px solid #000}
 .ruler i{position:absolute;top:0;height:3mm;border-right:1px solid #000}.ruler b{position:absolute;top:3.5mm;font-size:11px;transform:translateX(-100%);white-space:nowrap}
 .item,.row,.f,.box{break-inside:avoid}
-</style></head><body>${ruler ? `<div class="b">Qual é o último número que aparece na régua?</div>${RULER}` : ''}
+</style></head><body${counter ? ' class="counter"' : ''}>${ruler ? `<div class="b">Qual é o último número que aparece na régua?</div>${RULER}` : ''}
 <div class="c"><div class="store">${esc(storeName || 'PaPum')}</div><div class="num">PEDIDO #${esc(o.order_number)}</div><div>${new Date(o.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' })}</div></div>
 <hr>
-<div class="f"><small>Cliente</small><strong>${esc(o.client_name || 'Cliente')}</strong></div>
-<div class="f"><small>Telefone</small><strong>${esc(formatPhone(phone)) || 'Não informado'}</strong></div>
-<div class="f"><small>Endereço</small><strong>${esc(o.delivery_address || 'Não informado')}</strong></div>
+${people}
 ${o.notes ? `<div class="box">OBS: ${esc(o.notes)}</div>` : ''}
 <hr>
 <h2>ITENS</h2>${items}
@@ -77,8 +86,9 @@ ${o.notes ? `<div class="box">OBS: ${esc(o.notes)}</div>` : ''}
 ${fee > 0 || discount > 0.009 ? row('Subtotal', brl(subtotal)) : ''}${fee > 0 ? row('Entrega', brl(fee)) : ''}${discount > 0.009 ? row('Desconto', `- ${brl(discount)}`) : ''}
 ${row('TOTAL', brl(o.total), 'total')}
 ${pay ? row('Pagamento', esc(pay), 'b') : ''}
-<hr>
-<div class="f"><small>Entregador</small>${courier ? `<strong>${esc(courier)}</strong>` : '<div class="line"></div>'}</div>
+${change > 0 ? `<div class="box">${row('Troco para', brl(Number(o.change_for)))}${row(counter ? 'Troco' : 'Levar de troco', brl(change))}</div>` : isCash(o) && !counter ? row('Troco', 'Não precisa') : ''}
+${counter ? '' : `<hr>
+<div class="f"><small>Entregador</small>${courier ? `<strong>${esc(courier)}</strong>` : '<div class="line"></div>'}</div>`}
 <hr><div class="c">papumdelivery.com.br</div>
 </body></html>`;
 }

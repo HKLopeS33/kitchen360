@@ -136,6 +136,8 @@ export interface Restaurant {
   mp_public_key?: string | null;
   mp_oauth_connected?: boolean;
   hidden_by_admin?: boolean;
+  cash_allowed?: boolean;
+  cash_enabled?: boolean;
   hidden_at?: string | null;
   rating_avg?: number | null;
   rating_count?: number;

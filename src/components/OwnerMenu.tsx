@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, LayoutDashboard, MessageCircle, User, Settings, CreditCard, LogOut, Store, BarChart3 } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, MessageCircle, User, Settings, CreditCard, LogOut, Store, BarChart3, ChefHat } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
 
 /** Menu da conta do estabelecimento (avatar no canto do topo). */
@@ -24,6 +24,7 @@ export function OwnerMenu() {
   const item = 'flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#444] hover:bg-[#f7f5f0]';
   const links = [
     { to: '/meu-restaurante', label: 'Painel', icon: LayoutDashboard },
+    { to: '/balcao', label: 'Pedido de balcão', icon: ChefHat },
     { to: '/conversas', label: 'Conversas do WhatsApp', icon: MessageCircle },
     { to: '/meus-dados', label: 'Meu perfil', icon: User },
     { to: '/configuracoes/relatorios', label: 'Relatórios e vendas', icon: BarChart3 },

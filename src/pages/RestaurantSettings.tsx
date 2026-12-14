@@ -12,6 +12,7 @@ import { OwnerMenu } from '../components/OwnerMenu';
 import { AlertSettings } from '../components/OrderAlerts';
 import { PhoneAppCard } from '../components/PhoneAppCard';
 import { MercadoPagoConnect } from '../components/MercadoPagoConnect';
+import { CashSettingsCard } from '../components/Cash';
 import { ChatbotCard } from '../components/ChatbotCard';
 import { desktop } from '../helpers/desktop';
 import { DesktopPrinterCard } from '../components/DesktopPrinting';
@@ -122,6 +123,8 @@ export function RestaurantSettings() {
             <div id="mercado-pago" className={`scroll-mt-20 rounded-2xl transition-shadow duration-500 ${highlightMp ? 'ring-4 ring-[#ffd000] ring-offset-2 ring-offset-[#f7f5f0]' : ''}`}>
               <MercadoPagoConnect restaurant={restaurant} onChanged={refetch} />
             </div>
+
+            <CashSettingsCard restaurant={restaurant} onChanged={refetch} />
 
             <DesktopPrinterCard storeName={restaurant.name} />
 

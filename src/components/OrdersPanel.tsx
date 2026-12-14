@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Clock, CheckCircle, XCircle, ChevronDown, ChevronUp, Package, History, MessageCircle } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Clock, CheckCircle, XCircle, ChevronDown, ChevronUp, Package, History, MessageCircle, Plus } from 'lucide-react';
 import { useRestaurantOrders, type Order, type OrderStatus } from '../helpers/useOrders';
 import { OrderChat, chatOpen } from './OrderChat';
 import { useUnreadChats } from '../helpers/useOrderChat';
-import { SoldOutButton, useAutoCancelMinutes, AcceptCountdown, STATUS_LABELS, STATUS_COLORS, NEXT_LABEL, formatPrice, useOrderActions } from './orderShared';
+import { SoldOutButton, useAutoCancelMinutes, AcceptCountdown, STATUS_LABELS, STATUS_COLORS, nextLabel, formatPrice, useOrderActions } from './orderShared';
 import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBadge, OrderCourierBox, useCourierAccess } from './CourierStore';
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk } from './OrdersDesk';
+import { CashBox } from './Cash';
+import { isCash, isCounter } from '../helpers/orderKind';
 import { OrdersMobile } from './OrdersMobile';
 import { DesktopPrintStatus } from './DesktopPrinting';
 import { OwnCourierButton, OwnCouriersCard, OwnCouriersProvider } from './OwnCouriers';
@@ -38,7 +40,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden card-hover animate-fade-in-up">
-      {order.status === 'pending' && <AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} />}
+      {order.status === 'pending' && <AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} cash={isCash(order)} />}
       {order.status === 'cancelled' && order.cancel_reason === 'auto_timeout' && (
         <div className="px-4 py-2 text-xs font-semibold bg-gray-100 text-[#555]">
           Cancelado automaticamente: não foi aceito a tempo{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}.
@@ -101,12 +103,14 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
             </div>
           </div>
 
+          <CashBox order={order} />
+
           {/* Entrega */}
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-1">Entrega</p>
             <p className="text-sm text-[#555]">{order.delivery_address}</p>
-            {Number(order.delivery_fee ?? 0) > 0 && <p className="text-xs font-bold mt-1 text-[#1b7a3a]">Cliente pagou {formatPrice(Number(order.delivery_fee))} de entrega (Entregador PaPum)</p>}
-            {order.free_shipping != null && !Number(order.courier_fee_total ?? 0) && (
+            {Number(order.delivery_fee ?? 0) > 0 && <p className="text-xs font-bold mt-1 text-[#1b7a3a]">Cliente pagou {formatPrice(Number(order.delivery_fee))} de entrega{isCash(order) ? '' : ' (Entregador PaPum)'}</p>}
+            {order.free_shipping != null && !Number(order.courier_fee_total ?? 0) && !Number(order.delivery_fee ?? 0) && (
               <p className={`text-xs font-bold mt-1 ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#b4432d]'}`}>
                 {order.free_shipping ? 'Frete grátis: não cobre a entrega' : 'Frete a combinar com o cliente'}
               </p>
@@ -123,16 +127,16 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
             <p className="text-xs text-[#aaa]">{order.client_email}</p>
           </div>
 
-          <OwnCourierButton order={order} delivery={delivery} />
-          <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} />
+          {!isCounter(order) && <OwnCourierButton order={order} delivery={delivery} />}
+          {!isCounter(order) && !isCash(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} />}
 
           {/* Chat com o cliente */}
-          <button onClick={onChat}
+          {!isCounter(order) && <button onClick={onChat}
             className="w-full flex items-center justify-center gap-2 border-2 border-[#f5dc9a] bg-[#fff9e6] text-[#7a4d00] text-sm font-semibold py-2.5 rounded-xl hover:bg-[#fff3cc] transition-colors">
             <MessageCircle size={16} />
             {chatOpen(order.status, order.created_at) ? 'Conversar com o cliente' : 'Ver conversa'}
             {unread > 0 && <span className="ml-1 min-w-[20px] h-5 px-1.5 rounded-full bg-[#d90b12] text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
-          </button>
+          </button>}
 
           {/* Ações */}
           {(next || order.status === 'pending' || order.status === 'preparing') && (
@@ -144,7 +148,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
                   className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-b from-[#c4080f] to-[#d90b12] text-white text-sm font-semibold py-2.5 rounded-xl shadow-[0_2px_10px_rgba(217,11,18,0.25)] hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-50"
                 >
                   <CheckCircle size={16} />
-                  {NEXT_LABEL[order.status]}
+                  {nextLabel(order)}
                 </button>
               )}
               {['pending', 'preparing'].includes(order.status) && (
@@ -236,6 +240,9 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         </div>
       </div>
 
+      <Link to="/balcao" className="flex items-center justify-center gap-2 w-full sm:w-auto sm:inline-flex h-12 px-5 mb-5 rounded-2xl bg-[#1a1a1a] hover:bg-black text-white font-bold text-[15px]">
+        <Plus size={18} /> Pedido de balcão
+      </Link>
       <DesktopPrintStatus />
       <OwnCouriersCard restaurantId={restaurantId} ordersKey={orders.slice(0, 200).map(o => o.status[0]).join('')} />
 

@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
   const limit = new Date(Date.now() - minutes * 60 * 1000).toISOString();
 
   const { data: due } = await db.from('orders')
-    .select('id, order_number, restaurant_id, client_id, total, payment_id, pending_since, created_at')
+    .select('id, order_number, restaurant_id, client_id, total, payment_id, payment_method, pending_since, created_at')
     .eq('status', 'pending')
     .lt('pending_since', limit)
     .limit(20);
@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
       notes.push({
         user_id: rest.owner_id, type: 'system',
         title: `Pedido #${o.order_number} cancelado automaticamente`,
-        body: `Ele não foi aceito em ${minutes} minutos. O cliente foi reembolsado, sua loja foi fechada e uma taxa de ${brl(fee)} entra na próxima mensalidade. Abra a loja de novo quando puder atender.`,
+        body: `Ele não foi aceito em ${minutes} minutos. ${o.payment_method === 'cash' ? 'Sua' : 'O cliente foi reembolsado, sua'} loja foi fechada e uma taxa de ${brl(fee)} entra na próxima mensalidade. Abra a loja de novo quando puder atender.`,
         data: { kind: 'auto_cancel', order_id: o.id, url: '/meu-restaurante' },
       });
     }
@@ -163,7 +163,9 @@ Deno.serve(async (req) => {
       notes.push({
         user_id: o.client_id, type: 'system',
         title: `Pedido #${o.order_number} cancelado`,
-        body: refundStatus === 'failed'
+        body: o.payment_method === 'cash'
+          ? `${store} não confirmou o pedido a tempo. Era em dinheiro: você não pagou nada.`
+          : refundStatus === 'failed'
           ? `${store} não confirmou o pedido a tempo. Nossa equipe vai providenciar o reembolso de ${brl(Number(o.total))}.`
           : `${store} não confirmou o pedido a tempo. O valor de ${brl(Number(o.total))} foi devolvido para você.`,
         data: { kind: 'auto_cancel', order_id: o.id, url: `/pedido/${o.id}` },

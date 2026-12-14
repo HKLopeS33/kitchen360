@@ -7,15 +7,17 @@ import { supabase } from '../lib/supabase';
 import { printOrder } from '../helpers/desktop';
 import { chatOpen } from './OrderChat';
 import { OrderCourierBox } from './CourierStore';
+import { CashBox } from './Cash';
+import { METHOD_LABEL, brl, changeDue, isCash, isCounter } from '../helpers/orderKind';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
-import { SoldOutButton, AcceptCountdown, NEXT_LABEL, formatPrice, useOrderActions } from './orderShared';
+import { SoldOutButton, AcceptCountdown, nextLabel, formatPrice, useOrderActions } from './orderShared';
 
 const DeliveryMap = lazy(() => import('./DeliveryMap'));
 
 type Filter = 'all' | 'new' | 'prep' | 'delivery';
 
 const deliveryActive = (d?: Delivery) => !!d && d.status !== 'cancelled' && d.status !== 'delivered';
-const inDelivery = (o: Order, d?: Delivery) => o.status === 'ready' || (deliveryActive(d) && o.status !== 'pending');
+const inDelivery = (o: Order, d?: Delivery) => !isCounter(o) && (o.status === 'ready' || (deliveryActive(d) && o.status !== 'pending'));
 const matches = (f: Filter, o: Order, d?: Delivery) =>
   f === 'all' ? true
     : f === 'new' ? o.status === 'pending' || o.status === 'awaiting_payment'
@@ -49,7 +51,9 @@ const hhmm = (d: string) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-d
 const itemsLine = (o: Order) => o.items.map(i => `${i.quantity}× ${i.name}`).join(', ');
 
 export function payLabel(o: Order) {
-  const m = o.payment_method === 'pix' ? 'Pix' : o.payment_method === 'card' || o.payment_method === 'credit_card' ? 'Cartão' : o.payment_method ? o.payment_method : '';
+  const m = METHOD_LABEL[o.payment_method ?? ''] ?? o.payment_method ?? '';
+  if (isCounter(o)) return o.payment_method === 'later' ? (o.payment_status === 'approved' ? 'Pago' : m) : `${m} pago`;
+  if (isCash(o)) return o.payment_status === 'approved' ? 'Dinheiro recebido' : o.status === 'cancelled' ? 'Dinheiro' : 'Dinheiro na entrega';
   const s = o.payment_status === 'approved' ? 'aprovado' : o.payment_status === 'pending' ? 'pendente' : '';
   return [m, s].filter(Boolean).join(' ');
 }
@@ -58,7 +62,8 @@ export function payLabel(o: Order) {
 function Steps({ order, delivery }: { order: Order; delivery?: Delivery }) {
   if (order.status === 'cancelled') return <div className="rounded-xl bg-red-50 text-red-700 text-sm font-bold px-4 py-3">Pedido cancelado{order.cancel_reason === 'auto_timeout' ? ' automaticamente (não foi aceito a tempo)' : ''}{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'queued' ? ' · estorno em andamento' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}</div>;
   const courier = !!delivery && delivery.status !== 'cancelled';
-  const labels = courier ? ['Recebido', 'Em preparo', 'Entregador', 'Em rota', 'Entregue'] : ['Recebido', 'Em preparo', 'Saiu p/ entrega', 'Entregue'];
+  const counter = isCounter(order);
+  const labels = counter ? ['Recebido', 'Em preparo', 'Entregue'] : courier ? ['Recebido', 'Em preparo', 'Entregador', 'Em rota', 'Entregue'] : ['Recebido', 'Em preparo', 'Saiu p/ entrega', 'Entregue'];
   let level = 0;
   const s: OrderStatus = order.status;
   if (s === 'pending') level = 1;
@@ -86,7 +91,9 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
   const subtotal = order.items.reduce((t, i) => t + i.price * i.quantity, 0);
   const courierPt = delivery && delivery.courier_lat != null && delivery.courier_lng != null && deliveryActive(delivery)
     ? { lat: delivery.courier_lat, lng: delivery.courier_lng } : null;
-  const showMap = !!store || !!courierPt;
+  const counter = isCounter(order);
+  const showMap = !counter && (!!store || !!courierPt);
+  const counterChange = counter && isCash(order) ? changeDue(order) : 0;
 
   const actions = (next || canCancel) && (
     <div className="flex gap-3">
@@ -97,7 +104,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
       )}
       {next && (
         <button onClick={() => void advance()} disabled={updating} className="flex-[1.4] h-12 rounded-xl bg-[#d90b12] hover:bg-[#b8070d] text-white font-bold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgba(217,11,18,0.25)] disabled:opacity-50">
-          <CheckCircle size={17} /> {NEXT_LABEL[order.status]}
+          <CheckCircle size={17} /> {nextLabel(order)}
         </button>
       )}
     </div>
@@ -105,18 +112,18 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
 
   return (
     <div className="space-y-5 animate-fade-in-up" key={order.id}>
-      {order.status === 'pending' && <div className="rounded-xl overflow-hidden"><AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} /></div>}
+      {order.status === 'pending' && <div className="rounded-xl overflow-hidden"><AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} cash={isCash(order)} /></div>}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-[240px]">
-          <p className="text-[13px] text-[#888]">Pedido · {hhmm(order.created_at)}{payLabel(order) ? ` · ${payLabel(order)}` : ''}</p>
+          <p className="text-[13px] text-[#888]">{counter ? 'Balcão' : 'Pedido'} · {hhmm(order.created_at)}{payLabel(order) ? ` · ${payLabel(order)}` : ''}</p>
           <h2 className="text-[22px] sm:text-[28px] leading-tight font-black text-[#1a1a1a] truncate">#{order.order_number} · {order.client_name || 'Cliente'}</h2>
           <p className="text-sm text-[#666] flex items-start gap-1.5 mt-0.5"><MapPin size={15} className="mt-0.5 shrink-0" /> {order.delivery_address}</p>
         </div>
         <div className="flex gap-2 shrink-0">
-          <button onClick={onChat} className="relative h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
+          {!counter && <button onClick={onChat} className="relative h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
             <MessageCircle size={16} /> {chatOpen(order.status, order.created_at) ? 'Conversar' : 'Ver conversa'}
             {unread > 0 && <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full bg-[#d90b12] text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
-          </button>
+          </button>}
           <button onClick={() => printOrder(order, storeName).then(r => { if (!r.ok) toast.error(r.error ?? 'Não imprimiu.'); })} className="h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
             <Printer size={16} /> Imprimir
           </button>
@@ -149,16 +156,18 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
             <div className="border-t border-[#f0ece3] mt-4 pt-3 space-y-1.5 text-[14px] text-[#666]">
               {fee > 0 && <div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>}
               {fee > 0 && <div className="flex justify-between"><span>Entrega (cliente)</span><span>{formatPrice(fee)}</span></div>}
-              {order.free_shipping != null && !Number(order.courier_fee_total ?? 0) && (
+              {order.free_shipping != null && !Number(order.courier_fee_total ?? 0) && !fee && (
                 <p className={`text-xs font-bold ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#b4432d]'}`}>{order.free_shipping ? 'Frete grátis: não cobre a entrega' : 'Frete a combinar com o cliente'}</p>
               )}
               <div className="flex justify-between text-[18px] font-black text-[#1a1a1a] pt-1"><span>Total</span><span className="text-[#d90b12]">{formatPrice(order.total)}</span></div>
+              {counterChange > 0 && <p>Troco de {brl(counterChange)}, para {brl(Number(order.change_for))}</p>}
             </div>
+            <CashBox order={order} className="mt-3" />
             {order.notes && <p className="mt-3 rounded-xl bg-[#fff8e6] text-[#7a4d00] text-[13px] font-semibold px-3 py-2">Obs. do cliente: {order.notes}</p>}
             {order.client_email && <p className="mt-3 text-xs text-[#aaa]">{order.client_email}</p>}
           </div>
-          <OwnCourierButton order={order} delivery={delivery} />
-          <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} card />
+          {!counter && <OwnCourierButton order={order} delivery={delivery} />}
+          {!counter && !isCash(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} card />}
           {!showMap && actions}
         </div>
 
@@ -255,7 +264,7 @@ export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unre
                     {o.client_name || 'Cliente'}
                     {(unread[o.id] ?? 0) > 0 && <span className="shrink-0 inline-flex items-center gap-0.5 h-5 px-1.5 rounded-full bg-[#ffd000] text-[#1a1a1a] text-[10px] font-black"><MessageCircle size={10} />{unread[o.id]}</span>}
                   </span>
-                  <span className="block text-[13px] text-[#777] truncate mt-0.5">{itemsLine(o)}</span>
+                  <span className="block text-[13px] text-[#777] truncate mt-0.5">{isCounter(o) && <b className="text-[#1a1a1a]">{o.delivery_address} · </b>}{itemsLine(o)}</span>
                   {own?.nameOf(o.id) && <span className="block text-[12px] font-semibold text-[#1b7a3a] truncate mt-0.5">Entregador: {own.nameOf(o.id)}</span>}
                 </span>
                 <span className="flex flex-col items-end gap-1.5">

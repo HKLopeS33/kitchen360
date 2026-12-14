@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 /** Regra de frete da loja. min vazio/0 = grátis em todo pedido. */
-export type ShippingRule = { free_shipping?: boolean | null; free_shipping_min?: number | null };
+export type ShippingRule = { free_shipping?: boolean | null; free_shipping_min?: number | null; cash_allowed?: boolean; cash_enabled?: boolean };
 
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 const cents = (n: number) => Math.round(Number(n) * 100);

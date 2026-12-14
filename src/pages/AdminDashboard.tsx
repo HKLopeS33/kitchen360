@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox, Wallet, Bike } from 'lucide-react';
+import { LogOut, CheckCircle2, Banknote, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox, Wallet, Bike } from 'lucide-react';
 import { AdminRevenue } from '../components/admin/AdminRevenue';
 import { AdminRequests } from '../components/StoreRequests';
 import { ChatbotAdmin } from '../components/admin/ChatbotAdmin';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
-import { AdminCommissionCard } from '../components/AdminCommissionCard';
+import { AdminCashCommission, AdminCommissionCard } from '../components/AdminCommissionCard';
 import { AdminSocialToggle } from '../components/AdminSocialToggle';
 import { useAdminSubscriptions, useMonthlyFee } from '../helpers/useRestaurants';
 import { supabase } from '../lib/supabase';
@@ -135,6 +135,22 @@ export function AdminDashboard() {
     finally { setBusyId(null); }
   }
 
+  // Permissão de pagamento em dinheiro (o banco confere que é o admin e avisa a loja).
+  const [cash, setCash] = useState<Record<string, boolean>>({});
+  const cashOn = (r: Restaurant) => cash[r.id] ?? !!r.cash_allowed;
+  async function toggleCash(r: Restaurant) {
+    const allow = !cashOn(r);
+    if (!confirm(allow
+      ? `Permitir que "${r.name}" receba em dinheiro? Depois a loja liga a opção em Configurações. A comissão dos pedidos em dinheiro entra na mensalidade dela.`
+      : `Tirar a permissão de "${r.name}" receber em dinheiro? Os próximos pedidos serão só por Pix ou cartão.`)) return;
+    setBusyId(r.id);
+    const { error } = await supabase.rpc('admin_set_cash', { p_restaurant: r.id, p_allowed: allow });
+    setBusyId(null);
+    if (error) { toast.error(/admin_set_cash/.test(error.message) ? 'Rode o supabase-dinheiro.sql no SQL Editor para usar esta opção.' : error.message); return; }
+    setCash(c => ({ ...c, [r.id]: allow }));
+    toast.success(allow ? `Dinheiro permitido para "${r.name}". A loja foi avisada.` : `Dinheiro desativado para "${r.name}". A loja foi avisada.`);
+  }
+
   async function handleFeature(restaurant: Restaurant, days: number) {
     setBusyId(restaurant.id);
     try {
@@ -253,6 +269,7 @@ export function AdminDashboard() {
 
         {/* Comissão por pedido */}
         <AdminCommissionCard />
+            <AdminCashCommission />
         <AdminSocialToggle />
 
         {/* Token MP do admin para receber mensalidades */}
@@ -382,6 +399,9 @@ export function AdminDashboard() {
                             <EyeOff size={10} /> Oculta
                           </span>
                         )}
+                        {cashOn(r) && (
+                          <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-[#e6f6ea] text-[#1b7a3a]">Dinheiro</span>
+                        )}
                         {isFeatured(r.featured_until) && (
                           <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-[#d90b12] text-white flex items-center gap-0.5">
                             <Zap size={10} className="fill-[#ffd000] text-[#ffd000]" /> até {formatDate(r.featured_until!)}
@@ -409,6 +429,15 @@ export function AdminDashboard() {
                           isFeatured(r.featured_until) ? 'bg-[#ffd000] text-[#1a1a1a]' : 'bg-[#fff3cc] text-[#d90b12] hover:bg-[#ffe8a3]'
                         }`}>
                         <Zap size={14} />
+                      </button>
+                      <button
+                        onClick={() => void toggleCash(r)} disabled={busyId === r.id}
+                        title={cashOn(r) ? 'Tirar permissão de dinheiro' : 'Permitir pagamento em dinheiro'}
+                        aria-label={cashOn(r) ? 'Tirar permissão de dinheiro' : 'Permitir pagamento em dinheiro'} aria-pressed={cashOn(r)}
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${
+                          cashOn(r) ? 'bg-[#1b7a3a] text-white hover:bg-[#14602d]' : 'bg-gray-100 text-[#5e5e5e] hover:bg-gray-200'
+                        }`}>
+                        <Banknote size={14} />
                       </button>
                       <button
                         onClick={() => toggleHidden(r)} disabled={busyId === r.id}
@@ -449,8 +478,9 @@ export function AdminDashboard() {
         </div>
 
         {/* Legenda das ações */}
-        <div className="flex items-center justify-center gap-4 text-[11px] text-[#bbb] pb-2">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#bbb] pb-2">
           <span className="flex items-center gap-1"><Zap size={11} /> Impulsionar</span>
+          <span className="flex items-center gap-1"><Banknote size={11} /> Dinheiro</span>
           <span className="flex items-center gap-1"><EyeOff size={11} /> Ocultar/mostrar</span>
           <span className="flex items-center gap-1"><CheckCircle2 size={11} /> +30 dias</span>
           <span className="flex items-center gap-1"><RotateCcw size={11} /> Reativar</span>

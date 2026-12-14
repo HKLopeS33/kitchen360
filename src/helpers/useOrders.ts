@@ -34,6 +34,10 @@ export interface Order {
   free_shipping?: boolean | null;
   delivery_fee?: number | null;
   courier_fee_total?: number | null;
+  /** 'counter' = pedido de balcão, lançado pela loja. */
+  source?: string | null;
+  /** Dinheiro: "troco para" (vazio = não precisa). */
+  change_for?: number | null;
   cancel_reason?: string | null;
   refund_status?: string | null;
   // campos extras do join (só em useOrderTracking)
@@ -160,6 +164,7 @@ export async function createOrder(payload: {
   deliveryAddress: string;
   notes?: string;
   paymentMethod?: string;
+  changeFor?: number | null;
 }): Promise<Order> {
   const { data, error } = await supabase
     .from('orders')
@@ -173,8 +178,10 @@ export async function createOrder(payload: {
       delivery_address: payload.deliveryAddress,
       notes: payload.notes ?? '',
       payment_method: payload.paymentMethod ?? 'pix',
+      ...(payload.paymentMethod === 'cash' ? { change_for: payload.changeFor ?? null } : {}),
       // O pedido só é enviado ao estabelecimento após a confirmação do pagamento
-      // (o webhook do Mercado Pago muda para 'pending' quando aprovado)
+      // (o webhook do Mercado Pago muda para 'pending' quando aprovado).
+      // Em dinheiro, o banco já envia direto para a loja aceitar.
       status: 'awaiting_payment',
       payment_status: 'pending',
     })

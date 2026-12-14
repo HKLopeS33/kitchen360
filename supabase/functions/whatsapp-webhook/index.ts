@@ -71,7 +71,7 @@ function storeInfo(c: any): string {
     `Endereço: ${[l.endereco, l.bairro, l.cidade && `${l.cidade}/${l.uf}`].filter(Boolean).join(', ') || 'não informado'}`,
     l.abre && l.fecha && `Horário: das ${l.abre} às ${l.fecha}.`,
     `Tempo de entrega: de ${l.entrega_min} a ${l.entrega_max} minutos.`, ship,
-    'Pagamento: Pix ou cartão, pelo link do pedido.', l.aviso && `Aviso da loja: ${l.aviso}`,
+    'Pagamento: Pix ou cartão, pelo link do pedido. Se a loja aceitar dinheiro, a opção aparece ao fechar o pedido, com troco.', l.aviso && `Aviso da loja: ${l.aviso}`,
     `Link para pedir: ${APP_URL}/restaurantes/${l.id}`,
     c.extra && `\nInformações escritas pela loja:\n${c.extra}`,
     promos.length > 0 && `\nPromoções de agora:\n${promos.join('\n')}`,

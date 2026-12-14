@@ -10,6 +10,7 @@ import { OrderChat, chatOpen } from '../components/OrderChat';
 import { useUnreadChats } from '../helpers/useOrderChat';
 import { useAuth } from '../helpers/useAuth';
 import { CourierTracking } from '../components/CourierTracking';
+import { CashBox } from '../components/Cash';
 
 const STEPS: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
   { key: 'pending',   label: 'Pedido recebido',   desc: 'O estabelecimento recebeu seu pedido e vai confirmá-lo em instantes.', icon: <CheckCircle2 size={20} /> },
@@ -25,13 +26,13 @@ function formatDate(d: string) {
   return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-function buildWhatsAppUrl(order: { order_number: number; total: number; created_at: string; restaurant_phone?: string }) {
+function buildWhatsAppUrl(order: { payment_method?: string; payment_status?: string; order_number: number; total: number; created_at: string; restaurant_phone?: string }) {
   const phone = (order.restaurant_phone ?? '').replace(/\D/g, '');
   if (!phone) return null;
   const fullPhone = phone.startsWith('55') ? phone : `55${phone}`;
   const date = formatDate(order.created_at);
   const total = formatPrice(order.total);
-  const msg = `Olá! Gostaria de informações sobre meu pedido *#${order.order_number}*.\n\nValor pago: *${total}*\nRealizado em: ${date}`;
+  const msg = `Olá! Gostaria de informações sobre meu pedido *#${order.order_number}*.\n\n${order.payment_method === 'cash' && order.payment_status !== 'approved' ? 'Pagamento em dinheiro' : 'Valor pago'}: *${total}*\nRealizado em: ${date}`;
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -121,7 +122,9 @@ export function OrderTracking() {
             <div>
               <p className="font-bold text-[#1a1a1a]">Pedido cancelado</p>
               <p className="text-sm text-[#888] mt-0.5">
-                Esse pedido foi cancelado pelo estabelecimento. Em caso de pagamento já realizado, o estorno será processado pelo Mercado Pago.
+                {order.payment_method === 'cash'
+                  ? 'Esse pedido foi cancelado. Como era em dinheiro, você não pagou nada.'
+                  : 'Esse pedido foi cancelado pelo estabelecimento. Em caso de pagamento já realizado, o estorno será processado pelo Mercado Pago.'}
               </p>
             </div>
           </div>
@@ -213,6 +216,7 @@ export function OrderTracking() {
             <span className="text-[#666] font-medium text-sm">Total</span>
             <span className="text-xl font-black text-[#d90b12]">{formatPrice(order.total)}</span>
           </div>
+          <CashBox order={order} client />
         </div>
 
         {/* Endereço */}
@@ -221,7 +225,7 @@ export function OrderTracking() {
             <MapPin size={16} className="text-[#e8590c]" /> Entrega
           </h3>
           <p className="text-sm text-[#666]">{order.delivery_address}</p>
-          {order.free_shipping != null && (
+          {order.free_shipping != null && !Number(order.delivery_fee ?? 0) && (
             <p className={`text-xs font-bold mt-1 ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#888]'}`}>
               {order.free_shipping ? 'Frete grátis' : 'Frete a combinar com a loja'}
             </p>

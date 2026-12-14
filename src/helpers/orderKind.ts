@@ -1,0 +1,33 @@
+import type { Order } from './useOrders';
+
+/* Dinheiro (app) e pedido de balcão (lançado pela loja no local). */
+
+export const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
+
+/** Pedido lançado pela loja. Sem a coluna source (relatórios), vale: sem conta e sem e-mail. */
+export const isCounter = (o: Pick<Order, 'source' | 'client_id' | 'client_email'>) =>
+  o.source ? o.source === 'counter' : !o.client_id && !o.client_email;
+
+export const isCash = (o: Pick<Order, 'payment_method'>) => o.payment_method === 'cash';
+
+/** Troco a devolver (0 = não precisa). */
+export function changeDue(o: Pick<Order, 'change_for' | 'total'>) {
+  return Math.max(0, Math.round((Number(o.change_for ?? 0) - Number(o.total)) * 100) / 100);
+}
+
+/** "100", "100,50" ou "1.000,50" → número (NaN se não der para entender). */
+export function parseMoney(t: string) {
+  const s = t.trim().replace(/[R$\s]/g, '');
+  if (!s) return NaN;
+  const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+}
+
+/** Notas comuns acima do total, para escolher com um toque. */
+export function noteOptions(total: number) {
+  return [10, 20, 50, 100, 200].filter(n => n > total).slice(0, 3);
+}
+
+export const METHOD_LABEL: Record<string, string> = {
+  pix: 'Pix', card: 'Cartão', credit_card: 'Cartão', debit_card: 'Débito', cash: 'Dinheiro', later: 'Paga na saída',
+};

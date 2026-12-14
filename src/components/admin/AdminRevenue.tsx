@@ -57,7 +57,7 @@ export function AdminRevenue() {
         <div className="grid grid-cols-2 gap-2 mt-3 text-sm">
           <Line icon={<Receipt size={14} />} label={`Mensalidades (${cur.qtd_mensalidades})`} value={cur.mensalidades} />
           <Line icon={<Bot size={14} />} label="Chatbot" value={cur.chatbot} />
-          <Line icon={<Receipt size={14} />} label="Taxas" value={cur.taxas} />
+          <Line icon={<Receipt size={14} />} label="Taxas e comissão do dinheiro" value={cur.taxas} />
           <Line icon={<Gift size={14} />} label="Créditos dados" value={cur.creditos} />
         </div>
         <div className="mt-4 space-y-1.5">

@@ -103,7 +103,8 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
         <SectionTitle>Quais formas de pagamento são aceitas?</SectionTitle>
         <P>
           Aceitamos Pix e cartão de crédito, processados com segurança através do
-          Mercado Pago.
+          Mercado Pago. Algumas lojas também aceitam dinheiro na entrega: quando aceitam, a opção
+          aparece no carrinho e você informa se precisa de troco.
         </P>
 
         <SectionTitle>Como acompanho meu pedido?</SectionTitle>
@@ -249,8 +250,9 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
         <SectionTitle>Como funciona a comissão</SectionTitle>
         <ul>
-          <Li>A comissão incide <strong>somente sobre pedidos pagos pelo app</strong> (Pix ou cartão), sobre o valor total do pedido.</Li>
-          <Li>Ela é <strong>separada automaticamente pelo Mercado Pago</strong> no momento do pagamento: o restante cai direto na conta Mercado Pago do estabelecimento. Não existe boleto nem cobrança posterior.</Li>
+          <Li>A comissão incide <strong>somente sobre pedidos feitos pelo app</strong>. Pedido de balcão, lançado pela própria loja, não tem comissão.</Li>
+          <Li><strong>Pix e cartão:</strong> a comissão é sobre o valor do pedido e é <strong>separada automaticamente pelo Mercado Pago</strong> no momento do pagamento: o restante cai direto na conta Mercado Pago do estabelecimento.</Li>
+          <Li><strong>Pedidos em dinheiro:</strong> a opção é liberada pelo PaPum e ligada pela loja. A comissão é de <strong>5%</strong> sobre cada pedido em dinheiro entregue, sem contar a taxa de entrega. Ela é somada ao próximo pagamento da mensalidade e aparece separada, pedido por pedido, na tela de assinatura. Pedido cancelado não tem comissão.</Li>
           <Li>Se um pagamento for estornado ou devolvido ao cliente, a comissão daquele pedido também é devolvida.</Li>
           <Li>As taxas do próprio Mercado Pago (Pix e cartão) seguem as condições da conta do estabelecimento e são independentes da comissão.</Li>
           <Li>Alterações nos valores são avisadas com antecedência mínima de 30 dias.</Li>
@@ -363,6 +365,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
         <SectionTitle>4. Comissão sobre pedidos pagos pelo app</SectionTitle>
         <ul>
           <Li>Sobre os pedidos pagos pelo app incide a comissão informada no painel, separada automaticamente pelo Mercado Pago no momento do pagamento.</Li>
+          <Li>Se a loja ligar o pagamento em dinheiro, cada pedido em dinheiro entregue tem comissão de <strong>5%</strong>, sem contar a taxa de entrega, somada à próxima mensalidade e discriminada no painel.</Li>
           <Li>Se o pagamento for estornado ao cliente, a comissão daquele pedido também é devolvida.</Li>
         </ul>
 

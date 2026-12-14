@@ -5,9 +5,11 @@ import type { Order, OrderStatus } from '../helpers/useOrders';
 import type { Delivery } from '../helpers/couriers';
 import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
-import { NEXT_LABEL, formatPrice, useOrderActions } from './orderShared';
+import { nextLabel, formatPrice, useOrderActions } from './orderShared';
 import { CourierAllowedContext } from './CourierStore';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
+import { CashBox } from './Cash';
+import { isCash, isCounter } from '../helpers/orderKind';
 import { Detail, useStoreInfo, useNow, ago, payLabel } from './OrdersDesk';
 
 type Stage = 'new' | 'prep' | 'wait' | 'route';
@@ -89,15 +91,16 @@ function HeroCard({ order, delivery, onUpdateStatus, acceptMinutes, unread, onOp
         </div>
         {order.notes && <p className="mt-2 rounded-xl bg-[#fff8e6] text-[#7a4d00] text-[13px] font-semibold px-3 py-1.5">Obs.: {order.notes}</p>}
         <p className="mt-2 text-[14px] text-[#777] flex items-start gap-1.5"><MapPin size={15} className="mt-0.5 shrink-0" /> {order.delivery_address}</p>
+        <CashBox order={order} className="mt-2" />
         <p className="mt-1 text-[12px] font-bold text-[#d90b12] flex items-center gap-0.5">Ver pedido completo <ChevronRight size={13} /></p>
       </button>
-      {order.status !== 'pending' && <div className="px-4 pt-3 empty:hidden"><OwnCourierButton order={order} delivery={delivery} /></div>}
+      {order.status !== 'pending' && !isCounter(order) && <div className="px-4 pt-3 empty:hidden"><OwnCourierButton order={order} delivery={delivery} /></div>}
       {(next || canCancel) && (
         <div className="flex gap-2.5 p-4">
           {next && (
             <button onClick={() => void advance()} disabled={updating}
               className={`flex-[2] h-14 rounded-2xl text-white text-[17px] font-black flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition ${pending ? 'bg-[#2e9e4f]' : 'bg-[#d90b12]'}`}>
-              {updating ? <Loader2 size={18} className="animate-spin" /> : <Check size={20} strokeWidth={3} />} {pending ? 'Aceitar pedido' : NEXT_LABEL[order.status]}
+              {updating ? <Loader2 size={18} className="animate-spin" /> : <Check size={20} strokeWidth={3} />} {pending ? 'Aceitar pedido' : nextLabel(order)}
             </button>
           )}
           {canCancel && (
@@ -160,7 +163,7 @@ function QuickRow({ order, delivery, canCourier, onDeliveryChange, onUpdateStatu
   } else if (order.status === 'preparing' && !active(delivery) && canCourier) {
     action = <button onClick={() => void requestCourier()} disabled={busy} className="h-12 px-4 rounded-2xl bg-[#1a1a1a] text-white text-[14px] font-bold flex items-center gap-2 shrink-0 disabled:opacity-50">{busy ? <Loader2 size={16} className="animate-spin" /> : <Bike size={17} />} Pedir entregador</button>;
   } else if (next && order.status !== 'pending') {
-    action = <button onClick={() => void advance()} disabled={updating} className="h-12 px-4 rounded-2xl bg-[#d90b12] text-white text-[13px] font-bold shrink-0 disabled:opacity-50">{NEXT_LABEL[order.status]}</button>;
+    action = <button onClick={() => void advance()} disabled={updating} className="h-12 px-4 rounded-2xl bg-[#d90b12] text-white text-[13px] font-bold shrink-0 disabled:opacity-50">{nextLabel(order)}</button>;
   }
 
   return (
@@ -235,7 +238,7 @@ export function OrdersMobile({ restaurantId, orders, onUpdateStatus, unread, onC
         <>
           <p className="pt-2 text-[13px] font-black uppercase tracking-wider text-[#aaa]">Ação rápida em outras etapas</p>
           {others.map(o => (
-            <QuickRow key={o.id} order={o} delivery={deliveries[o.id]} canCourier={!!store && courierAllowed} onDeliveryChange={onDeliveryChange}
+            <QuickRow key={o.id} order={o} delivery={deliveries[o.id]} canCourier={!!store && courierAllowed && !isCash(o) && !isCounter(o)} onDeliveryChange={onDeliveryChange}
               onUpdateStatus={onUpdateStatus} onOpen={() => setOpenId(o.id)} />
           ))}
         </>

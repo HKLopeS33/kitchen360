@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { Order } from './useOrders';
 import { receiptHtml } from './receipt';
+import { isCounter } from './orderKind';
 
 /* Ponte com o programa PaPum para Windows (pasta desktop/). No navegador não existe. */
 
@@ -34,18 +35,22 @@ export async function orderExtras(orderId: string): Promise<{ phone: string | nu
   return { phone: (p.data as string | null) ?? null, courier: c?.name ?? null };
 }
 
-/** Botão "Imprimir": direto na impressora escolhida (programa) ou pela janela do navegador. */
-export async function printOrder(order: Order, storeName?: string): Promise<PrintResult> {
+/** Janela de impressão do navegador. Abrir já no toque, antes de esperar o banco, senão ele bloqueia. */
+export const openPrintWindow = () => (desktop() ? null : window.open('', '_blank', 'width=380,height=640'));
+
+/** Botão "Imprimir": direto na impressora escolhida (programa) ou pela janela do navegador.
+ *  autoId: não repete se a impressão automática já imprimiu este pedido. */
+export async function printOrder(order: Order, storeName?: string, opts: { win?: Window | null; autoId?: string } = {}): Promise<PrintResult> {
   const app = desktop();
+  const extras = () => (isCounter(order) ? Promise.resolve({ phone: null, courier: null }) : orderExtras(order.id));
   if (app) {
-    const [s, x] = await Promise.all([app.settings(), orderExtras(order.id)]);
+    const [s, x] = await Promise.all([app.settings(), extras()]);
     if (!s.printer) return { ok: false, error: 'Escolha a impressora em Configurações > Impressora.' };
-    return app.print({ html: receiptHtml(order, { storeName, ...x, sideMargin: s.sideMargin }) });
+    return app.print({ html: receiptHtml(order, { storeName, ...x, sideMargin: s.sideMargin }), autoId: opts.autoId });
   }
-  // A janela abre já no toque, senão o navegador bloqueia.
-  const w = window.open('', '_blank', 'width=380,height=640');
+  const w = 'win' in opts ? opts.win : openPrintWindow();
   if (!w) return { ok: false, error: 'O navegador bloqueou a janela de impressão. Libere os pop-ups do PaPum.' };
-  const x = await orderExtras(order.id);
+  const x = await extras();
   w.document.write(receiptHtml(order, { storeName, ...x }));
   w.document.close();
   w.onafterprint = () => w.close();

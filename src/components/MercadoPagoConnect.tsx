@@ -13,6 +13,16 @@ export function useCommissionPercent() {
   return pct;
 }
 
+/** Comissão dos pedidos em dinheiro (cobrada junto com a mensalidade). */
+export function useCashCommission() {
+  const [pct, setPct] = useState<number>(5);
+  useEffect(() => {
+    void supabase.from('app_settings').select('value').eq('key', 'cash_commission_percent').maybeSingle()
+      .then(({ data }) => { if (data?.value != null && Number.isFinite(Number(data.value))) setPct(Number(data.value)); });
+  }, []);
+  return pct;
+}
+
 export const pctLabel = (p: number | null) => `${String(p ?? 2.5).replace('.', ',')}%`;
 
 /** Conexão da conta Mercado Pago da loja (OAuth): recebe direto, comissão separada pelo MP. */

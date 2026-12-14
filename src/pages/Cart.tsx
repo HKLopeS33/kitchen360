@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Minus, Plus, Trash2, ShoppingCart, ArrowLeft, Store,
-  FileText, CreditCard, Smartphone, Home, Briefcase, MapPin, X,
+  FileText, CreditCard, Smartphone, Banknote, Home, Briefcase, MapPin, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../components/Button';
@@ -16,13 +16,16 @@ import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
 import { useSavedAddresses } from '../helpers/savedAddresses';
 import { useFirstOrderOffer, firstOrderDiscount } from '../helpers/firstOrder';
 import { useCourierFeeQuote } from '../helpers/couriers';
+import { ChangeField, readChange } from '../components/Cash';
 
-type PaymentMethod = 'pix' | 'credit_card';
+type PaymentMethod = 'pix' | 'credit_card' | 'cash';
 
 const PAYMENT_OPTIONS: { id: PaymentMethod; label: string; desc: string; icon: React.ReactNode }[] = [
   { id: 'pix',         label: 'PIX',              desc: 'Aprovação imediata',         icon: <Smartphone size={20} /> },
   { id: 'credit_card', label: 'Cartão',            desc: 'Crédito à vista ou em até 12x', icon: <CreditCard size={20} /> },
 ];
+
+const CASH_OPTION: (typeof PAYMENT_OPTIONS)[number] = { id: 'cash', label: 'Dinheiro', desc: 'Você paga na entrega', icon: <Banknote size={20} /> };
 
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 
@@ -59,7 +62,10 @@ export function Cart() {
   }, [user]);
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
+  const [change, setChange] = useState<string | null>(null); // "troco para"
   const [loading, setLoading] = useState(false);
+  const acceptsCash = !!shippingRule?.cash_allowed && !!shippingRule?.cash_enabled;
+  useEffect(() => { if (shippingRule && !acceptsCash) setPaymentMethod(m => (m === 'cash' ? 'pix' : m)); }, [shippingRule, acceptsCash]);
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,6 +74,9 @@ export function Cart() {
     if (!address.trim()) { toast.error('Informe o endereço de entrega'); return; }
     if (!houseNumber.trim()) { toast.error('Informe o número da casa (ou S/N)'); return; }
     if (!restaurantId) { toast.error('Restaurante não identificado'); return; }
+
+    const changeFor = paymentMethod === 'cash' ? readChange(change, finalTotal) : null;
+    if (changeFor === undefined) { toast.error('Confira o valor para o troco.'); document.getElementById('change-for')?.focus(); return; }
 
     setLoading(true);
     const label = saveAs.trim() || pickedLabel;
@@ -92,7 +101,16 @@ export function Cart() {
         deliveryAddress: [address.trim(), `Nº ${houseNumber.trim()}`, reference.trim() && `Ref.: ${reference.trim()}`].filter(Boolean).join(' · '),
         notes: notes.trim(),
         paymentMethod,
+        changeFor,
       });
+
+      // Dinheiro: não tem pagamento agora, o pedido já foi para a loja.
+      if (paymentMethod === 'cash') {
+        clearCart();
+        toast.success('Pedido enviado para a loja!');
+        navigate(`/pedido/${order.id}`, { replace: true });
+        return;
+      }
 
       // Cartão: o formulário seguro do Mercado Pago abre na tela de pagamento.
       if (paymentMethod !== 'pix') {
@@ -311,7 +329,7 @@ export function Cart() {
           <div>
             <label className="block text-sm font-semibold text-[#333] mb-3">Forma de pagamento</label>
             <div className="space-y-2">
-              {PAYMENT_OPTIONS.map(opt => (
+              {[...PAYMENT_OPTIONS, ...(acceptsCash ? [CASH_OPTION] : [])].map(opt => (
                 <button
                   key={opt.id}
                   type="button"
@@ -337,6 +355,11 @@ export function Cart() {
                 </button>
               ))}
             </div>
+            {paymentMethod === 'cash' && (
+              <div className="mt-3 rounded-xl bg-[#f7f5f0] p-4">
+                <ChangeField total={finalTotal} value={change} onChange={setChange} />
+              </div>
+            )}
           </div>
 
           {!user && (
@@ -346,12 +369,14 @@ export function Cart() {
           )}
 
           <Button type="submit" fullWidth loading={loading} size="lg" className="!rounded-full">
-            {loading ? 'Processando...' : `Continuar para pagamento · ${formatPrice(finalTotal)}`}
+            {loading ? 'Processando...' : `${paymentMethod === 'cash' ? 'Fazer pedido' : 'Continuar para pagamento'} · ${formatPrice(finalTotal)}`}
           </Button>
 
           <p className="text-center text-xs text-[#aaa]">
             {paymentMethod === 'pix'
               ? 'O QR Code do Pix aparece na próxima tela, aqui mesmo no app.'
+              : paymentMethod === 'cash'
+              ? 'O pedido vai direto para a loja. Você paga ao receber.'
               : 'Na próxima tela você digita o cartão no formulário seguro do Mercado Pago, sem sair do app.'}
           </p>
         </form>

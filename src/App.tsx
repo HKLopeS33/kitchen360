@@ -32,6 +32,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then(m => ({ 
 const ResetPassword = lazy(() => import('./pages/ResetPassword').then(m => ({ default: m.ResetPassword })));
 const DesktopAutoPrint = lazy(() => import('./components/DesktopPrinting').then(m => ({ default: m.DesktopAutoPrint })));
 const WaDock = lazy(() => import('./components/WaDock').then(m => ({ default: m.WaDock })));
+const CounterOrder = lazy(() => import('./pages/CounterOrder').then(m => ({ default: m.CounterOrder })));
 const WhatsappInbox = lazy(() => import('./pages/WhatsappInbox').then(m => ({ default: m.WhatsappInbox })));
 const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
 const SubscriptionStatus = lazy(() => import('./pages/SubscriptionStatus').then(m => ({ default: m.SubscriptionStatus })));
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/mercadopago/retorno" element={<MercadoPagoReturn />} />
             <Route path="/configuracoes/estabelecimento" element={<RestaurantStoreSettings />} />
             <Route path="/configuracoes/relatorios" element={<RestaurantReports />} />
+            <Route path="/balcao" element={<CounterOrder />} />
             <Route path="/conversas" element={<WhatsappInbox />} />
             <Route path="/assinatura" element={<SubscriptionPage />} />
             <Route path="/assinatura-status" element={<SubscriptionStatus />} />

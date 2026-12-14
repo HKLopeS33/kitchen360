@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import type { Order, OrderStatus } from '../helpers/useOrders';
 import type { Delivery } from '../helpers/couriers';
 import { useOwnCouriers } from './OwnCouriers';
+import { isCash, isCounter } from '../helpers/orderKind';
 
 /** Esgota (ou volta a vender) um item do cardápio direto do pedido. */
 export function SoldOutButton({ itemId, name }: { itemId?: string; name: string }) {
@@ -38,7 +39,7 @@ export function useAutoCancelMinutes() {
 }
 
 /** "Aceite em 3:42" — conta regressiva até o cancelamento automático. */
-export function AcceptCountdown({ since, minutes }: { since: string; minutes: number }) {
+export function AcceptCountdown({ since, minutes, cash }: { since: string; minutes: number; cash?: boolean }) {
   const deadline = new Date(since).getTime() + minutes * 60 * 1000;
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -49,8 +50,8 @@ export function AcceptCountdown({ since, minutes }: { since: string; minutes: nu
     <div className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold ${urgent ? 'bg-[#d90b12] text-white animate-pulse' : 'bg-[#fff3cc] text-[#7a4d00]'}`}>
       <Clock size={13} />
       {left > 0
-        ? <span>Aceite em <b className="tabular-nums">{mm}:{ss}</b> — depois disso o pedido é cancelado, estornado e a loja fecha.</span>
-        : <span>Tempo esgotado: o pedido será cancelado e estornado em até 1 minuto, com taxa para a loja.</span>}
+        ? <span>Aceite em <b className="tabular-nums">{mm}:{ss}</b> — depois disso o pedido é cancelado{cash ? '' : ', estornado'} e a loja fecha.</span>
+        : <span>Tempo esgotado: o pedido será cancelado{cash ? '' : ' e estornado'} em até 1 minuto, com taxa para a loja.</span>}
     </div>
   );
 }
@@ -85,6 +86,9 @@ export const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
   ready:     'Confirmar entrega',
 };
 
+/** No balcão não tem entrega: do preparo vai direto para entregue ao cliente. */
+export const nextLabel = (o: Order) => (isCounter(o) && o.status !== 'pending' ? 'Entregue ao cliente' : NEXT_LABEL[o.status]);
+
 export function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 
 /** Avançar/cancelar o pedido (mesma regra no card do celular e no painel do computador). */
@@ -93,7 +97,8 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
   const own = useOwnCouriers();
   // Com entregador PaPum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
   const courierBusy = delivery?.status === 'accepted' || delivery?.status === 'picked_up';
-  const next = courierBusy ? undefined : NEXT_STATUS[order.status];
+  const next = courierBusy ? undefined : isCounter(order) && order.status === 'preparing' ? 'delivered' as const : NEXT_STATUS[order.status];
+  const paidOnline = !isCash(order) && !isCounter(order); // só aí existe valor para devolver
   async function advance() {
     if (!next) return;
     // Saindo para entrega sem entregador da loja escolhido: pergunta antes.
@@ -106,7 +111,7 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
     finally { setUpdating(false); }
   }
   async function cancel() {
-    let late = '\n\nO valor pago será devolvido ao cliente.';
+    let late = paidOnline ? '\n\nO valor pago será devolvido ao cliente.' : isCounter(order) ? '' : '\n\nO pedido é em dinheiro: não há valor a devolver.';
     if (order.status === 'pending') {
       // Passou do tempo de aceite: cancelar à mão também gera a taxa (quem cobra é o banco).
       const { data } = await supabase.from('app_settings').select('key, value').in('key', ['auto_cancel_minutes', 'auto_cancel_fee']);
@@ -114,7 +119,7 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
       const minutes = conf.auto_cancel_minutes > 0 ? conf.auto_cancel_minutes : 5;
       const fee = conf.auto_cancel_fee ?? 1;
       if (Date.now() - new Date(order.pending_since ?? order.created_at).getTime() >= minutes * 60000) {
-        late = `\n\nO prazo de ${minutes} minutos para aceitar já passou. O cliente será reembolsado${fee > 0 ? ` e a taxa de ${formatPrice(fee)} entra na sua próxima mensalidade` : ''}.`;
+        late = `\n\nO prazo de ${minutes} minutos para aceitar já passou.${paidOnline ? ' O cliente será reembolsado.' : ''}${fee > 0 ? ` A taxa de ${formatPrice(fee)} entra na sua próxima mensalidade.` : ''}`;
       }
     }
     if (!confirm(`Cancelar pedido #${order.order_number}?${late}`)) return;

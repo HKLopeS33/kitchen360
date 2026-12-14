@@ -6,7 +6,8 @@ import { supabase, invokeFunction } from '../lib/supabase';
 import { useAuth } from '../helpers/useAuth';
 import { useMyRestaurant } from '../helpers/useRestaurants';
 import { useMonthlyFee } from '../helpers/useRestaurants';
-import { pctLabel, useCommissionPercent } from '../components/MercadoPagoConnect';
+import { pctLabel, useCashCommission, useCommissionPercent } from '../components/MercadoPagoConnect';
+import { BillSummary, billTotal, type Charge } from '../components/BillSummary';
 import { Button } from '../components/Button';
 import { PixPayment, type PixData } from '../components/PixPayment';
 import { CardPaymentForm, type CardFormData } from '../components/CardPaymentForm';
@@ -35,14 +36,15 @@ export function SubscriptionPage() {
   const { restaurant } = useMyRestaurant(user?.id ?? null);
   const { fee } = useMonthlyFee();
   // Taxas pendentes (ex.: pedido não aceito a tempo) — entram na próxima mensalidade.
-  const [charges, setCharges] = useState<{ id: string; amount: number; reason: string; created_at: string }[]>([]);
+  const [charges, setCharges] = useState<Charge[]>([]);
   useEffect(() => {
     if (!restaurant) return;
-    void supabase.from('store_charges').select('id, amount, reason, created_at')
+    void supabase.from('store_charges').select('*')
       .eq('restaurant_id', restaurant.id).eq('status', 'pending').order('created_at')
-      .then(({ data, error }) => { if (!error) setCharges((data ?? []).map(c => ({ ...c, amount: Number(c.amount) }))); });
+      .then(({ data, error }) => { if (!error) setCharges(((data ?? []) as Charge[]).map(c => ({ ...c, amount: Number(c.amount) }))); });
   }, [restaurant]);
-  const pendingFees = charges.reduce((t, c) => t + c.amount, 0);
+  const total = billTotal(fee, charges);
+  const cashPct = useCashCommission();
   const commissionPct = useCommissionPercent();
   const [method, setMethod] = useState<PaymentMethod>('pix');
   const [loading, setLoading] = useState(false);
@@ -170,7 +172,7 @@ export function SubscriptionPage() {
           <div className="space-y-3">
             <PixPayment
               pix={pix}
-              title="Mensalidade — 30 dias"
+              title={charges.length ? 'Mensalidade e cobranças' : 'Mensalidade — 30 dias'}
               subtitle={restaurant?.name}
               onRenew={handlePay}
               renewing={loading}
@@ -185,8 +187,8 @@ export function SubscriptionPage() {
           <div className="space-y-3">
             <div className="bg-white rounded-3xl shadow-[0_2px_16px_rgba(40,20,10,0.08)] overflow-hidden animate-scale-in">
               <div className="px-5 pt-5 pb-4 text-center border-b border-[#eeebe4]">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#e8590c]">Mensalidade — 30 dias</p>
-                <p className="mt-1 text-3xl font-black text-[#5c0306] tabular-nums">R$ {Number(fee).toFixed(2).replace('.', ',')}</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#e8590c]">{charges.length ? 'Mensalidade e cobranças' : 'Mensalidade — 30 dias'}</p>
+                <p className="mt-1 text-3xl font-black text-[#5c0306] tabular-nums">R$ {total.toFixed(2).replace('.', ',')}</p>
                 <p className="mt-0.5 text-sm text-[#7a7a7a]">Cartão de crédito</p>
               </div>
               <div className="p-4 flex flex-col gap-4">
@@ -205,7 +207,7 @@ export function SubscriptionPage() {
                   <CardPaymentForm
                     key={`${method}-${brickKey}`}
                     publicKey={adminPublicKey}
-                    amount={Number(fee)}
+                    amount={total}
                     email={user?.email}
                     method="credit_card"
                     maxInstallments={1}
@@ -231,6 +233,12 @@ export function SubscriptionPage() {
           <p className="text-sm text-[#555] leading-relaxed">{statusInfo.desc}</p>
         </div>
 
+        {/* Próximo pagamento, parte por parte */}
+        <div className="bg-white rounded-2xl shadow-sm p-5 animate-fade-in-up">
+          <h3 className="font-bold text-[#1a1a1a] mb-4">Próximo pagamento</h3>
+          <BillSummary fee={Number(fee)} charges={charges} />
+        </div>
+
         {/* Detalhes */}
         <div className="bg-white rounded-2xl shadow-sm p-5 space-y-4 animate-fade-in-up">
           <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2">
@@ -245,31 +253,16 @@ export function SubscriptionPage() {
               <span className="text-[#777]">Plano</span>
               <span className="font-semibold text-[#1a1a1a]">Mensal — PaPum</span>
             </div>
-            <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
-              <span className="text-[#777]">Valor da mensalidade</span>
-              <span className="font-black text-[#d90b12] text-base">R$ {Number(fee).toFixed(2).replace('.', ',')}</span>
-            </div>
-            {charges.length > 0 && (
-              <div className="py-2.5 border-b border-gray-50">
-                <div className="flex justify-between items-center">
-                  <span className="text-[#777]">{pendingFees >= 0 ? 'Taxas pendentes' : 'Créditos (cupom)'}</span>
-                  <span className={`font-bold ${pendingFees >= 0 ? 'text-[#b4432d]' : 'text-[#1b7a3a]'}`}>{pendingFees >= 0 ? '+' : '−'} R$ {Math.abs(pendingFees).toFixed(2).replace('.', ',')}</span>
-                </div>
-                <ul className="mt-1.5 space-y-0.5">
-                  {charges.map(c => (
-                    <li key={c.id} className="text-[11px] text-[#888] flex justify-between gap-3">
-                      <span className="truncate">{new Date(c.created_at).toLocaleDateString('pt-BR')} · {c.reason}</span>
-                      <span className={`shrink-0 ${c.amount < 0 ? 'text-[#1b7a3a]' : ''}`}>{c.amount < 0 ? '− ' : ''}R$ {Math.abs(c.amount).toFixed(2).replace('.', ',')}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-[11px] text-[#888] mt-1.5">Entram no próximo pagamento: total <b>R$ {Math.max(1, Number(fee) + pendingFees).toFixed(2).replace('.', ',')}</b>.</p>
-              </div>
-            )}
             <div className="flex justify-between items-center gap-3 py-2.5 border-b border-gray-50">
               <span className="text-[#777]">Comissão por pedido pago pelo app</span>
               <span className="font-semibold text-[#1a1a1a] text-right">{pctLabel(commissionPct)} <span className="block text-[11px] font-normal text-[#6b6b6b]">separada pelo Mercado Pago</span></span>
             </div>
+            {restaurant?.cash_allowed && (
+              <div className="flex justify-between items-center gap-3 py-2.5 border-b border-gray-50">
+                <span className="text-[#777]">Comissão por pedido em dinheiro</span>
+                <span className="font-semibold text-[#1a1a1a] text-right">{pctLabel(cashPct)} <span className="block text-[11px] font-normal text-[#6b6b6b]">junto com a mensalidade</span></span>
+              </div>
+            )}
             <div className="flex justify-between items-center py-2.5 border-b border-gray-50">
               <span className="text-[#777]">{isTrial ? 'Teste grátis até' : 'Acesso válido até'}</span>
               <span className={`font-semibold ${expired || suspended ? 'text-red-500' : 'text-[#1a1a1a]'}`}>{formatDate(refDate ?? null)}</span>
@@ -328,7 +321,7 @@ export function SubscriptionPage() {
           <div className="flex items-center justify-between pt-1">
             <div>
               <p className="text-xs text-[#aaa]">Total a pagar</p>
-              <p className="text-2xl font-black text-[#d90b12]">R$ {Number(fee).toFixed(2).replace('.', ',')}</p>
+              <p className="text-2xl font-black text-[#d90b12]">R$ {total.toFixed(2).replace('.', ',')}</p>
             </div>
             <Button onClick={handlePay} loading={loading} size="lg">
               Pagar agora →
