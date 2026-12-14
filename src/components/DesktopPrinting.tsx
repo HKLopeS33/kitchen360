@@ -132,7 +132,7 @@ export function DesktopPrinterCard({ storeName }: { storeName?: string }) {
     <section id="impressora" className="scroll-mt-20 bg-white rounded-2xl shadow-sm p-5 space-y-4">
       <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2"><Printer size={18} className="text-[#e8590c]" /> Impressora de pedidos</h2>
       <div>
-        <label htmlFor="impressora-nome" className="text-sm font-semibold text-[#333]">Impressora padrão (80 mm)</label>
+        <label htmlFor="impressora-nome" className="text-sm font-semibold text-[#333]">Impressora padrão</label>
         <div className="flex gap-2">
           <select id="impressora-nome" value={conf.printer} disabled={!printers} onChange={e => void save({ printer: e.target.value, ...(conf.printer ? {} : { auto: !!e.target.value }), ...(e.target.value ? {} : { auto: false }) })} className={field}>
             <option value="">{printers ? (printers.length ? 'Escolha a impressora' : 'Nenhuma impressora encontrada') : 'Procurando...'}</option>

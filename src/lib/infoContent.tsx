@@ -377,7 +377,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
         <SectionTitle>6. Taxas</SectionTitle>
         <ul>
           <Li>Pedidos não aceitos a tempo, que precisem ser cancelados e estornados ao cliente, podem gerar uma <strong>taxa</strong> para a loja, informada no painel.</Li>
-          <Li>Taxas pendentes entram na próxima mensalidade. Créditos (cupons, primeira compra) são descontados dela.</Li>
+          <Li>Taxas pendentes entram na próxima mensalidade. Créditos de cupons são descontados dela.</Li>
         </ul>
 
         <SectionTitle>7. Cupons e promoções</SectionTitle>
@@ -385,7 +385,6 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
           <Li><strong>Cupom pedido pela loja:</strong> só para lojas com a mensalidade paga e em dia, no máximo 1 pedido a cada 30 dias. O desconto é <strong>dividido 50/50</strong> entre o PaPum e a loja.</Li>
           <Li><strong>Cupom oferecido pelo PaPum:</strong> a loja pode aceitar ou recusar. A divisão do desconto é informada na oferta.</Li>
           <Li><strong>Tetos da parte do PaPum:</strong> até <strong>R$ 5,00 por cupom</strong> e até <strong>R$ 15,00 por loja por mês</strong>. O que passar dos tetos é custo da loja. O cliente sempre recebe o desconto anunciado.</Li>
-          <Li><strong>Primeira compra:</strong> o desconto de primeira compra do cliente é pago pelo PaPum.</Li>
           <Li>A parte do PaPum é devolvida como <strong>crédito na mensalidade</strong> quando o pedido é entregue. Pedidos cancelados não geram crédito.</Li>
           <Li>Promoções criadas pela loja (preço promocional, combos, frete grátis) são de responsabilidade dela e devem ser cumpridas como anunciadas.</Li>
         </ul>

@@ -5,6 +5,8 @@ import { App as CapApp } from '@capacitor/app'
 import './index.css'
 import App from './App.tsx'
 import { installErrorTranslation } from './lib/errorMessages'
+import { desktop } from './helpers/desktop'
+import { keepDesktopUpdated } from './helpers/desktopUpdate'
 
 // Todas as mensagens de erro (toast) em português.
 installErrorTranslation()
@@ -22,6 +24,8 @@ if (Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
     caches.keys().then(keys => keys.forEach(key => caches.delete(key)));
   }
 }
+
+if (desktop()) keepDesktopUpdated();
 
 // Botão voltar do Android: navega para a página anterior no histórico.
 // Se não houver histórico (já está na raiz), não fecha o app — apenas ignora.
