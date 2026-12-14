@@ -7,12 +7,13 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   POST { action: 'connect', code, wabaId, phoneNumberId, usesApp } → conclui a conexão
   POST { action: 'disconnect' }                         → desfaz a conexão
   POST { action: 'send', conversationId, text }         → a loja responde pelo painel
-  POST { action: 'admin_test', restaurantId, phoneNumberId, wabaId } → só admin: liga o número de teste
+  POST { action: 'admin_test', restaurantId, phoneNumberId, wabaId } → só admin: liga um número da conta do PaPum (real ou de teste)
 
   Segredos (Edge Functions → Secrets):
     META_APP_ID, META_APP_SECRET = aplicativo do PaPum na Meta
     META_CONFIG_ID               = configuração do "Login do Facebook para Empresas"
-    META_TEST_TOKEN              = (opcional) token do número de teste da Meta
+    WHATSAPP_ACCESS_TOKEN        = token da conta do WhatsApp do PaPum na Meta (permanente, de usuário do sistema)
+    META_TEST_TOKEN              = (opcional) usado se o de cima não existir
     META_GRAPH_VERSION           = (opcional) versão da API, padrão v27.0
   "Verify JWT" DESLIGADO: a própria função confere o login.
 */
@@ -76,21 +77,32 @@ Deno.serve(async (req) => {
       return !!data;
     };
 
-    // ── Admin: número de teste da Meta, sem passar pela janela de conexão ──
+    // ── Admin: número da conta do próprio PaPum, sem passar pela janela de conexão ──
     if (action === 'admin_test') {
       const { data: prof } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
       if (prof?.role !== 'admin') return ok({ error: 'Só o admin.' });
-      const token = Deno.env.get('META_TEST_TOKEN') ?? '';
-      if (!token) return ok({ error: 'Cadastre o segredo META_TEST_TOKEN no Supabase.' });
+      const token = (Deno.env.get('WHATSAPP_ACCESS_TOKEN') || Deno.env.get('META_TEST_TOKEN') || '').trim();
+      if (!token) return ok({ error: 'Cadastre o segredo WHATSAPP_ACCESS_TOKEN no Supabase.' });
       if (!isId(body.phoneNumberId) || !isId(body.wabaId)) return ok({ error: 'Confira os dois números de identificação.' });
       const { data: r } = await db.from('restaurants').select('id').eq('id', String(body.restaurantId ?? '')).maybeSingle();
       if (!r) return ok({ error: 'Escolha uma loja.' });
       if (await takenByOther(r.id, body.phoneNumberId)) return ok({ error: 'Este número já está conectado em outra loja.' });
-      const p = await graph(`${body.phoneNumberId}?fields=id,display_phone_number,verified_name`, token);
-      if (!p.ok) return ok({ error: `A Meta não aceitou: ${p.message}` });
+      // O número precisa ser mesmo desta conta do WhatsApp.
+      const list = await graph(`${body.wabaId}/phone_numbers?fields=id,display_phone_number,verified_name,platform_type&limit=100`, token);
+      if (!list.ok) return ok({ error: `A Meta não aceitou: ${list.message}` });
+      const phone = ((list.data?.data ?? []) as (Phone & { platform_type?: string })[]).find(x => x.id === body.phoneNumberId);
+      if (!phone) return ok({ error: 'Este número não está nessa conta do WhatsApp. Confira os dois números de identificação.' });
+      const { data: old } = await db.from('whatsapp_bot_secrets').select('pin').eq('restaurant_id', r.id).maybeSingle();
+      let pin: string | null = old?.pin ?? null;
+      // Número real recém-adicionado ainda não está ligado à API: registra agora.
+      if (phone.platform_type !== 'CLOUD_API') {
+        pin = pin ?? String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+        const reg = await graph(`${phone.id}/register`, token, { messaging_product: 'whatsapp', pin });
+        if (!reg.ok) return ok({ error: `A Meta não registrou o número: ${reg.message || 'tente de novo'}` });
+      }
       const sub = await graph(`${body.wabaId}/subscribed_apps`, token, {});
       if (!sub.ok) return ok({ error: `A Meta não aceitou: ${sub.message}` });
-      await save(r.id, body.wabaId, p.data, token, undefined, null, false);
+      await save(r.id, body.wabaId, { id: phone.id, display_phone_number: phone.display_phone_number, verified_name: phone.verified_name }, token, undefined, pin, false);
       return ok({ connected: true });
     }
 
