@@ -5,6 +5,7 @@ import type { Delivery } from '../helpers/couriers';
 import { supabase } from '../lib/supabase';
 import { chatOpen } from './OrderChat';
 import { OrderCourierBox } from './CourierStore';
+import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { SoldOutButton, AcceptCountdown, NEXT_LABEL, formatPrice, useOrderActions } from './orderShared';
 
 const DeliveryMap = lazy(() => import('./DeliveryMap'));
@@ -52,7 +53,7 @@ export function payLabel(o: Order) {
 }
 
 /** Comanda simples para a cozinha/entrega. */
-function printOrder(o: Order, storeName?: string) {
+function printOrder(o: Order, storeName?: string, courier?: string | null) {
   const w = window.open('', '_blank', 'width=380,height=640');
   if (!w) return;
   const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -69,6 +70,7 @@ function printOrder(o: Order, storeName?: string) {
     ${Number(o.delivery_fee ?? 0) > 0 ? `<table><tr><td>Entrega</td><td class="r">${formatPrice(Number(o.delivery_fee))}</td></tr></table>` : ''}
     <table><tr><td class="t">Total</td><td class="r t">${formatPrice(o.total)}</td></tr></table>
     <div>${esc(payLabel(o))}</div>
+    ${courier ? `<div><b>Entregador: ${esc(courier)}</b></div>` : ''}
     <script>window.onload=()=>{window.print();setTimeout(()=>window.close(),300)}</script>
   </body></html>`);
   w.document.close();
@@ -102,6 +104,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
   acceptMinutes: number; onDeliveryChange: () => void; store: { lat: number; lng: number } | null; storeName?: string;
 }) {
   const { next, updating, advance, cancel, canCancel } = useOrderActions(order, delivery, onUpdateStatus);
+  const ownName = useOwnCouriers()?.nameOf(order.id);
   const fee = Number(order.delivery_fee ?? 0);
   const subtotal = order.items.reduce((t, i) => t + i.price * i.quantity, 0);
   const courierPt = delivery && delivery.courier_lat != null && delivery.courier_lng != null && deliveryActive(delivery)
@@ -137,7 +140,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
             <MessageCircle size={16} /> {chatOpen(order.status, order.created_at) ? 'Conversar' : 'Ver conversa'}
             {unread > 0 && <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full bg-[#d90b12] text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
           </button>
-          <button onClick={() => printOrder(order, storeName)} className="h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
+          <button onClick={() => printOrder(order, storeName, ownName)} className="h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
             <Printer size={16} /> Imprimir
           </button>
         </div>
@@ -177,6 +180,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
             {order.notes && <p className="mt-3 rounded-xl bg-[#fff8e6] text-[#7a4d00] text-[13px] font-semibold px-3 py-2">Obs. do cliente: {order.notes}</p>}
             {order.client_email && <p className="mt-3 text-xs text-[#aaa]">{order.client_email}</p>}
           </div>
+          <OwnCourierButton order={order} delivery={delivery} />
           <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} card />
           {!showMap && actions}
         </div>
@@ -226,6 +230,7 @@ export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unre
   const [selected, setSelected] = useState<string | null>(null);
   const { store, storeName } = useStoreInfo(restaurantId);
   const now = useNow();
+  const own = useOwnCouriers();
 
   useEffect(() => { setFilter('all'); }, [history]);
 
@@ -274,6 +279,7 @@ export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unre
                     {(unread[o.id] ?? 0) > 0 && <span className="shrink-0 inline-flex items-center gap-0.5 h-5 px-1.5 rounded-full bg-[#ffd000] text-[#1a1a1a] text-[10px] font-black"><MessageCircle size={10} />{unread[o.id]}</span>}
                   </span>
                   <span className="block text-[13px] text-[#777] truncate mt-0.5">{itemsLine(o)}</span>
+                  {own?.nameOf(o.id) && <span className="block text-[12px] font-semibold text-[#1b7a3a] truncate mt-0.5">Entregador: {own.nameOf(o.id)}</span>}
                 </span>
                 <span className="flex flex-col items-end gap-1.5">
                   <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide ${b.cls}`}>{b.label}</span>

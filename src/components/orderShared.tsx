@@ -4,6 +4,7 @@ import { Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Order, OrderStatus } from '../helpers/useOrders';
 import type { Delivery } from '../helpers/couriers';
+import { useOwnCouriers } from './OwnCouriers';
 
 /** Esgota (ou volta a vender) um item do cardápio direto do pedido. */
 export function SoldOutButton({ itemId, name }: { itemId?: string; name: string }) {
@@ -89,11 +90,14 @@ export function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).repla
 /** Avançar/cancelar o pedido (mesma regra no card do celular e no painel do computador). */
 export function useOrderActions(order: Order, delivery: Delivery | undefined, onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>) {
   const [updating, setUpdating] = useState(false);
+  const own = useOwnCouriers();
   // Com entregador PaPum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
   const courierBusy = delivery?.status === 'accepted' || delivery?.status === 'picked_up';
   const next = courierBusy ? undefined : NEXT_STATUS[order.status];
   async function advance() {
     if (!next) return;
+    // Saindo para entrega sem entregador da loja escolhido: pergunta antes.
+    if (next === 'ready' && own && !(await own.confirmDispatch(order, delivery))) return;
     setUpdating(true);
     try {
       await onUpdateStatus(order.id, next);

@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 import { NEXT_LABEL, formatPrice, useOrderActions } from './orderShared';
 import { CourierAllowedContext } from './CourierStore';
+import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { Detail, useStoreInfo, useNow, ago, payLabel } from './OrdersDesk';
 
 type Stage = 'new' | 'prep' | 'wait' | 'route';
@@ -36,12 +37,12 @@ function useCourierName(d?: Delivery) {
   return name;
 }
 
-function statusLine(o: Order, d: Delivery | undefined, courier: string | null, now: number) {
+function statusLine(o: Order, d: Delivery | undefined, courier: string | null, now: number, own?: string | null) {
   if (d?.status === 'searching') return `Procurando entregador · ${ago(d.requested_at, now)}`;
   if (d?.status === 'accepted') return `${courier ?? 'Entregador'} a caminho da loja`;
   if (d?.status === 'picked_up') return `${courier ?? 'Entregador'} levando ao cliente`;
-  if (o.status === 'ready') return `Saiu para entrega · ${ago(o.created_at, now)}`;
-  if (o.status === 'preparing') return `Em preparo · ${ago(o.created_at, now)}`;
+  if (o.status === 'ready') return `${own ? `Saiu com ${own}` : 'Saiu para entrega'} · ${ago(o.created_at, now)}`;
+  if (o.status === 'preparing') return `Em preparo · ${ago(o.created_at, now)}${own ? ` · ${own}` : ''}`;
   return ago(o.created_at, now);
 }
 
@@ -53,6 +54,7 @@ function HeroCard({ order, delivery, onUpdateStatus, acceptMinutes, unread, onOp
   const pending = order.status === 'pending';
   const { left, text } = useLeft(order.pending_since ?? order.created_at, acceptMinutes);
   const courier = useCourierName(delivery);
+  const own = useOwnCouriers()?.nameOf(order.id);
   const now = useNow();
   return (
     <div className={`rounded-3xl bg-white overflow-hidden shadow-sm ${pending ? 'border-2 border-[#d90b12]' : 'border border-[#ece7dc]'}`}>
@@ -63,7 +65,7 @@ function HeroCard({ order, delivery, onUpdateStatus, acceptMinutes, unread, onOp
         </div>
       ) : (
         <div className="flex items-center justify-between px-4 py-2.5 bg-[#f7f5f0] text-[13px] font-bold text-[#555]">
-          <span className="truncate">{statusLine(order, delivery, courier, now)}</span>
+          <span className="truncate">{statusLine(order, delivery, courier, now, own)}</span>
           <span className="text-[#888] font-semibold shrink-0 ml-2">{payLabel(order)}</span>
         </div>
       )}
@@ -89,6 +91,7 @@ function HeroCard({ order, delivery, onUpdateStatus, acceptMinutes, unread, onOp
         <p className="mt-2 text-[14px] text-[#777] flex items-start gap-1.5"><MapPin size={15} className="mt-0.5 shrink-0" /> {order.delivery_address}</p>
         <p className="mt-1 text-[12px] font-bold text-[#d90b12] flex items-center gap-0.5">Ver pedido completo <ChevronRight size={13} /></p>
       </button>
+      {order.status !== 'pending' && <div className="px-4 pt-3 empty:hidden"><OwnCourierButton order={order} delivery={delivery} /></div>}
       {(next || canCancel) && (
         <div className="flex gap-2.5 p-4">
           {next && (
@@ -137,6 +140,7 @@ function QuickRow({ order, delivery, canCourier, onDeliveryChange, onUpdateStatu
   const { next, updating, advance } = useOrderActions(order, delivery, onUpdateStatus);
   const [busy, setBusy] = useState(false);
   const courier = useCourierName(delivery);
+  const own = useOwnCouriers()?.nameOf(order.id);
   const now = useNow();
   const moving = delivery?.status === 'accepted' || delivery?.status === 'picked_up';
 
@@ -163,7 +167,7 @@ function QuickRow({ order, delivery, canCourier, onDeliveryChange, onUpdateStatu
     <div className="rounded-3xl bg-white shadow-sm px-4 py-3.5 flex items-center gap-3">
       <button type="button" onClick={onOpen} className="flex-1 min-w-0 text-left">
         <p className="font-bold text-[16px] text-[#1a1a1a] truncate"><span className="text-[#d90b12]">#{order.order_number}</span> {order.client_name || 'Cliente'}</p>
-        <p className={`text-[14px] truncate ${moving ? 'text-[#1d5fd1] font-semibold' : 'text-[#888]'}`}>{statusLine(order, delivery, courier, now)}</p>
+        <p className={`text-[14px] truncate ${moving ? 'text-[#1d5fd1] font-semibold' : 'text-[#888]'}`}>{statusLine(order, delivery, courier, now, own)}</p>
       </button>
       {action}
     </div>

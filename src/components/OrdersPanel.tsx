@@ -9,6 +9,7 @@ import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBad
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk } from './OrdersDesk';
 import { OrdersMobile } from './OrdersMobile';
+import { OwnCourierButton, OwnCouriersCard, OwnCouriersProvider } from './OwnCouriers';
 
 /** Computador (tela larga): painel lista + detalhe. Celular/tablet: cards. */
 function useIsDesktop() {
@@ -121,6 +122,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
             <p className="text-xs text-[#aaa]">{order.client_email}</p>
           </div>
 
+          <OwnCourierButton order={order} delivery={delivery} />
           <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} />
 
           {/* Chat com o cliente */}
@@ -191,6 +193,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
 
   return (
     <CourierAllowedContext.Provider value={courierAllowed}>
+    <OwnCouriersProvider restaurantId={restaurantId}>
     <div className="bg-white rounded-2xl shadow-sm p-6 mt-5 animate-fade-in-up">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
@@ -231,6 +234,8 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
           </button>
         </div>
       </div>
+
+      <OwnCouriersCard restaurantId={restaurantId} ordersKey={orders.slice(0, 200).map(o => o.status[0]).join('')} />
 
       {courierAccess && (courierAllowed
         ? <CourierStoreCard restaurantId={restaurantId} />
@@ -281,6 +286,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         />
       )}
     </div>
+    </OwnCouriersProvider>
     </CourierAllowedContext.Provider>
   );
 }
