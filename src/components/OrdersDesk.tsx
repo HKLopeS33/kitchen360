@@ -8,7 +8,7 @@ import { printOrder } from '../helpers/desktop';
 import { chatOpen } from './OrderChat';
 import { OrderCourierBox } from './CourierStore';
 import { CashBox } from './Cash';
-import { METHOD_LABEL, brl, changeDue, isCash, isCounter } from '../helpers/orderKind';
+import { METHOD_LABEL, brl, changeDue, isCash, isCounter, isWhats } from '../helpers/orderKind';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { SoldOutButton, AcceptCountdown, nextLabel, formatPrice, useOrderActions } from './orderShared';
 
@@ -115,13 +115,13 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
       {order.status === 'pending' && <div className="rounded-xl overflow-hidden"><AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} cash={isCash(order)} /></div>}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-[240px]">
-          <p className="text-[13px] text-[#888]">{counter ? 'Balcão' : 'Pedido'} · {hhmm(order.created_at)}{payLabel(order) ? ` · ${payLabel(order)}` : ''}</p>
+          <p className="text-[13px] text-[#888]">{counter ? 'Balcão' : isWhats(order) ? 'Pedido pelo WhatsApp' : 'Pedido'} · {hhmm(order.created_at)}{payLabel(order) ? ` · ${payLabel(order)}` : ''}</p>
           <h2 className="text-[22px] sm:text-[28px] leading-tight font-black text-[#1a1a1a] truncate">#{order.order_number} · {order.client_name || 'Cliente'}</h2>
           <p className="text-sm text-[#666] flex items-start gap-1.5 mt-0.5"><MapPin size={15} className="mt-0.5 shrink-0" /> {order.delivery_address}</p>
         </div>
         <div className="flex gap-2 shrink-0">
           {!counter && <button onClick={onChat} className="relative h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
-            <MessageCircle size={16} /> {chatOpen(order.status, order.created_at) ? 'Conversar' : 'Ver conversa'}
+            <MessageCircle size={16} /> {isWhats(order) ? 'Conversa no WhatsApp' : chatOpen(order.status, order.created_at) ? 'Conversar' : 'Ver conversa'}
             {unread > 0 && <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full bg-[#d90b12] text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
           </button>}
           <button onClick={() => printOrder(order, storeName).then(r => { if (!r.ok) toast.error(r.error ?? 'Não imprimiu.'); })} className="h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
@@ -264,7 +264,7 @@ export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unre
                     {o.client_name || 'Cliente'}
                     {(unread[o.id] ?? 0) > 0 && <span className="shrink-0 inline-flex items-center gap-0.5 h-5 px-1.5 rounded-full bg-[#ffd000] text-[#1a1a1a] text-[10px] font-black"><MessageCircle size={10} />{unread[o.id]}</span>}
                   </span>
-                  <span className="block text-[13px] text-[#777] truncate mt-0.5">{isCounter(o) && <b className="text-[#1a1a1a]">{o.delivery_address} · </b>}{itemsLine(o)}</span>
+                  <span className="block text-[13px] text-[#777] truncate mt-0.5">{isCounter(o) && <b className="text-[#1a1a1a]">{o.delivery_address} · </b>}{isWhats(o) && <b className="text-[#1b7a3a]">WhatsApp · </b>}{itemsLine(o)}</span>
                   {own?.nameOf(o.id) && <span className="block text-[12px] font-semibold text-[#1b7a3a] truncate mt-0.5">Entregador: {own.nameOf(o.id)}</span>}
                 </span>
                 <span className="flex flex-col items-end gap-1.5">

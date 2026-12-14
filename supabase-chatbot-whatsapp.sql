@@ -289,7 +289,7 @@ begin
   if not public.chatbot_allowed(v_c.restaurant_id) then return 'vencido'; end if;
   if v_c.bot_paused_until > now() then return 'pausado'; end if;
   -- Trava contra dois robôs conversando entre si.
-  if (select count(*) from public.wa_messages where conversation_id = p_conversation and author = 'bot' and created_at > now() - interval '1 hour') >= 30 then
+  if (select count(*) from public.wa_messages where conversation_id = p_conversation and author = 'bot' and created_at > now() - interval '1 hour') >= 60 then
     return 'excesso';
   end if;
   insert into public.wa_usage (restaurant_id, month) values (v_c.restaurant_id, v_month) on conflict do nothing;

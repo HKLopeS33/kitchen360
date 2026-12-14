@@ -127,7 +127,7 @@ export function RestaurantReports() {
     if (!rid) return;
     let cancelled = false;
     void supabase.from('orders')
-      .select('id, order_number, restaurant_id, client_id, client_name, client_email, items, total, status, created_at, payment_method, payment_status')
+      .select('id, order_number, restaurant_id, client_id, client_name, client_email, items, total, status, created_at, payment_method, payment_status, source')
       .eq('restaurant_id', rid)
       .neq('status', 'awaiting_payment')
       .order('created_at', { ascending: false })

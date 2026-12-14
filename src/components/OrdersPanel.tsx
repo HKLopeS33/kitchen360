@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock, CheckCircle, XCircle, ChevronDown, ChevronUp, Package, History, MessageCircle, Plus } from 'lucide-react';
 import { useRestaurantOrders, type Order, type OrderStatus } from '../helpers/useOrders';
 import { OrderChat, chatOpen } from './OrderChat';
@@ -9,7 +9,7 @@ import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBad
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk } from './OrdersDesk';
 import { CashBox } from './Cash';
-import { isCash, isCounter } from '../helpers/orderKind';
+import { isCash, isCounter, isWhats } from '../helpers/orderKind';
 import { OrdersMobile } from './OrdersMobile';
 import { DesktopPrintStatus } from './DesktopPrinting';
 import { OwnCourierButton, OwnCouriersCard, OwnCouriersProvider } from './OwnCouriers';
@@ -124,7 +124,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-1">Cliente</p>
             <p className="text-sm text-[#555]">{order.client_name}</p>
-            <p className="text-xs text-[#aaa]">{order.client_email}</p>
+            <p className="text-xs text-[#767676]">{isWhats(order) ? 'Pedido pelo WhatsApp' : order.client_email}</p>
           </div>
 
           {!isCounter(order) && <OwnCourierButton order={order} delivery={delivery} />}
@@ -134,7 +134,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
           {!isCounter(order) && <button onClick={onChat}
             className="w-full flex items-center justify-center gap-2 border-2 border-[#f5dc9a] bg-[#fff9e6] text-[#7a4d00] text-sm font-semibold py-2.5 rounded-xl hover:bg-[#fff3cc] transition-colors">
             <MessageCircle size={16} />
-            {chatOpen(order.status, order.created_at) ? 'Conversar com o cliente' : 'Ver conversa'}
+            {isWhats(order) ? 'Abrir conversa no WhatsApp' : chatOpen(order.status, order.created_at) ? 'Conversar com o cliente' : 'Ver conversa'}
             {unread > 0 && <span className="ml-1 min-w-[20px] h-5 px-1.5 rounded-full bg-[#d90b12] text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
           </button>}
 
@@ -179,6 +179,13 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
   const acceptMinutes = useAutoCancelMinutes();
   const [searchParams, setSearchParams] = useSearchParams();
   const [chatOrderId, setChatOrderId] = useState<string | null>(searchParams.get('chat'));
+  const navigate = useNavigate();
+  // Pedido do WhatsApp: a conversa é a do WhatsApp, não o chat do app.
+  const openChat = (id: string) => {
+    const o = orders.find(x => x.id === id);
+    if (o && isWhats(o)) navigate(o.wa_conversation_id ? `/conversas?c=${o.wa_conversation_id}` : '/conversas');
+    else setChatOrderId(id);
+  };
   const chatOrder = orders.find(o => o.id === chatOrderId) ?? null;
   // Aviso de mensagem (sino/celular) abre direto a conversa: /meu-restaurante?chat=<pedido>
   useEffect(() => {
@@ -256,12 +263,12 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         </div>
       ) : desktop ? (
         <OrdersDesk restaurantId={restaurantId} orders={tab === 'active' ? activeOrders : historyOrders} history={tab === 'history'}
-          onUpdateStatus={updateStatus} unread={unread} onChat={setChatOrderId} acceptMinutes={acceptMinutes}
+          onUpdateStatus={updateStatus} unread={unread} onChat={openChat} acceptMinutes={acceptMinutes}
           deliveries={deliveries} onDeliveryChange={reloadDeliveries} />
       ) : tab === 'active' ? (
         activeOrders.length > 0 ? (
           <OrdersMobile restaurantId={restaurantId} orders={activeOrders} onUpdateStatus={updateStatus} unread={unread}
-            onChat={setChatOrderId} acceptMinutes={acceptMinutes} deliveries={deliveries} onDeliveryChange={reloadDeliveries} />
+            onChat={openChat} acceptMinutes={acceptMinutes} deliveries={deliveries} onDeliveryChange={reloadDeliveries} />
         ) : (
           <div className="text-center py-10 text-[#bbb]">
             <Clock size={36} className="mx-auto mb-2 opacity-40" />
@@ -277,7 +284,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         ) : (
           <div className="space-y-3">
             {historyOrders.map(order => (
-              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => setChatOrderId(order.id)} acceptMinutes={acceptMinutes} delivery={deliveries[order.id]} onDeliveryChange={reloadDeliveries} />
+              <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => openChat(order.id)} acceptMinutes={acceptMinutes} delivery={deliveries[order.id]} onDeliveryChange={reloadDeliveries} />
             ))}
           </div>
         )

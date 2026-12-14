@@ -160,7 +160,7 @@ export function Register() {
                   desc="Mande fotos do seu cardápio e o suporte cadastra seus produtos para você." />
                 <WishOption on={chatbot} onToggle={() => setChatbot(v => !v)} icon={<Bot size={18} />}
                   title="Chatbot no WhatsApp" tag="+R$ 50/mês"
-                  desc="Atendente com IA 24h: responde clientes e manda o link do pedido. Você ativa em Configurações." />
+                  desc="Atendente com IA 24h: responde clientes e fecha pedidos na conversa. Você ativa em Configurações." />
                 <p className="text-[11px] text-[#999]">Você decide isso depois de cadastrar a loja. Nada é cobrado agora.</p>
               </div>
             )}

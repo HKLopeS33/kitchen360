@@ -1,12 +1,15 @@
 import type { Order } from './useOrders';
 
-/* Dinheiro (app) e pedido de balcão (lançado pela loja no local). */
+/* Dinheiro (app), pedido de balcão (lançado pela loja no local) e pedido feito na conversa do WhatsApp. */
 
 export const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
 /** Pedido lançado pela loja. Sem a coluna source (relatórios), vale: sem conta e sem e-mail. */
 export const isCounter = (o: Pick<Order, 'source' | 'client_id' | 'client_email'>) =>
   o.source ? o.source === 'counter' : !o.client_id && !o.client_email;
+
+/** Pedido fechado pelo robô na conversa do WhatsApp: o cliente não tem conta no PaPum. */
+export const isWhats = (o: Pick<Order, 'source'>) => o.source === 'whatsapp';
 
 export const isCash = (o: Pick<Order, 'payment_method'>) => o.payment_method === 'cash';
 

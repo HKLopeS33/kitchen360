@@ -34,8 +34,10 @@ export interface Order {
   free_shipping?: boolean | null;
   delivery_fee?: number | null;
   courier_fee_total?: number | null;
-  /** 'counter' = pedido de balcão, lançado pela loja. */
+  /** 'counter' = balcão, lançado pela loja. 'whatsapp' = fechado pelo robô na conversa. */
   source?: string | null;
+  /** Conversa de onde veio o pedido do WhatsApp. */
+  wa_conversation_id?: string | null;
   /** Dinheiro: "troco para" (vazio = não precisa). */
   change_for?: number | null;
   cancel_reason?: string | null;

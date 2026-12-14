@@ -9,7 +9,7 @@ import { nextLabel, formatPrice, useOrderActions } from './orderShared';
 import { CourierAllowedContext } from './CourierStore';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { CashBox } from './Cash';
-import { isCash, isCounter } from '../helpers/orderKind';
+import { isCash, isCounter, isWhats } from '../helpers/orderKind';
 import { Detail, useStoreInfo, useNow, ago, payLabel } from './OrdersDesk';
 
 type Stage = 'new' | 'prep' | 'wait' | 'route';
@@ -78,6 +78,7 @@ function HeroCard({ order, delivery, onUpdateStatus, acceptMinutes, unread, onOp
         </div>
         <p className="mt-1.5 font-bold text-[17px] text-[#1a1a1a] flex items-center gap-2">
           {order.client_name || 'Cliente'}
+          {isWhats(order) && <span className="inline-flex items-center h-5 px-2 rounded-full bg-[#e6f6ea] text-[#14532d] text-[11px] font-bold">WhatsApp</span>}
           {unread > 0 && <span className="inline-flex items-center gap-0.5 h-5 px-1.5 rounded-full bg-[#ffd000] text-[11px] font-black"><MessageCircle size={11} />{unread}</span>}
         </p>
         <div className="mt-2 space-y-1">
