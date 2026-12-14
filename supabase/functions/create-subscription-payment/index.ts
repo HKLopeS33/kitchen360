@@ -173,6 +173,8 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const { restaurantId, paymentMethod, card, deviceId } = body;
+    // 'chatbot' = mensalidade do robô de WhatsApp, paga separada da mensalidade do PaPum.
+    const isBot = body.product === 'chatbot';
 
     if (!restaurantId) return ok({ error: 'restaurantId obrigatório' });
 
@@ -203,22 +205,34 @@ Deno.serve(async (req) => {
       supabase.from('app_settings').select('value').eq('key', 'monthly_fee').maybeSingle(),
     ]);
     const adminToken = secret?.value?.trim();
-    const monthlyFee = Number(feeRow?.value ?? 49.90);
+    let monthlyFee = Number(feeRow?.value ?? 49.90);
+    if (isBot) {
+      const { data: open, error: openErr } = await supabase.rpc('chatbot_open', { p_restaurant: restaurantId });
+      if (openErr || !open) return ok({ error: 'O chatbot ainda não está à venda. Em breve!' });
+      // A loja precisa estar com o PaPum pago antes, senão pagaria sem poder usar.
+      const { data: platformPaid, error: botErr } = await supabase.rpc('chatbot_platform_paid', { p_restaurant: restaurantId });
+      if (botErr) return ok({ error: 'O chatbot ainda não foi configurado pelo administrador.' });
+      if (!platformPaid) return ok({ error: 'Pague primeiro a mensalidade do PaPum. Depois libere o chatbot.' });
+      const { data: botFee } = await supabase.from('app_settings').select('value').eq('key', 'chatbot_fee').maybeSingle();
+      monthlyFee = Number(botFee?.value) > 0 ? Number(botFee?.value) : 50;
+    }
 
     // Taxas pendentes da loja (ex.: pedido não aceito a tempo) entram nesta cobrança.
-    const { data: pendingCharges } = await supabase.from('store_charges')
+    const { data: pendingCharges } = isBot ? { data: [] as { amount: number }[] } : await supabase.from('store_charges')
       .select('amount').eq('restaurant_id', restaurantId).eq('status', 'pending');
     // Saldo pendente: taxas (+) e créditos de cupom (−). O mínimo cobrado é R$ 1,00.
     const pendingFees = Math.round((pendingCharges ?? []).reduce((t, c) => t + Number(c.amount || 0), 0) * 100) / 100;
     const totalDue = Math.max(1, Math.round((monthlyFee + pendingFees) * 100) / 100);
     const brlTxt = (n: number) => `R$ ${Math.abs(n).toFixed(2).replace('.', ',')}`;
-    const chargeTitle = `Mensalidade PaPum — ${restaurantName ?? 'Estabelecimento'}${
+    const chargeTitle = isBot ? `Chatbot WhatsApp — ${restaurantName ?? 'Estabelecimento'}` : `Mensalidade PaPum — ${restaurantName ?? 'Estabelecimento'}${
       pendingFees > 0 ? ` + taxas (${brlTxt(pendingFees)})` : pendingFees < 0 ? ` − créditos (${brlTxt(pendingFees)})` : ''}`;
 
     if (!adminToken) {
       return ok({ error: 'O administrador ainda não configurou o token de pagamento. Entre em contato.' });
     }
 
+    // O prefixo diz ao webhook o que foi pago: "sub_" = PaPum, "bot_" = chatbot.
+    const externalRef = `${isBot ? 'bot' : 'sub'}_${restaurantId}`;
     const extra = buildExtra({
       fullName: String(profile?.name || payerName),
       phone: String(profile?.phone ?? ''),
@@ -235,12 +249,14 @@ Deno.serve(async (req) => {
         description: chargeTitle,
         email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@papumdelivery.com.br',
         firstName: String(payerName ?? 'Responsável'),
-        externalRef: `sub_${restaurantId}`,
+        externalRef,
         notificationUrl: `${SUPABASE_URL}/functions/v1/payment-webhook?src=sub`,
-        idempotencyKey: `sub_${restaurantId}_pix_${Date.now()}`,
+        idempotencyKey: `${externalRef}_pix_${Date.now()}`,
         extra,
       });
       if (!pix) return ok({ error: 'Não foi possível gerar o Pix. Verifique o token de pagamento do administrador.' });
+      // Guarda o preço combinado: se o valor mudar antes de pagar, vale este.
+      if (isBot) await supabase.from('chatbot_payments').upsert({ payment_id: pix.paymentId, restaurant_id: restaurantId, amount: totalDue }, { onConflict: 'payment_id', ignoreDuplicates: true });
       return ok({ pix, monthlyFee: totalDue, pendingFees });
     }
 
@@ -251,11 +267,18 @@ Deno.serve(async (req) => {
         maxInstallments: 1,
         description: chargeTitle,
         email: (payerEmail && payerEmail.includes('@')) ? payerEmail : 'pagador@papumdelivery.com.br',
-        externalRef: `sub_${restaurantId}`,
+        externalRef,
         notificationUrl: `${SUPABASE_URL}/functions/v1/payment-webhook?src=sub`,
         extra,
       });
 
+      if (isBot) {
+        if (result.paymentId && result.status === 'approved') {
+          const { error: botPayErr } = await supabase.rpc('chatbot_apply_payment', { p_restaurant: restaurantId, p_amount: result.amount, p_payment: String(result.paymentId) });
+          if (botPayErr) console.error('Erro ao liberar chatbot:', botPayErr); // o webhook tenta de novo
+        }
+        return ok({ card: { status: result.status, statusDetail: result.statusDetail } });
+      }
       if (result.paymentId && result.status === 'approved' && result.amount + 0.01 >= Math.min(monthlyFee, totalDue)) {
         const { data: rest } = await supabase
           .from('restaurants')
@@ -279,6 +302,8 @@ Deno.serve(async (req) => {
       }
       return ok({ card: { status: result.status, statusDetail: result.statusDetail } });
     }
+
+    if (isBot) return ok({ error: 'Escolha Pix ou cartão.' });
 
     // 2) Cria preferência de pagamento no MP com o token do admin
     const preference: Record<string, unknown> = {

@@ -52,7 +52,8 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
         <ul>
           <Li><strong>Estabelecimentos parceiros</strong> — recebem nome, endereço de entrega, telefone e itens do pedido para realizar a entrega;</Li>
           <Li><strong>Mercado Pago</strong> — processa os pagamentos de forma segura e independente;</Li>
-          <Li><strong>Supabase</strong> — nosso provedor de banco de dados e autenticação, responsável pelo armazenamento seguro das informações.</Li>
+          <Li><strong>Supabase</strong> — nosso provedor de banco de dados e autenticação, responsável pelo armazenamento seguro das informações;</Li>
+          <Li><strong>Meta (WhatsApp) e Anthropic</strong> — só quando você conversa pelo WhatsApp com uma loja que usa o nosso atendente virtual. A Meta transporta as mensagens, e a Anthropic fornece a inteligência artificial que prepara as respostas. Guardamos essas conversas por até 90 dias, visíveis para a loja.</Li>
         </ul>
         <P>Nunca vendemos seus dados pessoais a terceiros.</P>
 
@@ -367,7 +368,9 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
 
         <SectionTitle>5. Serviços adicionais</SectionTitle>
         <ul>
-          <Li><strong>Chatbot no WhatsApp: + R$ 50,00 por mês</strong>, somados à mensalidade enquanto o serviço estiver ativo. Exige o WhatsApp da loja cadastrado. Pode ser cancelado a qualquer momento em Configurações; a cobrança pendente do chatbot é removida.</Li>
+          <Li><strong>Chatbot no WhatsApp:</strong> mensalidade própria, paga antes do uso, no valor mostrado em Configurações (R$ 50,00 por 30 dias no lançamento). Não há renovação automática. O robô só funciona com a mensalidade do PaPum e a do chatbot em dia; se uma vencer, ele para de responder.</Li>
+          <Li>O chatbot usa inteligência artificial e pode errar. A loja deve manter cardápio, preços e horário corretos, acompanhar as conversas e atender quando o robô chamar uma pessoa. Há um limite mensal de respostas, informado em Configurações.</Li>
+          <Li>As mensagens cobradas pela Meta (WhatsApp) são pagas pela loja diretamente à Meta. A conexão depende das regras e da disponibilidade da Meta.</Li>
           <Li><strong>Ajuda para montar o cardápio:</strong> gratuita. A loja continua responsável por conferir preços, descrições e fotos cadastrados.</Li>
         </ul>
 

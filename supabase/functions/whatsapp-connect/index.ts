@@ -1,0 +1,194 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+/*
+  Conexão do WhatsApp da loja com a Meta (Cadastro Incorporado) e envio manual.
+
+  POST { action: 'config' }                             → App ID e configuração para abrir a janela da Meta
+  POST { action: 'connect', code, wabaId, phoneNumberId, usesApp } → conclui a conexão
+  POST { action: 'disconnect' }                         → desfaz a conexão
+  POST { action: 'send', conversationId, text }         → a loja responde pelo painel
+  POST { action: 'admin_test', restaurantId, phoneNumberId, wabaId } → só admin: liga o número de teste
+
+  Segredos (Edge Functions → Secrets):
+    META_APP_ID, META_APP_SECRET = aplicativo do PaPum na Meta
+    META_CONFIG_ID               = configuração do "Login do Facebook para Empresas"
+    META_TEST_TOKEN              = (opcional) token do número de teste da Meta
+    META_GRAPH_VERSION           = (opcional) versão da API, padrão v27.0
+  "Verify JWT" DESLIGADO: a própria função confere o login.
+*/
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const ok = (body: unknown) => new Response(JSON.stringify(body), { headers: { ...cors, 'Content-Type': 'application/json' } });
+const onlyDigits = (s: unknown) => String(s ?? '').replace(/\D/g, '');
+const isId = (s: unknown): s is string => typeof s === 'string' && /^\d{5,30}$/.test(s);
+
+const VERSION = Deno.env.get('META_GRAPH_VERSION') || 'v27.0';
+// deno-lint-ignore no-explicit-any
+async function graph(path: string, token: string, body?: unknown, method?: string): Promise<{ ok: boolean; data: any; message: string }> {
+  const res = await fetch(`https://graph.facebook.com/${VERSION}/${path}`, {
+    method: method ?? (body ? 'POST' : 'GET'),
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) console.error('Meta', path.split('?')[0], res.status, JSON.stringify(data?.error ?? {}).slice(0, 400));
+  return { ok: res.ok, data, message: String(data?.error?.message ?? '') };
+}
+
+type Phone = { id: string; display_phone_number?: string; verified_name?: string };
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } });
+  const APP_ID = Deno.env.get('META_APP_ID') ?? '';
+  const APP_SECRET = Deno.env.get('META_APP_SECRET') ?? '';
+  const CONFIG_ID = Deno.env.get('META_CONFIG_ID') ?? '';
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const action = body?.action;
+
+    const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const { data: auth } = await db.auth.getUser(jwt);
+    const user = auth?.user;
+    if (!user) return ok({ error: 'Faça login para continuar.' });
+
+    // Guarda a conexão. O número só pode estar em uma loja.
+    const save = async (restaurantId: string, wabaId: string, phone: Phone, token: string, expiresIn: number | undefined, pin: string | null, usesApp: boolean) => {
+      const { error: e1 } = await db.from('whatsapp_bot_secrets').upsert({
+        restaurant_id: restaurantId, access_token: token, pin,
+        expires_at: expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null, updated_at: new Date().toISOString(),
+      }, { onConflict: 'restaurant_id' });
+      if (e1) throw e1;
+      const { error: e2 } = await db.from('whatsapp_bots').upsert({
+        restaurant_id: restaurantId, status: 'connected', error: null, enabled: true, waba_id: wabaId, phone_number_id: phone.id,
+        display_phone: phone.display_phone_number ?? null, verified_name: phone.verified_name ?? null, uses_app: usesApp,
+        connected_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }, { onConflict: 'restaurant_id' });
+      if (e2) throw e2;
+    };
+    const takenByOther = async (restaurantId: string, phoneId: string) => {
+      const { data } = await db.from('whatsapp_bots').select('restaurant_id').eq('phone_number_id', phoneId).neq('restaurant_id', restaurantId).maybeSingle();
+      return !!data;
+    };
+
+    // ── Admin: número de teste da Meta, sem passar pela janela de conexão ──
+    if (action === 'admin_test') {
+      const { data: prof } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
+      if (prof?.role !== 'admin') return ok({ error: 'Só o admin.' });
+      const token = Deno.env.get('META_TEST_TOKEN') ?? '';
+      if (!token) return ok({ error: 'Cadastre o segredo META_TEST_TOKEN no Supabase.' });
+      if (!isId(body.phoneNumberId) || !isId(body.wabaId)) return ok({ error: 'Confira os dois números de identificação.' });
+      const { data: r } = await db.from('restaurants').select('id').eq('id', String(body.restaurantId ?? '')).maybeSingle();
+      if (!r) return ok({ error: 'Escolha uma loja.' });
+      if (await takenByOther(r.id, body.phoneNumberId)) return ok({ error: 'Este número já está conectado em outra loja.' });
+      const p = await graph(`${body.phoneNumberId}?fields=id,display_phone_number,verified_name`, token);
+      if (!p.ok) return ok({ error: `A Meta não aceitou: ${p.message}` });
+      const sub = await graph(`${body.wabaId}/subscribed_apps`, token, {});
+      if (!sub.ok) return ok({ error: `A Meta não aceitou: ${sub.message}` });
+      await save(r.id, body.wabaId, p.data, token, undefined, null, false);
+      return ok({ connected: true });
+    }
+
+    const { data: store } = await db.from('restaurants').select('id, whatsapp').eq('owner_id', user.id).maybeSingle();
+    if (!store) return ok({ error: 'Estabelecimento não encontrado.' });
+    const { data: allowed } = await db.rpc('chatbot_allowed', { p_restaurant: store.id });
+
+    if (action === 'config') {
+      if (!allowed) return ok({ error: 'Para conectar, as duas mensalidades precisam estar em dia.' });
+      if (!APP_ID || !APP_SECRET || !CONFIG_ID) return ok({ error: 'A conexão com a Meta ainda não foi configurada pelo administrador.' });
+      return ok({ appId: APP_ID, configId: CONFIG_ID, version: VERSION });
+    }
+
+    if (action === 'connect') {
+      if (!allowed) return ok({ error: 'Para conectar, as duas mensalidades precisam estar em dia.' });
+      const code = typeof body.code === 'string' ? body.code : '';
+      if (!code || !isId(body.wabaId)) return ok({ error: 'A Meta não devolveu os dados do número. Tente conectar de novo.' });
+
+      const q = new URLSearchParams({ client_id: APP_ID, client_secret: APP_SECRET, code });
+      const tr = await fetch(`https://graph.facebook.com/${VERSION}/oauth/access_token?${q}`);
+      const t = await tr.json().catch(() => ({}));
+      if (!tr.ok || !t?.access_token) {
+        console.error('Meta oauth', tr.status, JSON.stringify(t?.error ?? {}).slice(0, 300));
+        return ok({ error: 'A Meta não confirmou a conexão. Tente de novo.' });
+      }
+      const token = String(t.access_token);
+
+      // O número precisa mesmo pertencer à conta que a loja acabou de autorizar.
+      const list = await graph(`${body.wabaId}/phone_numbers?fields=id,display_phone_number,verified_name`, token);
+      if (!list.ok) return ok({ error: 'Não conseguimos ler o número autorizado. Tente conectar de novo.' });
+      const phones = (list.data?.data ?? []) as Phone[];
+      const mine = onlyDigits(store.whatsapp).slice(-8);
+      const phone = isId(body.phoneNumberId) ? phones.find(p => p.id === body.phoneNumberId)
+        : phones.length === 1 ? phones[0]
+        : phones.find(p => mine.length === 8 && onlyDigits(p.display_phone_number).slice(-8) === mine);
+      if (!phone) return ok({ error: 'Não achamos o número na conta autorizada. Confira se o WhatsApp em "Dados do estabelecimento" é o mesmo número e tente de novo.' });
+      if (await takenByOther(store.id, phone.id)) return ok({ error: 'Este número já está conectado em outra loja.' });
+
+      const { data: old } = await db.from('whatsapp_bot_secrets').select('pin').eq('restaurant_id', store.id).maybeSingle();
+      const usesApp = body.usesApp === true;
+      let pin: string | null = old?.pin ?? null;
+      if (!usesApp) {
+        // Número só na plataforma: precisa ser registrado. Com o aplicativo do celular, não.
+        pin = pin ?? String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+        const reg = await graph(`${phone.id}/register`, token, { messaging_product: 'whatsapp', pin });
+        if (!reg.ok) return ok({ error: `A Meta não registrou o número: ${reg.message || 'tente de novo'}` });
+      }
+      const sub = await graph(`${body.wabaId}/subscribed_apps`, token, {});
+      if (!sub.ok) return ok({ error: 'A Meta não liberou o recebimento de mensagens. Tente de novo.' });
+      await save(store.id, body.wabaId, phone, token, Number(t.expires_in) || undefined, pin, usesApp);
+      if (usesApp) {
+        // A Meta exige pedir a sincronização em até 24 h. Não guardamos o histórico antigo.
+        await graph(`${phone.id}/smb_app_data`, token, { messaging_product: 'whatsapp', sync_type: 'smb_app_state_sync' });
+        await graph(`${phone.id}/smb_app_data`, token, { messaging_product: 'whatsapp', sync_type: 'history' });
+      }
+      return ok({ connected: true, phone: phone.display_phone_number ?? null });
+    }
+
+    const { data: bot } = await db.from('whatsapp_bots').select('phone_number_id, waba_id').eq('restaurant_id', store.id).maybeSingle();
+    const { data: secret } = await db.from('whatsapp_bot_secrets').select('access_token').eq('restaurant_id', store.id).maybeSingle();
+
+    if (action === 'disconnect') {
+      if (bot?.waba_id && secret?.access_token) await graph(`${bot.waba_id}/subscribed_apps`, secret.access_token, undefined, 'DELETE');
+      await db.from('whatsapp_bot_secrets').delete().eq('restaurant_id', store.id);
+      const { error } = await db.from('whatsapp_bots').update({
+        status: 'disconnected', error: null, phone_number_id: null, waba_id: null, display_phone: null,
+        verified_name: null, connected_at: null, updated_at: new Date().toISOString(),
+      }).eq('restaurant_id', store.id);
+      if (error) throw error;
+      return ok({ connected: false });
+    }
+
+    if (action === 'send') {
+      const text = typeof body.text === 'string' ? body.text.trim().slice(0, 4000) : '';
+      if (!text) return ok({ error: 'Escreva a mensagem.' });
+      if (!allowed) return ok({ error: 'Renove a mensalidade para responder por aqui.' });
+      if (!bot?.phone_number_id || !secret?.access_token) return ok({ error: 'O WhatsApp não está conectado.' });
+      const { data: c } = await db.from('wa_conversations').select('id, customer, last_customer_at')
+        .eq('id', String(body.conversationId ?? '')).eq('restaurant_id', store.id).maybeSingle();
+      if (!c) return ok({ error: 'Conversa não encontrada.' });
+      if (!c.last_customer_at || Date.now() - new Date(c.last_customer_at).getTime() > 24 * 3600 * 1000) {
+        return ok({ error: 'Já faz mais de 24 horas que o cliente escreveu. A Meta só deixa responder por aqui quando ele mandar outra mensagem.' });
+      }
+      const sent = await graph(`${bot.phone_number_id}/messages`, secret.access_token, {
+        messaging_product: 'whatsapp', recipient_type: 'individual', to: c.customer, type: 'text', text: { body: text, preview_url: true },
+      });
+      if (!sent.ok) return ok({ error: `A Meta não enviou: ${sent.message || 'tente de novo'}` });
+      const { error } = await db.rpc('wa_log_message', {
+        p_restaurant: store.id, p_customer: c.customer, p_name: null, p_wa_id: sent.data?.messages?.[0]?.id ?? null,
+        p_author: 'store', p_kind: 'text', p_body: text,
+      });
+      if (error) console.error('mensagem enviada, mas não guardada:', error);
+      return ok({ sent: true });
+    }
+
+    return ok({ error: 'Ação inválida.' });
+  } catch (err) {
+    console.error(err);
+    return ok({ error: 'Algo deu errado na conexão. Tente de novo.' });
+  }
+});

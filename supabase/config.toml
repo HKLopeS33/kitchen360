@@ -43,3 +43,11 @@ entrypoint = "./functions/courier-payout/index.ts"
 [functions.payout-webhook]
 verify_jwt = false
 entrypoint = "./functions/payout-webhook/index.ts"
+
+[functions.whatsapp-connect]
+verify_jwt = false
+entrypoint = "./functions/whatsapp-connect/index.ts"
+
+[functions.whatsapp-webhook]
+verify_jwt = false
+entrypoint = "./functions/whatsapp-webhook/index.ts"

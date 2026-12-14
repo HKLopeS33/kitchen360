@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogOut, CheckCircle2, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox, Wallet, Bike } from 'lucide-react';
 import { AdminRevenue } from '../components/admin/AdminRevenue';
 import { AdminRequests } from '../components/StoreRequests';
+import { ChatbotAdmin } from '../components/admin/ChatbotAdmin';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
 import { AdminCommissionCard } from '../components/AdminCommissionCard';
@@ -208,7 +209,7 @@ export function AdminDashboard() {
 
         {tab === 'cupons' && <AdminCoupons />}
 
-        {tab === 'solicitacoes' && <AdminRequests />}
+        {tab === 'solicitacoes' && <><ChatbotAdmin /><AdminRequests /></>}
 
         {tab === 'entregadores' && <AdminCouriers />}
 

@@ -176,7 +176,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
     if (!acceptedTerms) { toast.error('Você precisa aceitar a política de uso e assinatura para continuar.'); return; }
     try {
       const created = await createRestaurant({ ...values, accepted_terms_at: new Date().toISOString() } as any);
-      if (created?.id) sendStoreWishes(created.id, !!values.whatsapp);
+      if (created?.id) sendStoreWishes(created.id);
       toast.success('Restaurante cadastrado! Conecte o Mercado Pago em Configurações para receber online.');
       setTab('pedidos');
     } catch (err: any) { toast.error(err.message); }

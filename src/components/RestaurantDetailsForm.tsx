@@ -372,7 +372,7 @@ export function RestaurantDetailsForm({ restaurant, onSubmit, submitLabel, submi
             <input className={input} value={form.instagram} onChange={e => set('instagram', e.target.value)} placeholder="@minhaloja" autoCapitalize="none" autoCorrect="off" />
           </div>
         </div>
-        <p className="text-[11px] text-[#888] flex items-center gap-1"><Star size={11} className="text-[#ffb800]" /> O WhatsApp também é necessário para pedir o chatbot.</p>
+        <p className="text-[11px] text-[#888] flex items-center gap-1"><Star size={11} className="text-[#ffb800]" /> Use aqui o mesmo número que você vai conectar ao chatbot.</p>
       </Section>
 
       {children}

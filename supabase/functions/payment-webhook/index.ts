@@ -156,6 +156,16 @@ Deno.serve(async (req) => {
       return new Response('ok', { status: 200 });
     }
 
+    // ── Mensalidade do CHATBOT ("bot_") ──
+    if (externalRef.startsWith('bot_')) {
+      // Só vale se o pagamento caiu na conta do admin (não na de uma loja).
+      if (paymentRestaurantId || mpStatus !== 'approved') return new Response('ok', { status: 200 });
+      const { data: applied, error: botErr } = await db.rpc('chatbot_apply_payment', { p_restaurant: externalRef.slice(4), p_amount: paid, p_payment: String(id) });
+      if (botErr) { console.error('Erro ao liberar chatbot:', botErr); return new Response('error', { status: 500 }); } // o MP avisa de novo
+      console.log('chatbot:', applied ? 'liberado' : 'nada a fazer', id);
+      return new Response('ok', { status: 200 });
+    }
+
     // ── Pagamento de PEDIDO ──
     const orderNumber = Number(externalRef);
     if (!Number.isInteger(orderNumber)) return new Response('ok', { status: 200 });
