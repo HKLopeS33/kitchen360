@@ -1,0 +1,34 @@
+{
+  "name": "papum-desktop",
+  "productName": "PaPum",
+  "version": "1.0.0",
+  "description": "PaPum para Windows: painel da loja com impressão automática de pedidos",
+  "author": "PaPum Delivery",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "electron test.js",
+    "build": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "br.com.papumdelivery.desktop",
+    "productName": "PaPum",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "print.js", "preload.js", "offline.html", "build/icon.png"],
+    "electronLanguages": ["pt-BR", "en-US"],
+    "win": { "icon": "build/icon.png" },
+    "nsis": {
+      "artifactName": "PaPum-Instalador-${version}.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "PaPum",
+      "language": "1046"
+    }
+  }
+}

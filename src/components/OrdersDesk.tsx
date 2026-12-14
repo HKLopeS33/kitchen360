@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { MapPin, MessageCircle, Printer, CheckCircle, XCircle, Clock, Inbox } from 'lucide-react';
 import type { Order, OrderStatus } from '../helpers/useOrders';
 import type { Delivery } from '../helpers/couriers';
 import { supabase } from '../lib/supabase';
+import { printOrder } from '../helpers/desktop';
 import { chatOpen } from './OrderChat';
 import { OrderCourierBox } from './CourierStore';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
@@ -52,30 +54,6 @@ export function payLabel(o: Order) {
   return [m, s].filter(Boolean).join(' ');
 }
 
-/** Comanda simples para a cozinha/entrega. */
-function printOrder(o: Order, storeName?: string, courier?: string | null) {
-  const w = window.open('', '_blank', 'width=380,height=640');
-  if (!w) return;
-  const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-  const items = o.items.map(i => `<tr><td><b>${i.quantity}×</b> ${esc(i.name)}${(i.options ?? []).map(op => `<div class="s">+ ${esc(op.name)}</div>`).join('')}${i.note ? `<div class="s"><b>Obs.: ${esc(i.note)}</b></div>` : ''}</td><td class="r">${formatPrice(i.price * i.quantity)}</td></tr>`).join('');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Pedido #${o.order_number}</title><style>
-    body{font-family:system-ui,Arial,sans-serif;width:72mm;margin:0 auto;padding:8px;color:#000;font-size:13px}
-    h1{font-size:20px;margin:4px 0}table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top;border-bottom:1px dashed #999}
-    .r{text-align:right;white-space:nowrap}.s{font-size:11px;margin-left:12px}.t{font-size:16px;font-weight:800}hr{border:0;border-top:1px dashed #000}
-  </style></head><body>
-    <div>${esc(storeName ?? 'PaPum')}</div><h1>Pedido #${o.order_number}</h1>
-    <div>${new Date(o.created_at).toLocaleString('pt-BR')}</div><hr>
-    <div><b>${esc(o.client_name)}</b></div><div>${esc(o.delivery_address)}</div>${o.notes ? `<div><b>Obs.: ${esc(o.notes)}</b></div>` : ''}<hr>
-    <table>${items}</table>
-    ${Number(o.delivery_fee ?? 0) > 0 ? `<table><tr><td>Entrega</td><td class="r">${formatPrice(Number(o.delivery_fee))}</td></tr></table>` : ''}
-    <table><tr><td class="t">Total</td><td class="r t">${formatPrice(o.total)}</td></tr></table>
-    <div>${esc(payLabel(o))}</div>
-    ${courier ? `<div><b>Entregador: ${esc(courier)}</b></div>` : ''}
-    <script>window.onload=()=>{window.print();setTimeout(()=>window.close(),300)}</script>
-  </body></html>`);
-  w.document.close();
-}
-
 /** Barra de etapas do pedido. */
 function Steps({ order, delivery }: { order: Order; delivery?: Delivery }) {
   if (order.status === 'cancelled') return <div className="rounded-xl bg-red-50 text-red-700 text-sm font-bold px-4 py-3">Pedido cancelado{order.cancel_reason === 'auto_timeout' ? ' automaticamente (não foi aceito a tempo)' : ''}{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'queued' ? ' · estorno em andamento' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}</div>;
@@ -104,7 +82,6 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
   acceptMinutes: number; onDeliveryChange: () => void; store: { lat: number; lng: number } | null; storeName?: string;
 }) {
   const { next, updating, advance, cancel, canCancel } = useOrderActions(order, delivery, onUpdateStatus);
-  const ownName = useOwnCouriers()?.nameOf(order.id);
   const fee = Number(order.delivery_fee ?? 0);
   const subtotal = order.items.reduce((t, i) => t + i.price * i.quantity, 0);
   const courierPt = delivery && delivery.courier_lat != null && delivery.courier_lng != null && deliveryActive(delivery)
@@ -140,7 +117,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
             <MessageCircle size={16} /> {chatOpen(order.status, order.created_at) ? 'Conversar' : 'Ver conversa'}
             {unread > 0 && <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full bg-[#d90b12] text-white text-[11px] font-black flex items-center justify-center">{unread}</span>}
           </button>
-          <button onClick={() => printOrder(order, storeName, ownName)} className="h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
+          <button onClick={() => printOrder(order, storeName).then(r => { if (!r.ok) toast.error(r.error ?? 'Não imprimiu.'); })} className="h-11 px-4 rounded-xl border border-[#e6e1d6] bg-white font-bold text-sm text-[#1a1a1a] flex items-center gap-2 hover:border-[#ccc]">
             <Printer size={16} /> Imprimir
           </button>
         </div>

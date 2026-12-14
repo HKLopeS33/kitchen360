@@ -13,6 +13,8 @@ import { AlertSettings } from '../components/OrderAlerts';
 import { PhoneAppCard } from '../components/PhoneAppCard';
 import { MercadoPagoConnect } from '../components/MercadoPagoConnect';
 import { ChatbotCard } from '../components/ChatbotCard';
+import { desktop } from '../helpers/desktop';
+import { DesktopPrinterCard } from '../components/DesktopPrinting';
 import { loadAlertPrefs, saveAlertPrefs, type AlertPrefs } from '../helpers/orderAlerts';
 
 
@@ -121,10 +123,12 @@ export function RestaurantSettings() {
               <MercadoPagoConnect restaurant={restaurant} onChanged={refetch} />
             </div>
 
+            <DesktopPrinterCard storeName={restaurant.name} />
+
             <ChatbotCard restaurantId={restaurant.id} email={user.email} />
 
             {/* ── Alertas ── */}
-            <PhoneAppCard userId={user.id} audience="restaurant" />
+            {!desktop() && <PhoneAppCard userId={user.id} audience="restaurant" />}
 
             <AlertSettings prefs={prefs} setPrefs={setPrefs} />
 

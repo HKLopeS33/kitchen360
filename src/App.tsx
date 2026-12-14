@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { desktop } from './helpers/desktop';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
@@ -29,6 +30,7 @@ const Info = lazy(() => import('./pages/Info').then(m => ({ default: m.Info })))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then(m => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('./pages/ResetPassword').then(m => ({ default: m.ResetPassword })));
+const DesktopAutoPrint = lazy(() => import('./components/DesktopPrinting').then(m => ({ default: m.DesktopAutoPrint })));
 const WhatsappInbox = lazy(() => import('./pages/WhatsappInbox').then(m => ({ default: m.WhatsappInbox })));
 const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage').then(m => ({ default: m.SubscriptionPage })));
 const SubscriptionStatus = lazy(() => import('./pages/SubscriptionStatus').then(m => ({ default: m.SubscriptionStatus })));
@@ -43,6 +45,7 @@ export default function App() {
         <BrowserRouter>
           {!DRIVE && <SplashScreen />}
           <Toaster position="top-right" richColors />
+          {desktop() && <Suspense fallback={null}><DesktopAutoPrint /></Suspense>}
           <AppErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-[#f7f5f0]" />}>
           <Routes>

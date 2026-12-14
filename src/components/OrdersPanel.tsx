@@ -9,6 +9,7 @@ import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBad
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk } from './OrdersDesk';
 import { OrdersMobile } from './OrdersMobile';
+import { DesktopPrintStatus } from './DesktopPrinting';
 import { OwnCourierButton, OwnCouriersCard, OwnCouriersProvider } from './OwnCouriers';
 
 /** Computador (tela larga): painel lista + detalhe. Celular/tablet: cards. */
@@ -235,6 +236,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         </div>
       </div>
 
+      <DesktopPrintStatus />
       <OwnCouriersCard restaurantId={restaurantId} ordersKey={orders.slice(0, 200).map(o => o.status[0]).join('')} />
 
       {courierAccess && (courierAllowed
