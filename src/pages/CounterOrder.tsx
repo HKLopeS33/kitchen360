@@ -19,7 +19,7 @@ import { ChangeField, readChange } from '../components/Cash';
 
 type Line = { key: string; item: MenuItem; options: ChosenOption[]; note: string; quantity: number };
 type Place = 'Balcão' | 'Mesa' | 'Para viagem';
-const PAYMENTS: [string, string][] = [['cash', 'Dinheiro'], ['pix', 'Pix'], ['card', 'Cartão'], ['later', 'Paga na saída']];
+const PAYMENTS: [string, string][] = [['pix', 'Pix'], ['cash', 'Dinheiro'], ['card', 'Cartão']];
 const unitOf = (l: Line) => Number(l.item.price) + l.options.reduce((t, o) => t + Number(o.price), 0);
 const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -186,7 +186,7 @@ export function CounterOrder() {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-[#333] mb-2">Pagamento</p>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-3 gap-2">
                       {PAYMENTS.map(([k, l]) => <button key={k} aria-pressed={payment === k} onClick={() => setPayment(k)} className={chip(payment === k)}>{l}</button>)}
                     </div>
                     {payment === 'cash' && <div className="mt-3"><ChangeField total={total} value={change} onChange={setChange} /></div>}
