@@ -34,8 +34,6 @@ export interface Order {
   free_shipping?: boolean | null;
   delivery_fee?: number | null;
   courier_fee_total?: number | null;
-  /** O que ficou com o PaPum: comissão e, se houver, a corrida do Entregador PaPum. */
-  platform_fee?: number | null;
   /** 'counter' = balcão, lançado pela loja. 'whatsapp' = fechado pelo robô na conversa. */
   source?: string | null;
   /** Conversa de onde veio o pedido do WhatsApp. */

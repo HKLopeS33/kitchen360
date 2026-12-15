@@ -14,17 +14,13 @@ export interface DayReport {
   items: { name: string; qty: number; total: number }[];
   payments: { label: string; orders: number; total: number }[];
   gross: number; delivery: number; discount: number;
-  /** Comissão do PaPum e Entregador PaPum. A taxa do Mercado Pago não fica salva no pedido. */
-  commission: number; courier: number; net: number;
-  online: boolean;
 }
 
-/** usedCourier: pedidos entregues por Entregador PaPum. courierFee: taxa atual da corrida. */
-export function dayReport(all: Order[], usedCourier: Set<string>, courierFee: number): DayReport {
+export function dayReport(all: Order[]): DayReport {
   const sales = all.filter(isSale);
   const items = new Map<string, { name: string; qty: number; total: number }>();
   const pays = new Map<string, { label: string; orders: number; total: number }>();
-  let marmitas = 0, units = 0, itemsTotal = 0, gross = 0, delivery = 0, commission = 0, courier = 0;
+  let marmitas = 0, units = 0, itemsTotal = 0, gross = 0, delivery = 0;
   for (const o of sales) {
     for (const i of o.items) {
       const q = Number(i.quantity) || 1, t = q * (Number(i.price) || 0);
@@ -33,15 +29,11 @@ export function dayReport(all: Order[], usedCourier: Set<string>, courierFee: nu
       units += q; itemsTotal += t;
       if (/marmit/i.test(`${i.name} ${i.category ?? ''}`)) marmitas += q;
     }
-    const total = Number(o.total) || 0, fee = Number(o.platform_fee) || 0, ride = Number(o.courier_fee_total) || 0;
+    const total = Number(o.total) || 0;
     const label = methodLabel(o);
     const p = pays.get(label) ?? { label, orders: 0, total: 0 };
     p.orders += 1; p.total += total; pays.set(label, p);
     gross += total; delivery += Number(o.delivery_fee) || 0;
-    // platform_fee junta comissão e corrida. Se a própria loja entregou, a corrida volta como crédito.
-    commission += fee >= ride ? fee - ride : fee;
-    if (usedCourier.has(o.id)) courier += ride || courierFee;
-    else if (o.status !== 'delivered' && fee >= ride) courier += ride;
   }
   return {
     orders: sales.length, cancelled: all.filter(o => o.status === 'cancelled').length, running: sales.filter(o => o.status !== 'delivered').length,
@@ -49,8 +41,6 @@ export function dayReport(all: Order[], usedCourier: Set<string>, courierFee: nu
     items: [...items.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name)),
     payments: [...pays.values()].sort((a, b) => b.total - a.total),
     gross: cents(gross), delivery: cents(delivery), discount: cents(Math.max(0, itemsTotal + delivery - gross)),
-    commission: cents(commission), courier: cents(courier), net: cents(gross - commission - courier),
-    online: sales.some(o => o.source !== 'counter' && o.payment_method !== 'cash'),
   };
 }
 
@@ -71,7 +61,7 @@ export function dayReportPdf(r: DayReport, storeName: string, day: string) {
   pdf.box(70, '#f3f0ea');
   const cols: [string, string][] = [
     r.marmitas ? ['Marmitas vendidas', String(r.marmitas)] : ['Itens vendidos', String(r.units)],
-    ['Valor bruto', brl(r.gross)], ['Valor líquido', brl(r.net)],
+    ['Pedidos', String(r.orders)], ['Valor bruto', brl(r.gross)],
   ];
   pdf.y += 24; cols.forEach(([l], i) => pdf.text(l, L + 16 + i * 166, { size: 10, color: '#555555' }));
   pdf.y += 26; cols.forEach(([, v], i) => pdf.text(v, L + 16 + i * 166, { size: 19, bold: true }));
@@ -88,11 +78,6 @@ export function dayReportPdf(r: DayReport, storeName: string, day: string) {
     if (r.discount) row('Descontos', brl(-r.discount));
   }
   row('Valor bruto', brl(r.gross), { bold: true });
-  row('Comissão do PaPum', brl(-r.commission));
-  if (r.courier) row('Entregador PaPum', brl(-r.courier));
-  row('Valor líquido', brl(r.net), { bold: true });
-  if (r.online) note('O líquido ainda não desconta a taxa do Mercado Pago sobre Pix e cartão.');
-  if (r.payments.some(p => p.label === 'Dinheiro')) note('A comissão dos pedidos em dinheiro é cobrada na mensalidade.');
 
   title('Formas de pagamento');
   for (const p of r.payments) row(p.label, brl(p.total), { mid: `${p.orders}` });
@@ -109,10 +94,6 @@ export function dayReportPdf(r: DayReport, storeName: string, day: string) {
 /** O mesmo resumo, no formato do papel de cupom. */
 export function daySlip(r: DayReport, storeName: string, day: string): DaySlip {
   const times = (n: number, s: string) => `${n}x ${s}`;
-  const notes = [
-    r.online ? 'O líquido ainda não desconta a taxa do Mercado Pago sobre Pix e cartão.' : '',
-    r.payments.some(p => p.label === 'Dinheiro') ? 'A comissão dos pedidos em dinheiro é cobrada na mensalidade.' : '',
-  ].filter(Boolean);
   return {
     storeName,
     date: new Date(`${day}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }),
@@ -120,14 +101,11 @@ export function daySlip(r: DayReport, storeName: string, day: string): DaySlip {
     sections: [
       { title: 'Quantidade vendida', rows: r.items.map(i => [times(i.qty, i.name), brl(i.total)]) },
       {
-        title: 'Valores', notes, rows: [
+        title: 'Valores', rows: [
           ...(r.delivery || r.discount ? [['Itens', brl(r.gross - r.delivery + r.discount)] as [string, string]] : []),
           ...(r.delivery ? [['Entrega dos clientes', brl(r.delivery)] as [string, string]] : []),
           ...(r.discount ? [['Descontos', brl(-r.discount)] as [string, string]] : []),
           ['BRUTO', brl(r.gross), true],
-          ['Comissão do PaPum', brl(-r.commission)],
-          ...(r.courier ? [['Entregador PaPum', brl(-r.courier)] as [string, string]] : []),
-          ['LÍQUIDO', brl(r.net), true],
         ],
       },
       { title: 'Formas de pagamento', rows: r.payments.map(p => [`${p.label} (${p.orders})`, brl(p.total)]) },
@@ -145,20 +123,15 @@ export function daySlip(r: DayReport, storeName: string, day: string): DaySlip {
 async function loadDay(restaurantId: string, day: string): Promise<{ r: DayReport; name: string } | null> {
   const from = new Date(`${day}T00:00:00`), to = new Date(from);
   to.setDate(to.getDate() + 1);
-  const [o, s, f] = await Promise.all([
+  const [o, s] = await Promise.all([
     supabase.from('orders').select('*').eq('restaurant_id', restaurantId).neq('status', 'awaiting_payment')
       .gte('created_at', from.toISOString()).lt('created_at', to.toISOString()),
     supabase.from('restaurants').select('name').eq('id', restaurantId).maybeSingle(),
-    supabase.from('app_settings').select('value').eq('key', 'courier_fee_total').maybeSingle(),
   ]);
   if (o.error) throw o.error;
   const orders = ((o.data ?? []) as Order[]).map(cleanOrder);
   if (!orders.some(isSale)) return null;
-  // Corrida pedida até dois dias depois cobre pedido de perto da meia-noite.
-  const d = await supabase.from('deliveries').select('order_id').eq('restaurant_id', restaurantId).eq('status', 'delivered')
-    .gte('requested_at', from.toISOString()).lt('requested_at', new Date(to.getTime() + 2 * 86400000).toISOString());
-  if (d.error) throw d.error;
-  return { r: dayReport(orders, new Set((d.data ?? []).map(x => x.order_id as string)), Number(f.data?.value) || 8), name: (s.data?.name as string) ?? 'Loja' };
+  return { r: dayReport(orders), name: (s.data?.name as string) ?? 'Loja' };
 }
 
 /** Baixa o PDF do dia. false = sem venda. */
