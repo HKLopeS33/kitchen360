@@ -33,27 +33,11 @@ export function orderPayment(o: Pick<Order, 'payment_method' | 'payment_status'>
   return [m, o.payment_status === 'approved' ? 'PAGO' : isCash(o) ? 'RECEBER' : ''].filter(Boolean).join(' - ');
 }
 
-export function receiptHtml(o: Order, { storeName, phone, courier, sideMargin = 2, width = printWidth(), ruler }: ReceiptInfo = {}) {
-  const side = Math.min(8, Math.max(2, Number(sideMargin) || 2));
-  const items = o.items.map(i => `
-    <div class="item"><span class="q">${i.quantity}x</span><span class="n">${esc(i.name)}</span><span class="p">${brl(i.price * i.quantity)}</span></div>
-    ${(i.options ?? []).map(op => `<div class="opt">+ ${esc(op.name)}</div>`).join('')}
-    ${i.note ? `<div class="opt b">OBS: ${esc(i.note)}</div>` : ''}`).join('<div class="gap"></div>');
-  const subtotal = o.items.reduce((t, i) => t + i.price * i.quantity, 0);
-  const fee = Number(o.delivery_fee ?? 0);
-  const discount = subtotal + fee - Number(o.total);
-  const row = (l: string, v: string, c = '') => `<div class="row ${c}"><span>${l}</span><span>${v}</span></div>`;
-  const pay = orderPayment(o);
-  const counter = isCounter(o), change = isCash(o) ? changeDue(o) : 0;
-  const people = counter ? `
-<div class="c place">${esc(o.delivery_address || 'Balcão')}</div>
-${o.client_name && o.client_name !== 'Cliente do balcão' ? `<div class="f"><small>Cliente</small><strong>${esc(o.client_name)}</strong></div>` : ''}` : `
-<div class="f"><small>Cliente</small><strong>${esc(o.client_name || 'Cliente')}</strong></div>
-<div class="f"><small>Telefone</small><strong>${esc(formatPhone(phone)) || 'Não informado'}</strong></div>
-<div class="f"><small>Endereço</small><strong>${esc(o.delivery_address || 'Não informado')}</strong></div>`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+/** Papel, fonte e classes da comanda e do extrato do dia. side: margem já limitada por sideOf. */
+const sideOf = (m?: number) => Math.min(8, Math.max(2, Number(m) || 2));
+const receiptHead = (title: string, side: number, width: number) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Pedido #${esc(o.order_number)}</title><style>
+<title>${title}</title><style>
 @page{margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
 html{width:80mm;background:#fff}body{width:${width}mm}
@@ -75,7 +59,27 @@ h2{font-size:12px;font-weight:700;letter-spacing:.5px;margin-bottom:1.5mm}
 .ruler{position:relative;width:80mm;height:9mm;margin:0 0 2mm -${side}mm;border-top:1px solid #000}
 .ruler i{position:absolute;top:0;height:3mm;border-right:1px solid #000}.ruler b{position:absolute;top:3.5mm;font-size:11px;transform:translateX(-100%);white-space:nowrap}
 .item,.row,.f,.box{break-inside:avoid}
-</style></head><body${counter ? ' class="counter"' : ''}>${ruler ? `<div class="b">Qual é o último número que aparece na régua?</div>${RULER}` : ''}
+</style></head>`;
+
+export function receiptHtml(o: Order, { storeName, phone, courier, sideMargin = 2, width = printWidth(), ruler }: ReceiptInfo = {}) {
+  const side = sideOf(sideMargin);
+  const items = o.items.map(i => `
+    <div class="item"><span class="q">${i.quantity}x</span><span class="n">${esc(i.name)}</span><span class="p">${brl(i.price * i.quantity)}</span></div>
+    ${(i.options ?? []).map(op => `<div class="opt">+ ${esc(op.name)}</div>`).join('')}
+    ${i.note ? `<div class="opt b">OBS: ${esc(i.note)}</div>` : ''}`).join('<div class="gap"></div>');
+  const subtotal = o.items.reduce((t, i) => t + i.price * i.quantity, 0);
+  const fee = Number(o.delivery_fee ?? 0);
+  const discount = subtotal + fee - Number(o.total);
+  const row = (l: string, v: string, c = '') => `<div class="row ${c}"><span>${l}</span><span>${v}</span></div>`;
+  const pay = orderPayment(o);
+  const counter = isCounter(o), change = isCash(o) ? changeDue(o) : 0;
+  const people = counter ? `
+<div class="c place">${esc(o.delivery_address || 'Balcão')}</div>
+${o.client_name && o.client_name !== 'Cliente do balcão' ? `<div class="f"><small>Cliente</small><strong>${esc(o.client_name)}</strong></div>` : ''}` : `
+<div class="f"><small>Cliente</small><strong>${esc(o.client_name || 'Cliente')}</strong></div>
+<div class="f"><small>Telefone</small><strong>${esc(formatPhone(phone)) || 'Não informado'}</strong></div>
+<div class="f"><small>Endereço</small><strong>${esc(o.delivery_address || 'Não informado')}</strong></div>`;
+  return `${receiptHead(`Pedido #${esc(o.order_number)}`, side, width)}<body${counter ? ' class="counter"' : ''}>${ruler ? `<div class="b">Qual é o último número que aparece na régua?</div>${RULER}` : ''}
 <div class="c"><div class="store">${esc(storeName || 'PaPum')}</div><div class="num">PEDIDO #${esc(o.order_number)}</div><div>${new Date(o.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' })}</div></div>
 <hr>
 ${people}
@@ -90,5 +94,22 @@ ${change > 0 ? `<div class="box">${row('Troco para', brl(Number(o.change_for)))}
 ${counter ? '' : `<hr>
 <div class="f"><small>Entregador</small>${courier ? `<strong>${esc(courier)}</strong>` : '<div class="line"></div>'}</div>`}
 <hr><div class="c">papumdelivery.com.br</div>
+</body></html>`;
+}
+
+/** Extrato do dia para a impressora de cupom. Cada linha vem pronta: [texto, valor]. */
+export interface DaySlip {
+  storeName: string; date: string; headline: [string, string];
+  sections: { title: string; rows: [string, string, strong?: boolean][]; notes?: string[] }[];
+}
+export function daySlipHtml(d: DaySlip, { sideMargin, width = printWidth() }: Pick<ReceiptInfo, 'sideMargin' | 'width'> = {}) {
+  const row = ([l, v, strong]: [string, string, boolean?]) => `<div class="row${strong ? ' b' : ''}" style="font-size:${strong ? 16 : 14}px"><span>${esc(l)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
+  return `${receiptHead('Extrato do dia', sideOf(sideMargin), width)}<body>
+<div class="c"><div class="store">${esc(d.storeName)}</div><div class="num" style="font-size:22px">EXTRATO DO DIA</div><div class="b">${esc(d.date)}</div></div>
+<hr>
+<div class="c"><div>${esc(d.headline[0])}</div><div class="num">${esc(d.headline[1])}</div></div>
+${d.sections.map(s => `<hr>
+<h2>${esc(s.title.toUpperCase())}</h2>${s.rows.map(row).join('')}${(s.notes ?? []).map(n => `<div style="font-size:12px;margin-top:1mm">${esc(n)}</div>`).join('')}`).join('')}
+<hr><div class="c">Impresso em ${esc(new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}<br>papumdelivery.com.br</div>
 </body></html>`;
 }

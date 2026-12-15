@@ -7,10 +7,11 @@ import { useUnreadChats } from '../helpers/useOrderChat';
 import { SoldOutButton, useAutoCancelMinutes, AcceptCountdown, STATUS_LABELS, STATUS_COLORS, nextLabel, formatPrice, useOrderActions } from './orderShared';
 import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBadge, OrderCourierBox, useCourierAccess } from './CourierStore';
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
-import { OrdersDesk } from './OrdersDesk';
+import { OrdersDesk, payLabel } from './OrdersDesk';
 import { CashBox } from './Cash';
-import { isCash, isCounter, isWhats } from '../helpers/orderKind';
+import { isCash, isCounter, isWhats, methodLabel } from '../helpers/orderKind';
 import { OrdersMobile } from './OrdersMobile';
+import { OrdersHistoryFilter, useOrdersHistory } from './OrdersHistory';
 import { DesktopPrintStatus } from './DesktopPrinting';
 import { OwnCourierButton, OwnCouriersCard, OwnCouriersProvider } from './OwnCouriers';
 
@@ -61,7 +62,8 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
           )}
           <div className="min-w-0 text-left">
             <p className="font-semibold text-sm text-[#1a1a1a] truncate">{order.client_name}</p>
-            <p className="text-xs text-[#aaa]">{formatDate(order.created_at)}</p>
+            <p className="text-xs text-[#767676]">{formatDate(order.created_at)}</p>
+            <p className="text-xs font-semibold text-[#555]">{methodLabel(order)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -101,6 +103,11 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
               <span>Total</span>
               <span className="text-[#d90b12]">{formatPrice(order.total)}</span>
             </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-1">Pagamento</p>
+            <p className="text-sm text-[#555]">{payLabel(order)}</p>
           </div>
 
           <CashBox order={order} />
@@ -175,6 +182,8 @@ interface OrdersPanelProps {
 export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
   const { orders, activeOrders, historyOrders, isLoading, updateStatus } = useRestaurantOrders(restaurantId);
   const [tab, setTab] = useState<'active' | 'history'>('active');
+  const history = useOrdersHistory(restaurantId, orders, historyOrders);
+  const findOrder = (id: string | null) => orders.find(o => o.id === id) ?? history.shown.find(o => o.id === id) ?? null;
   const { unread, refresh: refreshUnread } = useUnreadChats('restaurant', restaurantId);
   const acceptMinutes = useAutoCancelMinutes();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -182,11 +191,11 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
   const navigate = useNavigate();
   // Pedido do WhatsApp: a conversa é a do WhatsApp, não o chat do app.
   const openChat = (id: string) => {
-    const o = orders.find(x => x.id === id);
+    const o = findOrder(id);
     if (o && isWhats(o)) navigate(o.wa_conversation_id ? `/conversas?c=${o.wa_conversation_id}` : '/conversas');
     else setChatOrderId(id);
   };
-  const chatOrder = orders.find(o => o.id === chatOrderId) ?? null;
+  const chatOrder = findOrder(chatOrderId);
   // Aviso de mensagem (sino/celular) abre direto a conversa: /meu-restaurante?chat=<pedido>
   useEffect(() => {
     const c = searchParams.get('chat');
@@ -240,9 +249,6 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
           >
             <History size={13} />
             Histórico
-            {historyOrders.length > 0 && (
-              <span className="text-[#aaa] text-[10px]">({historyOrders.length})</span>
-            )}
           </button>
         </div>
       </div>
@@ -257,12 +263,14 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         ? <CourierStoreCard restaurantId={restaurantId} />
         : <CourierLockedCard restaurantId={restaurantId} info={courierAccess} onChanged={reloadCourierAccess} />)}
 
+      {tab === 'history' && !isLoading && <OrdersHistoryFilter h={history} restaurantId={restaurantId} />}
+
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2].map(i => <div key={i} className="skeleton h-16" />)}
         </div>
       ) : desktop ? (
-        <OrdersDesk restaurantId={restaurantId} orders={tab === 'active' ? activeOrders : historyOrders} history={tab === 'history'}
+        <OrdersDesk restaurantId={restaurantId} orders={tab === 'active' ? activeOrders : history.shown} history={tab === 'history'} dated={tab === 'history' && !history.day}
           onUpdateStatus={updateStatus} unread={unread} onChat={openChat} acceptMinutes={acceptMinutes}
           deliveries={deliveries} onDeliveryChange={reloadDeliveries} />
       ) : tab === 'active' ? (
@@ -276,14 +284,14 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
           </div>
         )
       ) : (
-        historyOrders.length === 0 ? (
+        history.shown.length === 0 ? (
           <div className="text-center py-10 text-[#bbb]">
             <History size={36} className="mx-auto mb-2 opacity-40" />
-            <p className="text-sm">Nenhum pedido no histórico ainda</p>
+            <p className="text-sm">Nenhum pedido finalizado nesse período</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {historyOrders.map(order => (
+            {history.shown.map(order => (
               <OrderCard key={order.id} order={order} onUpdateStatus={updateStatus} unread={unread[order.id] ?? 0} onChat={() => openChat(order.id)} acceptMinutes={acceptMinutes} delivery={deliveries[order.id]} onDeliveryChange={reloadDeliveries} />
             ))}
           </div>

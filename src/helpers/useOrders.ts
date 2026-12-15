@@ -34,6 +34,8 @@ export interface Order {
   free_shipping?: boolean | null;
   delivery_fee?: number | null;
   courier_fee_total?: number | null;
+  /** O que ficou com o PaPum: comissão e, se houver, a corrida do Entregador PaPum. */
+  platform_fee?: number | null;
   /** 'counter' = balcão, lançado pela loja. 'whatsapp' = fechado pelo robô na conversa. */
   source?: string | null;
   /** Conversa de onde veio o pedido do WhatsApp. */
@@ -49,14 +51,14 @@ export interface Order {
 }
 
 /** Remove itens vazios (pedidos gravados com o bug do item em branco). */
-function clean<T extends { items?: OrderItem[] }>(o: T): T {
+export function cleanOrder<T extends { items?: OrderItem[] }>(o: T): T {
   return { ...o, items: (Array.isArray(o.items) ? o.items : []).filter(i => i && i.name) };
 }
 
 /** Pedido vindo do banco com o join restaurants(...) → campos achatados. */
 function withRestaurant(row: any): Order {
   const { restaurants: rest, ...order } = row ?? {};
-  return clean({
+  return cleanOrder({
     ...order,
     restaurant_name: rest?.name,
     restaurant_phone: rest?.phone,
@@ -82,7 +84,7 @@ export function useRestaurantOrders(restaurantId: string | null) {
       // Pedidos com pagamento ainda não confirmado não são exibidos ao estabelecimento
       .neq('status', 'awaiting_payment')
       .order('created_at', { ascending: false });
-    setOrders(((data as Order[]) ?? []).map(clean));
+    setOrders(((data as Order[]) ?? []).map(cleanOrder));
     loadedOnce.current = true;
     setIsLoading(false);
   }, [restaurantId]);
@@ -101,13 +103,13 @@ export function useRestaurantOrders(restaurantId: string | null) {
         filter: `restaurant_id=eq.${restaurantId}`,
       }, (payload) => {
         if (payload.eventType === 'INSERT') {
-          const newOrder = clean(payload.new as Order);
+          const newOrder = cleanOrder(payload.new as Order);
           // Só exibe ao estabelecimento se o pagamento já foi confirmado
           if (newOrder.status !== 'awaiting_payment') {
             setOrders(prev => [newOrder, ...prev]);
           }
         } else if (payload.eventType === 'UPDATE') {
-          const updated = clean(payload.new as Order);
+          const updated = cleanOrder(payload.new as Order);
           setOrders(prev => {
             const exists = prev.some(o => o.id === updated.id);
             if (updated.status === 'awaiting_payment') {
@@ -229,7 +231,7 @@ export function useClientOrders(clientId: string | null) {
         } else if (payload.eventType === 'UPDATE') {
           // O evento não traz a loja: mantém os dados que já tínhamos.
           setOrders(prev => prev.map(o => o.id === payload.new.id
-            ? clean({ ...o, ...(payload.new as Order), restaurant_name: o.restaurant_name, restaurant_phone: o.restaurant_phone, restaurant_image: o.restaurant_image })
+            ? cleanOrder({ ...o, ...(payload.new as Order), restaurant_name: o.restaurant_name, restaurant_phone: o.restaurant_phone, restaurant_image: o.restaurant_image })
             : o));
         }
       })
@@ -280,7 +282,7 @@ export function useOrderTracking(orderId: string | null) {
         table: 'orders',
         filter: `id=eq.${orderId}`,
       }, (payload) => {
-        setOrder(prev => clean({ ...(prev ?? {}), ...(payload.new as Order) } as Order));
+        setOrder(prev => cleanOrder({ ...(prev ?? {}), ...(payload.new as Order) } as Order));
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };

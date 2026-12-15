@@ -8,7 +8,7 @@ import { printOrder } from '../helpers/desktop';
 import { chatOpen } from './OrderChat';
 import { OrderCourierBox } from './CourierStore';
 import { CashBox } from './Cash';
-import { METHOD_LABEL, brl, changeDue, isCash, isCounter, isWhats } from '../helpers/orderKind';
+import { METHOD_LABEL, methodLabel, brl, changeDue, isCash, isCounter, isWhats } from '../helpers/orderKind';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { SoldOutButton, AcceptCountdown, nextLabel, formatPrice, useOrderActions } from './orderShared';
 
@@ -207,8 +207,9 @@ export function useStoreInfo(restaurantId: string) {
 }
 
 /** Painel de pedidos no computador: lista à esquerda, pedido aberto à direita. */
-export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unread, onChat, acceptMinutes, deliveries, onDeliveryChange }: {
-  restaurantId: string; orders: Order[]; history: boolean; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>;
+export function OrdersDesk({ restaurantId, orders, history, dated, onUpdateStatus, unread, onChat, acceptMinutes, deliveries, onDeliveryChange }: {
+  /** dated: a lista mistura dias, então cada linha mostra a data. */
+  restaurantId: string; orders: Order[]; history: boolean; dated?: boolean; onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>;
   unread: Record<string, number>; onChat: (id: string) => void; acceptMinutes: number;
   deliveries: Record<string, Delivery>; onDeliveryChange: () => void;
 }) {
@@ -258,6 +259,7 @@ export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unre
                 <span>
                   <span className="block font-black text-[#d90b12] text-[17px] leading-tight">#{o.order_number}</span>
                   <span className="block text-[12px] text-[#999] mt-0.5 tabular-nums flex items-center gap-1">{o.status === 'pending' && <Clock size={11} />}{history ? hhmm(o.created_at) : ago(o.created_at, now)}</span>
+                  {dated && <span className="block text-[12px] text-[#999] tabular-nums">{new Date(o.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span>}
                 </span>
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5 font-bold text-[15px] text-[#1a1a1a] truncate">
@@ -270,6 +272,7 @@ export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unre
                 <span className="flex flex-col items-end gap-1.5">
                   <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide ${b.cls}`}>{b.label}</span>
                   <span className="font-bold text-[14px] text-[#1a1a1a]">{formatPrice(o.total)}</span>
+                  {history && <span className="text-[12px] font-semibold text-[#666]">{methodLabel(o)}</span>}
                 </span>
               </button>
             );
@@ -285,7 +288,7 @@ export function OrdersDesk({ restaurantId, orders, history, onUpdateStatus, unre
         ) : (
           <div className="h-full flex flex-col items-center justify-center text-[#bbb] py-24">
             <Clock size={40} className="opacity-40 mb-2" />
-            <p className="text-sm">{history ? 'Nenhum pedido no histórico ainda' : 'Nenhum pedido ativo no momento'}</p>
+            <p className="text-sm">{history ? 'Nenhum pedido finalizado nesse período' : 'Nenhum pedido ativo no momento'}</p>
           </div>
         )}
       </div>

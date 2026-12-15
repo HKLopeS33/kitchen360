@@ -34,3 +34,4 @@ export function noteOptions(total: number) {
 export const METHOD_LABEL: Record<string, string> = {
   pix: 'Pix', card: 'Cartão', credit_card: 'Cartão', debit_card: 'Débito', cash: 'Dinheiro', later: 'Paga na saída',
 };
+export const methodLabel = (o: Pick<Order, 'payment_method'>) => METHOD_LABEL[o.payment_method ?? ''] ?? 'Outros';

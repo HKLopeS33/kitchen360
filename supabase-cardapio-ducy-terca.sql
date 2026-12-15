@@ -1,0 +1,58 @@
+-- =====================================================================
+-- CARDÁPIO DE TERÇA-FEIRA: Marmita da Ducy — rode inteiro no SQL Editor (PaPum).
+-- Pode rodar de novo: não duplica nem apaga o que a loja já tiver montado.
+--
+-- Cria Marmita M (R$ 18) e Marmita G (R$ 20), que aparecem SÓ ÀS TERÇAS.
+-- À meia-noite (Recife) o banco liga as de terça e desliga as de segunda sozinho.
+-- As marmitas de segunda, sábado e os pratos de domingo não mudam.
+-- =====================================================================
+alter table public.menu_items add column if not exists weekdays smallint[];
+
+do $$
+declare
+  v_hoje boolean := extract(dow from (now() at time zone 'America/Recife')) = 2;
+  v_loja uuid := '3344692f-6663-4ec2-aec0-d56250a6ead2';
+  v_item uuid; v_grupo uuid; t record; g record;
+begin
+  if not exists (select 1 from public.restaurants where id = v_loja) then
+    raise exception 'Loja "Marmita da Ducy" não encontrada.';
+  end if;
+
+  for t in select * from (values ('Marmita M (terça)', 18.00, 2), ('Marmita G (terça)', 20.00, 4)) v(nome, preco, ordem) loop
+    select id into v_item from public.menu_items where restaurant_id = v_loja and name = t.nome limit 1;
+    if v_item is null then
+      insert into public.menu_items (restaurant_id, name, description, price, category, available, sort_order)
+      values (v_loja, t.nome, '', t.preco, 'Marmitas', v_hoje, t.ordem) returning id into v_item;
+    end if;
+    update public.menu_items set
+      description = 'Com 2 carnes. Escolha as carnes, os acompanhamentos e as verduras. Entregas a partir das 11h.',
+      price = t.preco, category = 'Marmitas', sort_order = t.ordem, weekdays = '{2}',
+      image_url = coalesce(nullif(image_url, ''), 'https://papumdelivery.com.br/cardapio/ducy-sabado.webp')
+    where id = v_item;
+
+    -- Grupos sem nenhuma opção travam o pedido: saem.
+    delete from public.menu_option_groups og where og.menu_item_id = v_item
+      and not exists (select 1 from public.menu_options o where o.group_id = og.id);
+
+    for g in select * from (values
+      ('Escolha até 2 carnes', 1, 2, 0,  array['Frango assado', 'Boi guisado', 'Boi assado', 'Toscana']),
+      ('Acompanhamentos',      1, 5, 10, array['Baião feijão verde', 'Feijão preto', 'Arroz branco', 'Macarrão', 'Farofa']),
+      ('Verduras',             0, 3, 20, array['Purê de batatinha', 'Macaxeira', 'Farofa'])
+    ) v(nome, minimo, maximo, ordem, opcoes) loop
+      if not exists (select 1 from public.menu_option_groups where menu_item_id = v_item and name = g.nome) then
+        insert into public.menu_option_groups (menu_item_id, restaurant_id, name, min_select, max_select, sort_order)
+        values (v_item, v_loja, g.nome, g.minimo, g.maximo, g.ordem) returning id into v_grupo;
+        insert into public.menu_options (group_id, restaurant_id, name, price, sort_order)
+        select v_grupo, v_loja, o.nome, 0, o.n * 10 from unnest(g.opcoes) with ordinality o(nome, n);
+      end if;
+    end loop;
+  end loop;
+end $$;
+
+-- Conferência: 2 marmitas, cada uma com 3 grupos (4 carnes, 5 acompanhamentos, 3 verduras).
+select m.name, m.price, m.weekdays as dias, m.available as disponivel_hoje, og.name as grupo, count(o.id) as opcoes
+from public.menu_items m
+left join public.menu_option_groups og on og.menu_item_id = m.id
+left join public.menu_options o on o.group_id = og.id
+where m.restaurant_id = '3344692f-6663-4ec2-aec0-d56250a6ead2' and m.weekdays = '{2}'
+group by m.name, m.price, m.weekdays, m.available, m.sort_order, og.name, og.sort_order order by m.sort_order, og.sort_order;
