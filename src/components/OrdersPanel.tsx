@@ -9,7 +9,7 @@ import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBad
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk, payLabel } from './OrdersDesk';
 import { CashBox } from './Cash';
-import { isCash, isCounter, isWhats, methodLabel } from '../helpers/orderKind';
+import { isCash, isCounter, isPickup, isWhats, methodLabel } from '../helpers/orderKind';
 import { OrdersMobile } from './OrdersMobile';
 import { OrdersHistoryFilter, useOrdersHistory } from './OrdersHistory';
 import { DesktopPrintStatus } from './DesktopPrinting';
@@ -134,7 +134,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
             <p className="text-xs text-[#767676]">{isWhats(order) ? 'Pedido pelo WhatsApp' : order.client_email}</p>
           </div>
 
-          {!isCounter(order) && <OwnCourierButton order={order} delivery={delivery} />}
+          {!isPickup(order) && <OwnCourierButton order={order} delivery={delivery} />}
           {!isCounter(order) && !isCash(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} />}
 
           {/* Chat com o cliente */}

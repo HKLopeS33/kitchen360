@@ -1,5 +1,5 @@
 import type { Order } from './useOrders';
-import { METHOD_LABEL, changeDue, isCash, isCounter } from './orderKind';
+import { METHOD_LABEL, changeDue, counterAddress, isCash, isCounter } from './orderKind';
 
 /* Comanda de 80 mm, igual no programa de Windows e no navegador.
    Tudo em preto puro: impressora térmica não imprime cinza. */
@@ -27,10 +27,10 @@ export function formatPhone(p?: string | null) {
     : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : (p ?? '').trim();
 }
 
-export function orderPayment(o: Pick<Order, 'payment_method' | 'payment_status'>) {
+export function orderPayment(o: Pick<Order, 'payment_method' | 'payment_status' | 'source' | 'client_id' | 'client_email'>) {
   const m = METHOD_LABEL[o.payment_method ?? ''] ?? o.payment_method ?? '';
   if (o.payment_method === 'later') return o.payment_status === 'approved' ? 'PAGO' : 'RECEBER NA SAÍDA';
-  return [m, o.payment_status === 'approved' ? 'PAGO' : isCash(o) ? 'RECEBER' : ''].filter(Boolean).join(' - ');
+  return [m, o.payment_status === 'approved' ? 'PAGO' : isCash(o) || isCounter(o) ? 'RECEBER' : ''].filter(Boolean).join(' - ');
 }
 
 /** Papel, fonte e classes da comanda e do extrato do dia. side: margem já limitada por sideOf. */
@@ -72,10 +72,11 @@ export function receiptHtml(o: Order, { storeName, phone, courier, sideMargin = 
   const discount = subtotal + fee - Number(o.total);
   const row = (l: string, v: string, c = '') => `<div class="row ${c}"><span>${l}</span><span>${v}</span></div>`;
   const pay = orderPayment(o);
-  const counter = isCounter(o), change = isCash(o) ? changeDue(o) : 0;
+  const counter = isCounter(o), trip = counterAddress(o), due = o.payment_status !== 'approved', change = isCash(o) ? changeDue(o) : 0;
   const people = counter ? `
-<div class="c place">${esc(o.delivery_address || 'Balcão')}</div>
-${o.client_name && o.client_name !== 'Cliente do balcão' ? `<div class="f"><small>Cliente</small><strong>${esc(o.client_name)}</strong></div>` : ''}` : `
+<div class="c place">${esc(trip ? 'Para viagem' : o.delivery_address || 'Balcão')}</div>
+${o.client_name && o.client_name !== 'Cliente do balcão' ? `<div class="f"><small>Cliente</small><strong>${esc(o.client_name)}</strong></div>` : ''}
+${trip ? `<div class="f"><small>Endereço</small><strong>${esc(trip)}</strong></div>` : ''}` : `
 <div class="f"><small>Cliente</small><strong>${esc(o.client_name || 'Cliente')}</strong></div>
 <div class="f"><small>Telefone</small><strong>${esc(formatPhone(phone)) || 'Não informado'}</strong></div>
 <div class="f"><small>Endereço</small><strong>${esc(o.delivery_address || 'Não informado')}</strong></div>`;
@@ -90,8 +91,8 @@ ${o.notes ? `<div class="box">OBS: ${esc(o.notes)}</div>` : ''}
 ${fee > 0 || discount > 0.009 ? row('Subtotal', brl(subtotal)) : ''}${fee > 0 ? row('Entrega', brl(fee)) : ''}${discount > 0.009 ? row('Desconto', `- ${brl(discount)}`) : ''}
 ${row('TOTAL', brl(o.total), 'total')}
 ${pay ? row('Pagamento', esc(pay), 'b') : ''}
-${change > 0 ? `<div class="box">${row('Troco para', brl(Number(o.change_for)))}${row(counter ? 'Troco' : 'Levar de troco', brl(change))}</div>` : isCash(o) && !counter ? row('Troco', 'Não precisa') : ''}
-${counter ? '' : `<hr>
+${change > 0 ? `<div class="box">${row('Troco para', brl(Number(o.change_for)))}${row(counter && !(trip && due) ? 'Troco' : 'Levar de troco', brl(change))}</div>` : isCash(o) && !counter ? row('Troco', 'Não precisa') : ''}
+${counter && !trip ? '' : `<hr>
 <div class="f"><small>Entregador</small>${courier ? `<strong>${esc(courier)}</strong>` : '<div class="line"></div>'}</div>`}
 <hr><div class="c">papumdelivery.com.br</div>
 </body></html>`;

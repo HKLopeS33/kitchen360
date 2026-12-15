@@ -8,7 +8,7 @@ import { printOrder } from '../helpers/desktop';
 import { chatOpen } from './OrderChat';
 import { OrderCourierBox } from './CourierStore';
 import { CashBox } from './Cash';
-import { METHOD_LABEL, methodLabel, brl, changeDue, isCash, isCounter, isWhats } from '../helpers/orderKind';
+import { METHOD_LABEL, methodLabel, brl, changeDue, isCash, isCounter, isPickup, isWhats } from '../helpers/orderKind';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { SoldOutButton, AcceptCountdown, nextLabel, formatPrice, useOrderActions } from './orderShared';
 
@@ -17,7 +17,7 @@ const DeliveryMap = lazy(() => import('./DeliveryMap'));
 type Filter = 'all' | 'new' | 'prep' | 'delivery';
 
 const deliveryActive = (d?: Delivery) => !!d && d.status !== 'cancelled' && d.status !== 'delivered';
-const inDelivery = (o: Order, d?: Delivery) => !isCounter(o) && (o.status === 'ready' || (deliveryActive(d) && o.status !== 'pending'));
+const inDelivery = (o: Order, d?: Delivery) => !isPickup(o) && (o.status === 'ready' || (deliveryActive(d) && o.status !== 'pending'));
 const matches = (f: Filter, o: Order, d?: Delivery) =>
   f === 'all' ? true
     : f === 'new' ? o.status === 'pending' || o.status === 'awaiting_payment'
@@ -52,7 +52,7 @@ const itemsLine = (o: Order) => o.items.map(i => `${i.quantity}× ${i.name}`).jo
 
 export function payLabel(o: Order) {
   const m = METHOD_LABEL[o.payment_method ?? ''] ?? o.payment_method ?? '';
-  if (isCounter(o)) return o.payment_method === 'later' ? (o.payment_status === 'approved' ? 'Pago' : m) : `${m} pago`;
+  if (isCounter(o)) return o.payment_method === 'later' ? (o.payment_status === 'approved' ? 'Pago' : m) : o.payment_status === 'pending' ? `${m} na entrega` : `${m} pago`;
   if (isCash(o)) return o.payment_status === 'approved' ? 'Dinheiro recebido' : o.status === 'cancelled' ? 'Dinheiro' : 'Dinheiro na entrega';
   const s = o.payment_status === 'approved' ? 'aprovado' : o.payment_status === 'pending' ? 'pendente' : '';
   return [m, s].filter(Boolean).join(' ');
@@ -62,7 +62,7 @@ export function payLabel(o: Order) {
 function Steps({ order, delivery }: { order: Order; delivery?: Delivery }) {
   if (order.status === 'cancelled') return <div className="rounded-xl bg-red-50 text-red-700 text-sm font-bold px-4 py-3">Pedido cancelado{order.cancel_reason === 'auto_timeout' ? ' automaticamente (não foi aceito a tempo)' : ''}{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'queued' ? ' · estorno em andamento' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}</div>;
   const courier = !!delivery && delivery.status !== 'cancelled';
-  const counter = isCounter(order);
+  const counter = isPickup(order);
   const labels = counter ? ['Recebido', 'Em preparo', 'Entregue'] : courier ? ['Recebido', 'Em preparo', 'Entregador', 'Em rota', 'Entregue'] : ['Recebido', 'Em preparo', 'Saiu p/ entrega', 'Entregue'];
   let level = 0;
   const s: OrderStatus = order.status;
@@ -93,7 +93,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
     ? { lat: delivery.courier_lat, lng: delivery.courier_lng } : null;
   const counter = isCounter(order);
   const showMap = !counter && (!!store || !!courierPt);
-  const counterChange = counter && isCash(order) ? changeDue(order) : 0;
+  const counterChange = counter && isCash(order) && order.payment_status === 'approved' ? changeDue(order) : 0;
 
   const actions = (next || canCancel) && (
     <div className="flex gap-3">
@@ -166,7 +166,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
             {order.notes && <p className="mt-3 rounded-xl bg-[#fff8e6] text-[#7a4d00] text-[13px] font-semibold px-3 py-2">Obs. do cliente: {order.notes}</p>}
             {order.client_email && <p className="mt-3 text-xs text-[#aaa]">{order.client_email}</p>}
           </div>
-          {!counter && <OwnCourierButton order={order} delivery={delivery} />}
+          {!isPickup(order) && <OwnCourierButton order={order} delivery={delivery} />}
           {!counter && !isCash(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} card />}
           {!showMap && actions}
         </div>

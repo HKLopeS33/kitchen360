@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, Loader2, Minus, Plus, Printer, Search, Trash2, ChefHat } from 'lucide-react';
+import { ArrowLeft, Loader2, Minus, PencilLine, Plus, Printer, Search, Trash2, ChefHat } from 'lucide-react';
 import type { MenuItem } from '../lib/supabase';
 import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
@@ -14,13 +14,15 @@ import { lineKey, lineSummary, type ChosenOption } from '../helpers/useCart';
 import type { Order } from '../helpers/useOrders';
 import { openPrintWindow, printOrder } from '../helpers/desktop';
 import { brl } from '../helpers/orderKind';
+import { CustomItemSheet } from '../components/CustomItemSheet';
 import { ItemSheet } from '../components/ItemSheet';
 import { ChangeField, readChange } from '../components/Cash';
 
-type Line = { key: string; item: MenuItem; options: ChosenOption[]; note: string; quantity: number };
+/** unit: valor digitado pela loja (item fora do cardápio ou com outro valor). free: fora do cardápio. */
+type Line = { key: string; item: MenuItem; options: ChosenOption[]; note: string; quantity: number; unit?: number; free?: boolean };
 type Place = 'Balcão' | 'Mesa' | 'Para viagem';
 const PAYMENTS: [string, string][] = [['pix', 'Pix'], ['cash', 'Dinheiro'], ['card', 'Cartão']];
-const unitOf = (l: Line) => Number(l.item.price) + l.options.reduce((t, o) => t + Number(o.price), 0);
+const unitOf = (l: Line) => l.unit ?? Number(l.item.price) + l.options.reduce((t, o) => t + Number(o.price), 0);
 const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Pedido feito no local: a loja lança e a comanda sai na impressora para a cozinha. */
@@ -40,7 +42,11 @@ export function CounterOrder() {
   const [name, setName] = useState('');
   const [place, setPlace] = useState<Place>('Balcão');
   const [table, setTable] = useState('');
+  const [address, setAddress] = useState('');
+  const [paid, setPaid] = useState(true);
   const [notes, setNotes] = useState('');
+  const [custom, setCustom] = useState<Line | 'new' | null>(null); // valor livre: item novo ou linha do pedido
+  const seq = useRef(0);
   const [payment, setPayment] = useState<string | null>(null);
   const [change, setChange] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,6 +71,15 @@ export function CounterOrder() {
       : [...ls, { key, item, options, note: note.trim(), quantity }]);
     setLast(null);
   }
+  function saveCustom({ name: n, price, note }: { name: string; price: number; note: string }) {
+    const key = `valor-${++seq.current}`;
+    if (custom === 'new') {
+      const item = { id: '', name: n, category: 'Personalizado', price } as MenuItem;
+      setLines(ls => [...ls, { key, item, options: [], note, quantity: 1, unit: price, free: true }]);
+      setLast(null);
+    } else if (custom) setLines(ls => ls.map(l => (l.key === custom.key ? { ...l, key, unit: price } : l)));
+    setCustom(null);
+  }
   const pick = (i: MenuItem) => ((byItem[i.id] ?? []).some(g => g.options.some(o => o.available)) ? setSheet(i) : add(i));
   const qty = (key: string, d: number) => setLines(ls => ls.flatMap(l => (l.key !== key ? [l] : l.quantity + d < 1 ? [] : [{ ...l, quantity: Math.min(99, l.quantity + d) }])));
 
@@ -75,13 +90,15 @@ export function CounterOrder() {
     if (!payment) { toast.error('Escolha a forma de pagamento.'); return; }
     const changeFor = payment === 'cash' ? readChange(change, total) : null;
     if (changeFor === undefined) { toast.error('Confira o valor para o troco.'); document.getElementById('change-for')?.focus(); return; }
+    const trip = place === 'Para viagem' ? address.trim() : '';
     setBusy(true);
     const win = openPrintWindow(); // no navegador, a janela precisa abrir já no toque
     const { data, error } = await supabase.rpc('store_counter_order', {
       p_restaurant: rid,
-      p_items: lines.map(l => ({ id: l.item.id, name: l.item.name, quantity: l.quantity, options: l.options, note: l.note })),
+      p_items: lines.map(l => ({ ...(l.free ? {} : { id: l.item.id }), name: l.item.name, quantity: l.quantity, options: l.options, note: l.note, ...(l.unit != null ? { custom: true, price: l.unit } : {}) })),
       p_name: name.trim(), p_place: place === 'Mesa' ? `Mesa ${table.trim()}` : place,
       p_payment: payment, p_change_for: changeFor, p_notes: notes.trim(),
+      ...(trip ? { p_address: trip, p_paid: paid } : {}),
     });
     if (error || !data) {
       win?.close(); setBusy(false);
@@ -89,7 +106,7 @@ export function CounterOrder() {
       return;
     }
     const order = (Array.isArray(data) ? data[0] : data) as Order;
-    setLines([]); setName(''); setPlace('Balcão'); setTable(''); setNotes(''); setPayment(null); setChange(null); setQ(''); setLast(order);
+    setLines([]); setName(''); setPlace('Balcão'); setTable(''); setAddress(''); setPaid(true); setNotes(''); setPayment(null); setChange(null); setQ(''); setLast(order);
     setBusy(false);
     const r = await printOrder(order, restaurant?.name, { win, autoId: order.id });
     if (r.ok) toast.success(`Pedido #${order.order_number} enviado para a cozinha.`);
@@ -128,8 +145,14 @@ export function CounterOrder() {
               </div>
             )}
             {isLoading || storeLoading ? <Loader2 className="animate-spin text-[#d90b12] mx-auto mt-16" />
-              : !shown.length ? <p className="text-center text-sm text-[#666] py-16">{menu.length ? 'Nenhum item encontrado.' : 'Nenhum item disponível no cardápio.'}</p> : (
+              : (
+                <>
                 <div className={`grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 ${cats.length > 1 ? '' : 'pt-3'}`}>
+                  <button onClick={() => setCustom('new')}
+                    className="min-h-[92px] p-3 rounded-2xl text-left flex flex-col justify-between gap-2 border-2 border-dashed border-[#c9bfa9] hover:border-[#d90b12]">
+                    <span className="font-bold text-[15px] leading-snug text-[#1a1a1a]">Item com outro valor</span>
+                    <span className="text-[13px] text-[#666]">Ex.: marmita de R$ 25 ou R$ 30</span>
+                  </button>
                   {shown.map(i => {
                     const n = lines.filter(l => l.item.id === i.id).reduce((t, l) => t + l.quantity, 0);
                     return (
@@ -142,6 +165,8 @@ export function CounterOrder() {
                     );
                   })}
                 </div>
+                {!shown.length && <p className="text-center text-sm text-[#666] py-10">{menu.length ? 'Nenhum item encontrado.' : 'Nenhum item disponível no cardápio.'}</p>}
+                </>
               )}
           </section>
 
@@ -163,7 +188,10 @@ export function CounterOrder() {
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-[15px] text-[#1a1a1a]">{l.item.name}</p>
                         {lineSummary(l) && <p className="text-[13px] text-[#666]">{lineSummary(l)}</p>}
-                        <p className="text-[14px] text-[#444] mt-0.5">{brl(unitOf(l) * l.quantity)}</p>
+                        <div className="flex flex-wrap items-center gap-x-3 text-[14px] text-[#444]">
+                          <span>{brl(unitOf(l) * l.quantity)}</span>
+                          <button onClick={() => setCustom(l)} aria-label={`Mudar o valor de ${l.item.name}`} className="h-9 inline-flex items-center gap-1 text-[13px] font-semibold text-[#d90b12] hover:underline"><PencilLine size={13} /> Mudar valor</button>
+                        </div>
                       </div>
                       <div className="flex items-center rounded-xl border border-[#e0dacd] shrink-0">
                         <button onClick={() => qty(l.key, -1)} aria-label={l.quantity > 1 ? `Diminuir ${l.item.name}` : `Tirar ${l.item.name}`} className="w-10 h-10 flex items-center justify-center text-[#d90b12]">{l.quantity > 1 ? <Minus size={16} /> : <Trash2 size={16} />}</button>
@@ -183,12 +211,24 @@ export function CounterOrder() {
                       {(['Balcão', 'Mesa', 'Para viagem'] as Place[]).map(p => <button key={p} aria-pressed={place === p} onClick={() => { setPlace(p); if (p === 'Mesa') setTimeout(() => document.getElementById('mesa')?.focus(), 0); }} className={chip(place === p)}>{p}</button>)}
                       {place === 'Mesa' && <input id="mesa" value={table} onChange={e => setTable(e.target.value.slice(0, 12))} placeholder="Nº" aria-label="Número da mesa" className="h-10 w-16 px-3 rounded-xl border border-gray-400 text-sm font-bold outline-none focus:border-[#d90b12]" />}
                     </div>
+                    {place === 'Para viagem' && (
+                      <label className="block mt-3 text-sm font-semibold text-[#333]">Endereço para entrega (opcional)
+                        <input value={address} onChange={e => setAddress(e.target.value.slice(0, 250))} placeholder="Rua, número, bairro e referência" autoComplete="off"
+                          className="mt-1.5 w-full h-11 px-3 rounded-xl border border-gray-300 text-sm font-normal outline-none focus:border-[#d90b12]" />
+                      </label>
+                    )}
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-[#333] mb-2">Pagamento</p>
                     <div className="grid grid-cols-3 gap-2">
                       {PAYMENTS.map(([k, l]) => <button key={k} aria-pressed={payment === k} onClick={() => setPayment(k)} className={chip(payment === k)}>{l}</button>)}
                     </div>
+                    {place === 'Para viagem' && address.trim() && (
+                      <div className="grid grid-cols-2 gap-2 mt-2">
+                        <button aria-pressed={paid} onClick={() => setPaid(true)} className={chip(paid)}>Já está pago</button>
+                        <button aria-pressed={!paid} onClick={() => setPaid(false)} className={chip(!paid)}>Receber na entrega</button>
+                      </div>
+                    )}
                     {payment === 'cash' && <div className="mt-3"><ChangeField total={total} value={change} onChange={setChange} /></div>}
                   </div>
                   <div className="grid gap-3">
@@ -214,6 +254,7 @@ export function CounterOrder() {
         </main>
       )}
 
+      {custom && <CustomItemSheet {...(custom === 'new' ? {} : { fixed: custom.item.name, price: unitOf(custom) })} onClose={() => setCustom(null)} onSave={saveCustom} />}
       {sheet && (
         <ItemSheet item={sheet} groups={byItem[sheet.id] ?? []} onClose={() => setSheet(null)}
           onAdd={p => { add(sheet, p.options, p.note, p.quantity); setSheet(null); }} />

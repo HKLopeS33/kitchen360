@@ -12,6 +12,8 @@ export interface OrderItem {
   /** Complementos escolhidos (o banco confere e recalcula o preço). */
   options?: { id: string; group?: string; name: string; price: number }[];
   note?: string;
+  /** Valor digitado pela loja no pedido de balcão. Item fora do cardápio vem sem id. */
+  custom?: boolean;
   original_price?: number;
 }
 

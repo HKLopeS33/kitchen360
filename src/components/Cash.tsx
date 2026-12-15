@@ -5,11 +5,11 @@ import { supabase, type Restaurant } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 import type { Order } from '../helpers/useOrders';
 import { pctLabel, useCashCommission } from './MercadoPagoConnect';
-import { brl, changeDue, isCash, isCounter, noteOptions, parseMoney } from '../helpers/orderKind';
+import { brl, changeDue, isCash, isPickup, noteOptions, parseMoney } from '../helpers/orderKind';
 
 /** O que receber e quanto levar de troco, no pedido em dinheiro. */
 export function CashBox({ order, client, className = '' }: { order: Order; client?: boolean; className?: string }) {
-  if (!isCash(order) || isCounter(order) || order.status === 'cancelled') return null;
+  if (!isCash(order) || isPickup(order) || order.status === 'cancelled') return null;
   if (order.payment_status === 'approved') return null;
   const change = changeDue(order);
   return (

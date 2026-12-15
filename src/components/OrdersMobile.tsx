@@ -9,7 +9,7 @@ import { nextLabel, formatPrice, useOrderActions } from './orderShared';
 import { CourierAllowedContext } from './CourierStore';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { CashBox } from './Cash';
-import { isCash, isCounter, isWhats } from '../helpers/orderKind';
+import { isCash, isCounter, isPickup, isWhats } from '../helpers/orderKind';
 import { Detail, useStoreInfo, useNow, ago, payLabel } from './OrdersDesk';
 
 type Stage = 'new' | 'prep' | 'wait' | 'route';
@@ -95,7 +95,7 @@ function HeroCard({ order, delivery, onUpdateStatus, acceptMinutes, unread, onOp
         <CashBox order={order} className="mt-2" />
         <p className="mt-1 text-[12px] font-bold text-[#d90b12] flex items-center gap-0.5">Ver pedido completo <ChevronRight size={13} /></p>
       </button>
-      {order.status !== 'pending' && !isCounter(order) && <div className="px-4 pt-3 empty:hidden"><OwnCourierButton order={order} delivery={delivery} /></div>}
+      {order.status !== 'pending' && !isPickup(order) && <div className="px-4 pt-3 empty:hidden"><OwnCourierButton order={order} delivery={delivery} /></div>}
       {(next || canCancel) && (
         <div className="flex gap-2.5 p-4">
           {next && (

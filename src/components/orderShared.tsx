@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import type { Order, OrderStatus } from '../helpers/useOrders';
 import type { Delivery } from '../helpers/couriers';
 import { useOwnCouriers } from './OwnCouriers';
-import { isCash, isCounter } from '../helpers/orderKind';
+import { isCash, isCounter, isPickup } from '../helpers/orderKind';
 
 /** Esgota (ou volta a vender) um item do cardápio direto do pedido. */
 export function SoldOutButton({ itemId, name }: { itemId?: string; name: string }) {
@@ -30,7 +30,7 @@ export function SoldOutButton({ itemId, name }: { itemId?: string; name: string 
 
 /** Tempo para aceitar o pedido antes do cancelamento automático. */
 export function useAutoCancelMinutes() {
-  const [min, setMin] = useState(5);
+  const [min, setMin] = useState(10);
   useEffect(() => {
     void supabase.from('app_settings').select('value').eq('key', 'auto_cancel_minutes').maybeSingle()
       .then(({ data }) => { const n = Number(data?.value); if (n > 0) setMin(n); });
@@ -87,7 +87,7 @@ export const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
 };
 
 /** No balcão não tem entrega: do preparo vai direto para entregue ao cliente. */
-export const nextLabel = (o: Order) => (isCounter(o) && o.status !== 'pending' ? 'Entregue ao cliente' : NEXT_LABEL[o.status]);
+export const nextLabel = (o: Order) => (isPickup(o) && o.status !== 'pending' ? 'Entregue ao cliente' : NEXT_LABEL[o.status]);
 
 export function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 
@@ -97,7 +97,7 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
   const own = useOwnCouriers();
   // Com entregador PaPum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
   const courierBusy = delivery?.status === 'accepted' || delivery?.status === 'picked_up';
-  const next = courierBusy ? undefined : isCounter(order) && order.status === 'preparing' ? 'delivered' as const : NEXT_STATUS[order.status];
+  const next = courierBusy ? undefined : isPickup(order) && order.status === 'preparing' ? 'delivered' as const : NEXT_STATUS[order.status];
   const paidOnline = !isCash(order) && !isCounter(order); // só aí existe valor para devolver
   async function advance() {
     if (!next) return;
@@ -116,7 +116,7 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
       // Passou do tempo de aceite: cancelar à mão também gera a taxa (quem cobra é o banco).
       const { data } = await supabase.from('app_settings').select('key, value').in('key', ['auto_cancel_minutes', 'auto_cancel_fee']);
       const conf = Object.fromEntries(((data as { key: string; value: string }[]) ?? []).map(r => [r.key, Number(r.value)]));
-      const minutes = conf.auto_cancel_minutes > 0 ? conf.auto_cancel_minutes : 5;
+      const minutes = conf.auto_cancel_minutes > 0 ? conf.auto_cancel_minutes : 10;
       const fee = conf.auto_cancel_fee ?? 1;
       if (Date.now() - new Date(order.pending_since ?? order.created_at).getTime() >= minutes * 60000) {
         late = `\n\nO prazo de ${minutes} minutos para aceitar já passou.${paidOnline ? ' O cliente será reembolsado.' : ''}${fee > 0 ? ` A taxa de ${formatPrice(fee)} entra na sua próxima mensalidade.` : ''}`;

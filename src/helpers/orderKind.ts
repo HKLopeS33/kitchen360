@@ -8,6 +8,13 @@ export const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`
 export const isCounter = (o: Pick<Order, 'source' | 'client_id' | 'client_email'>) =>
   o.source ? o.source === 'counter' : !o.client_id && !o.client_email;
 
+/** Pedido de balcão "para viagem" com endereço: a loja entrega. null = não tem entrega. */
+const TRIP = 'Para viagem · ';
+export const counterAddress = (o: Pick<Order, 'source' | 'client_id' | 'client_email' | 'delivery_address'>) =>
+  isCounter(o) && o.delivery_address?.startsWith(TRIP) ? o.delivery_address.slice(TRIP.length) : null;
+/** Pedido de balcão retirado ou consumido no local: sem etapa de entrega. */
+export const isPickup = (o: Pick<Order, 'source' | 'client_id' | 'client_email' | 'delivery_address'>) => isCounter(o) && !counterAddress(o);
+
 /** Pedido fechado pelo robô na conversa do WhatsApp: o cliente não tem conta no PaPum. */
 export const isWhats = (o: Pick<Order, 'source'>) => o.source === 'whatsapp';
 
