@@ -14,20 +14,32 @@ export interface DayReport {
   items: { name: string; qty: number; total: number }[];
   payments: { label: string; orders: number; total: number }[];
   gross: number; delivery: number; discount: number;
+  /** Soma das marmitas e dos outros itens, antes de desconto e entrega. */
+  marmitaTotal: number; otherTotal: number;
+}
+
+/** Linhas de valores, iguais no PDF e no cupom. Desconto e entrega só aparecem quando houve. */
+function valueRows(r: DayReport): [string, string, boolean?][] {
+  const rows: [string, string, boolean?][] = [];
+  if (r.marmitaTotal) rows.push(['Marmitas', brl(r.marmitaTotal)]);
+  if (r.otherTotal) rows.push([r.marmitaTotal ? 'Outros itens' : 'Itens', brl(r.otherTotal)]);
+  if (r.delivery) rows.push(['Entrega', brl(r.delivery)]);
+  if (r.discount) rows.push(['Desconto', brl(-r.discount)]);
+  return [...rows, ['Total dos pedidos', brl(r.gross), true]];
 }
 
 export function dayReport(all: Order[]): DayReport {
   const sales = all.filter(isSale);
   const items = new Map<string, { name: string; qty: number; total: number }>();
   const pays = new Map<string, { label: string; orders: number; total: number }>();
-  let marmitas = 0, units = 0, itemsTotal = 0, gross = 0, delivery = 0;
+  let marmitas = 0, units = 0, marmitaTotal = 0, otherTotal = 0, gross = 0, delivery = 0;
   for (const o of sales) {
     for (const i of o.items) {
       const q = Number(i.quantity) || 1, t = q * (Number(i.price) || 0);
       const cur = items.get(i.name) ?? { name: i.name, qty: 0, total: 0 };
       cur.qty += q; cur.total += t; items.set(i.name, cur);
-      units += q; itemsTotal += t;
-      if (/marmit/i.test(`${i.name} ${i.category ?? ''}`)) marmitas += q;
+      units += q;
+      if (/marmit/i.test(`${i.name} ${i.category ?? ''}`)) { marmitas += q; marmitaTotal += t; } else otherTotal += t;
     }
     const total = Number(o.total) || 0;
     const label = methodLabel(o);
@@ -40,7 +52,8 @@ export function dayReport(all: Order[]): DayReport {
     marmitas, units,
     items: [...items.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name)),
     payments: [...pays.values()].sort((a, b) => b.total - a.total),
-    gross: cents(gross), delivery: cents(delivery), discount: cents(Math.max(0, itemsTotal + delivery - gross)),
+    gross: cents(gross), delivery: cents(delivery), discount: cents(Math.max(0, marmitaTotal + otherTotal + delivery - gross)),
+    marmitaTotal: cents(marmitaTotal), otherTotal: cents(otherTotal),
   };
 }
 
@@ -61,7 +74,7 @@ export function dayReportPdf(r: DayReport, storeName: string, day: string) {
   pdf.box(70, '#f3f0ea');
   const cols: [string, string][] = [
     r.marmitas ? ['Marmitas vendidas', String(r.marmitas)] : ['Itens vendidos', String(r.units)],
-    ['Pedidos', String(r.orders)], ['Valor bruto', brl(r.gross)],
+    ['Pedidos', String(r.orders)], ['Total', brl(r.gross)],
   ];
   pdf.y += 24; cols.forEach(([l], i) => pdf.text(l, L + 16 + i * 166, { size: 10, color: '#555555' }));
   pdf.y += 26; cols.forEach(([, v], i) => pdf.text(v, L + 16 + i * 166, { size: 19, bold: true }));
@@ -72,12 +85,7 @@ export function dayReportPdf(r: DayReport, storeName: string, day: string) {
   for (const i of r.items) row(cut(i.name, 52), brl(i.total), { mid: String(i.qty) });
 
   title('Valores');
-  if (r.delivery || r.discount) {
-    row('Itens', brl(r.gross - r.delivery + r.discount));
-    if (r.delivery) row('Entrega paga pelos clientes', brl(r.delivery));
-    if (r.discount) row('Descontos', brl(-r.discount));
-  }
-  row('Valor bruto', brl(r.gross), { bold: true });
+  for (const [l, v, bold] of valueRows(r)) row(l, v, { bold });
 
   title('Formas de pagamento');
   for (const p of r.payments) row(p.label, brl(p.total), { mid: `${p.orders}` });
@@ -100,14 +108,7 @@ export function daySlip(r: DayReport, storeName: string, day: string): DaySlip {
     headline: r.marmitas ? ['Marmitas vendidas', String(r.marmitas)] : ['Itens vendidos', String(r.units)],
     sections: [
       { title: 'Quantidade vendida', rows: r.items.map(i => [times(i.qty, i.name), brl(i.total)]) },
-      {
-        title: 'Valores', rows: [
-          ...(r.delivery || r.discount ? [['Itens', brl(r.gross - r.delivery + r.discount)] as [string, string]] : []),
-          ...(r.delivery ? [['Entrega dos clientes', brl(r.delivery)] as [string, string]] : []),
-          ...(r.discount ? [['Descontos', brl(-r.discount)] as [string, string]] : []),
-          ['BRUTO', brl(r.gross), true],
-        ],
-      },
+      { title: 'Valores', rows: valueRows(r) },
       { title: 'Formas de pagamento', rows: r.payments.map(p => [`${p.label} (${p.orders})`, brl(p.total)]) },
       {
         title: 'Pedidos', notes: r.running ? ['Há pedidos em andamento: os valores ainda podem mudar.'] : [], rows: [
