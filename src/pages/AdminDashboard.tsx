@@ -32,6 +32,15 @@ const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'ajustes', label: 'Ajustes', icon: Settings },
 ];
 
+type StoreFilter = 'all' | 'visible' | 'hidden' | 'mp' | 'no_mp';
+const STORE_FILTERS: { key: StoreFilter; label: string; test: (r: Restaurant) => boolean }[] = [
+  { key: 'all', label: 'Todos', test: () => true },
+  { key: 'visible', label: 'Visíveis', test: r => !r.hidden_by_admin },
+  { key: 'hidden', label: 'Ocultos', test: r => !!r.hidden_by_admin },
+  { key: 'mp', label: 'Mercado Pago conectado', test: r => !!r.mp_oauth_connected },
+  { key: 'no_mp', label: 'Sem Mercado Pago', test: r => !r.mp_oauth_connected },
+];
+
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')} /mês`; }
 function formatDate(d: string | null) {
   if (!d) return '—';
@@ -65,7 +74,7 @@ export function AdminDashboard() {
   const [feeInput, setFeeInput] = useState('');
   const [savingFee, setSavingFee] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [listFilter, setListFilter] = useState<'all' | 'visible' | 'hidden'>('all');
+  const [listFilter, setListFilter] = useState<StoreFilter>('all');
   const [adminToken, setAdminToken] = useState('');
   const [showToken, setShowToken] = useState(false);
   const [savingToken, setSavingToken] = useState(false);
@@ -352,17 +361,13 @@ export function AdminDashboard() {
             <Store size={15} className="text-[#e8590c]" />
             <h2 className="font-bold text-[#1a1a1a] text-sm">Estabelecimentos <span className="text-[#6b6b6b] font-normal">({restaurants.length})</span></h2>
           </div>
-          <div className="flex gap-1.5 mb-3">
-            {([
-              ['all', 'Todos', restaurants.length],
-              ['visible', 'Visíveis', restaurants.filter(r => !r.hidden_by_admin).length],
-              ['hidden', 'Ocultos', restaurants.filter(r => r.hidden_by_admin).length],
-            ] as const).map(([key, label, n]) => (
-              <button key={key} onClick={() => setListFilter(key)}
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            {STORE_FILTERS.map(({ key, label, test }) => (
+              <button key={key} onClick={() => setListFilter(key)} aria-pressed={listFilter === key}
                 className={`h-8 px-3 rounded-full text-xs font-semibold transition-colors ${
                   listFilter === key ? 'bg-[#d90b12] text-white' : 'bg-white text-[#5e5e5e] hover:bg-[#fff7dc]'
                 }`}>
-                {label} <span className="opacity-70">{n}</span>
+                {label} <span className="opacity-70">{restaurants.filter(test).length}</span>
               </button>
             ))}
           </div>
@@ -376,7 +381,7 @@ export function AdminDashboard() {
           ) : (
             <div className="bg-white rounded-2xl shadow-sm overflow-hidden divide-y divide-gray-50">
               {restaurants
-                .filter(r => listFilter === 'all' || (listFilter === 'hidden') === !!r.hidden_by_admin)
+                .filter(STORE_FILTERS.find(f => f.key === listFilter)!.test)
                 .map((r, idx) => {
                 const status = STATUS_META[r.subscription_status] ?? STATUS_META.trial;
                 const isTrial = (r.subscription_status ?? 'trial') === 'trial';
@@ -386,7 +391,7 @@ export function AdminDashboard() {
 
                 return (
                   <div key={r.id} style={{ animationDelay: `${idx * 30}ms` }}
-                    className="px-4 py-3 flex items-center gap-3 animate-fade-in-up">
+                    className="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 animate-fade-in-up">
 
                     {/* Status dot + info */}
                     <div className="flex-1 min-w-0">
@@ -418,10 +423,16 @@ export function AdminDashboard() {
                           </span>
                         )}
                       </div>
+                      <p className={`flex items-center gap-1 mt-0.5 ml-4 text-[11px] font-semibold ${r.mp_oauth_connected ? 'text-[#1b7a3a]' : 'text-[#777]'}`}>
+                        <CreditCard size={10} className="shrink-0" />
+                        {r.mp_oauth_connected
+                          ? `Mercado Pago conectado${r.mp_connected_at ? ` em ${formatDate(r.mp_connected_at)}` : ''}`
+                          : 'Mercado Pago não conectado'}
+                      </p>
                     </div>
 
                     {/* Ações */}
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0 ml-4 sm:ml-0">
                       <button
                         onClick={() => setFeaturingId(r.id)} disabled={busyId === r.id}
                         title="Impulsionar (destaque)" aria-label="Impulsionar loja"
