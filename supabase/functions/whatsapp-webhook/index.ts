@@ -116,7 +116,7 @@ function openNow(l: any, now = new Date()): boolean {
 
 const LINK_JOB = `Seu trabalho é tirar dúvidas sobre a loja e levar o cliente a fazer o pedido pelo link. O pedido e o pagamento acontecem só no link: você não anota pedido, não recebe pagamento e não confirma reserva na conversa. Quando o cliente disser o que quer, confirme os itens e preços do cardápio e mande o link.`;
 
-const ORDER_JOB = `Seu trabalho é tirar dúvidas e fechar o pedido do cliente aqui na conversa. Se ele preferir fazer sozinho ou pagar com cartão, mande o link.
+const ORDER_JOB = `Seu trabalho é tirar dúvidas e fechar o pedido do cliente aqui na conversa. Dê preferência ao link: quando o cliente mostrar que quer pedir e o link ainda não apareceu na conversa, convide a pedir por ele (é rápido, dá para acompanhar o pedido e pagar com Pix ou cartão) e diga que também pode pedir por aqui. Convide uma vez só: se ele continuar o pedido na conversa, siga normalmente, sem insistir.
 
 Como fechar um pedido:
 1. Descubra o que falta: itens e quantidades, as escolhas obrigatórias de cada item (as que pedem pelo menos 1), o nome do cliente, o endereço de entrega com rua, número e bairro, e a forma de pagamento. Pergunte só o que ainda não foi dito, juntando as perguntas em uma mensagem. Não escolha opção pelo cliente.
@@ -223,7 +223,7 @@ async function think(ctx: any, history: Msg[], run: Run): Promise<Answer> {
     orders.length ? `Pedidos recentes deste cliente nesta loja:\n${orders.join('\n')}`
       : 'Não há pedido recente ligado a este número. Se perguntarem de um pedido, oriente a ver em "Meus pedidos" no PaPum ou chame uma pessoa.',
     ctx.retomada && 'Uma pessoa da loja falou com o cliente e devolveu a conversa para você. Continue de onde parou: o que ela já confirmou vale, não pergunte de novo e não cumprimente.',
-    ctx.foto && `Você tem a foto do cardápio de hoje. Quando o cliente pedir o cardápio, mande com a ferramenta enviar_cardapio em vez de listar tudo por escrito. Só a ferramenta manda a foto: nunca escreva que mandou sem usá-la. Uma mensagem sua "${MENU_SENT}" é a foto que já foi. Se a foto e os dados da loja forem diferentes, valem os dados da loja.`,
+    ctx.foto && `Você tem a foto do cardápio de hoje. Quando o cliente pedir o cardápio, mande com a ferramenta enviar_cardapio em vez de listar tudo por escrito. Só a ferramenta manda a foto: nunca escreva que mandou sem usá-la. Uma mensagem sua que começa com "${MENU_SENT}" é a foto que já foi. Se a foto e os dados da loja forem diferentes, valem os dados da loja.`,
     ctx.cliente && `Nome do cliente no WhatsApp: ${String(ctx.cliente).slice(0, 80)}.`,
     ctx.endereco_anterior && `Endereço do último pedido dele: ${ctx.endereco_anterior}. Confirme se é o mesmo antes de usar.`,
     ctx.rascunho && `Há um pedido montado de ${brl(ctx.rascunho.total)} esperando a confirmação do cliente.`,
@@ -269,11 +269,11 @@ const PIX_MINUTES = 30;
 const ASK = 'Está tudo certo? Responda *sim* para confirmar.';
 
 /** Manda um texto (ou uma foto, pelo endereço dela) no WhatsApp e guarda na conversa. Devolve o erro da Meta, se houver. */
-async function sendText(db: SupabaseClient, to: Target, text: string, photo?: string): Promise<{ code?: number } | null> {
+async function sendText(db: SupabaseClient, to: Target, text: string, photo?: string, caption?: string): Promise<{ code?: number } | null> {
   const res = await fetch(`https://graph.facebook.com/${VERSION}/${to.phoneId}/messages`, {
     method: 'POST', headers: { Authorization: `Bearer ${to.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: to.customer,
-      ...(photo ? { type: 'image', image: { link: photo } } : { type: 'text', text: { body: text, preview_url: true } }) }),
+      ...(photo ? { type: 'image', image: { link: photo, caption } } : { type: 'text', text: { body: text, preview_url: true } }) }),
   });
   const sent = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -284,7 +284,7 @@ async function sendText(db: SupabaseClient, to: Target, text: string, photo?: st
     }
     return sent?.error ?? {};
   }
-  const { error } = await db.rpc('wa_log_message', { p_restaurant: to.restaurantId, p_customer: to.customer, p_name: null, p_wa_id: sent?.messages?.[0]?.id ?? null, p_author: 'bot', p_kind: photo ? 'image' : 'text', p_body: text });
+  const { error } = await db.rpc('wa_log_message', { p_restaurant: to.restaurantId, p_customer: to.customer, p_name: null, p_wa_id: sent?.messages?.[0]?.id ?? null, p_author: 'bot', p_kind: photo ? 'image' : 'text', p_body: caption ? `${text}\n${caption}` : text });
   if (error) console.error('mensagem enviada, mas não guardada:', error);
   return null;
 }
@@ -500,8 +500,9 @@ function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageI
     if (await paused(db, conversation)) return { send: [] }; // alguém da loja assumiu
 
     if (name === 'enviar_cardapio') {
-      if (!ctx.foto || await sendText(db, to, MENU_SENT, ctx.foto)) return { back: 'A foto não foi enviada. Mande o cardápio por escrito, com os preços, e o link.', error: true };
-      return { back: 'Foto enviada. Agora escreva só uma ou duas frases curtas, perguntando o que o cliente quer. Não repita o cardápio.' };
+      if (!ctx.foto || await sendText(db, to, MENU_SENT, ctx.foto,
+        `😋 Cardápio de hoje!\n\n👉 Peça pelo nosso site, é rápido e você acompanha o pedido:\n${APP_URL}/restaurantes/${ctx.loja.id}`)) return { back: 'A foto não foi enviada. Mande o cardápio por escrito, com os preços, e o link.', error: true };
+      return { back: 'Foto enviada, com o link para pedir na legenda. Agora escreva só uma ou duas frases curtas: convide o cliente a escolher e fechar o pedido pelo link da foto, e diga que, se preferir, pode pedir por aqui mesmo. Não repita o cardápio nem o link, e não pergunte endereço ou pagamento ainda.' };
     }
 
     if (name === 'montar_pedido') {
