@@ -3,6 +3,7 @@ import { Bot, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase, invokeFunction } from '../../lib/supabase';
 import { translateError } from '../../lib/errorMessages';
+import { MenuPhotos } from '../MenuPhotos';
 
 type Row = { restaurant_id: string; name: string; platform_paid: boolean; paid_until: string | null; status: string; phone: string | null; error: string | null; replies: number };
 const day = (d: string) => new Date(d).toLocaleDateString('pt-BR');
@@ -18,6 +19,7 @@ export function ChatbotAdmin() {
   const [busy, setBusy] = useState(false);
   // Robô ligado por loja. null = falta rodar o supabase-admin-ligar-robo.sql.
   const [on, setOn] = useState<Record<string, boolean> | null>(null);
+  const [photosOf, setPhotosOf] = useState('');
   const [store, setStore] = useState('');
   const [days, setDays] = useState('30');
   const [phoneId, setPhoneId] = useState('');
@@ -110,7 +112,8 @@ export function ChatbotAdmin() {
                 const [label, cls] = !paid ? ['Vencido', 'bg-gray-100 text-[#555]'] : !r.platform_paid ? ['PaPum em atraso', 'bg-[#fff7dc] text-[#6b4e00]']
                   : r.status === 'connected' ? isOff ? ['Desligado', 'bg-gray-100 text-[#555]'] : ['Atendendo', 'bg-[#e6f6ea] text-[#1b7a3a]'] : r.status === 'error' ? ['Conexão caiu', 'bg-red-50 text-red-700'] : ['Falta conectar', 'bg-[#fff7dc] text-[#6b4e00]'];
                 return (
-                  <div key={r.restaurant_id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div key={r.restaurant_id} className="py-2.5">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="min-w-0"><span className="block text-sm font-semibold text-[#1a1a1a] truncate">{r.name}</span>
                       <span className="block text-xs text-[#666]">{[r.phone, r.paid_until && `até ${day(r.paid_until)}`, `${r.replies} respostas no mês`].filter(Boolean).join(' · ')}</span></span>
                     <span className="flex items-center gap-2 shrink-0">
@@ -120,6 +123,13 @@ export function ChatbotAdmin() {
                           className="h-10 px-3 rounded-xl border border-gray-300 bg-white text-sm font-bold text-[#1a1a1a] disabled:opacity-50">{isOff ? 'Ligar' : 'Desligar'}</button>
                       )}
                     </span>
+                  </div>
+                  {r.status === 'connected' && (
+                    <details className="mt-1" onToggle={e => { if (e.currentTarget.open) setPhotosOf(r.restaurant_id); }}>
+                      <summary className="py-2 text-sm font-semibold text-[#d90b12] cursor-pointer">Foto do cardápio</summary>
+                      {photosOf === r.restaurant_id && <div className="pb-2"><MenuPhotos restaurantId={r.restaurant_id} /></div>}
+                    </details>
+                  )}
                   </div>
                 );
               })}

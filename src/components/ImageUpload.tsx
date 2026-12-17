@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 
 /** Reduz a foto no próprio aparelho (máx. 1200px, WebP): carrega muito mais rápido no app. */
-export async function compressImage(file: File, maxSide = 1200, quality = 0.82): Promise<Blob> {
+export async function compressImage(file: File, maxSide = 1200, quality = 0.82, type = 'image/webp'): Promise<Blob> {
+  const jpeg = type === 'image/jpeg';
   if (file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
   try {
     const bitmap = await createImageBitmap(file);
@@ -13,9 +14,12 @@ export async function compressImage(file: File, maxSide = 1200, quality = 0.82):
     const h = Math.round(bitmap.height * scale);
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, w, h);
+    const g = canvas.getContext('2d')!;
+    if (jpeg) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } // JPG não tem transparência
+    g.drawImage(bitmap, 0, 0, w, h);
     bitmap.close?.();
-    const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/webp', quality));
+    const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, type, quality));
+    if (jpeg) return blob ?? file;
     // Usa a versão menor só se realmente ficou menor (e o navegador gerou WebP).
     return blob && blob.type === 'image/webp' && blob.size < file.size ? blob : file;
   } catch {
@@ -30,6 +34,7 @@ interface ImageUploadProps {
   folder?: string;         // pasta dentro do bucket (ex: "restaurantes", "cardapio")
   aspectRatio?: string;    // mantido por compatibilidade (não usado no novo layout compacto)
   label?: string | null;   // título acima da caixa (null = sem título)
+  jpeg?: boolean;          // guarda em JPG e maior: o WhatsApp não aceita WebP
 }
 
 const canReadClipboard = typeof navigator !== 'undefined' && !!navigator.clipboard && 'read' in navigator.clipboard;
@@ -43,7 +48,7 @@ function imageFrom(data: DataTransfer | null): File | null {
   return Array.from(data.files ?? []).find(f => f.type.startsWith('image/')) ?? null;
 }
 
-export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral', label = 'Foto' }: ImageUploadProps) {
+export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral', label = 'Foto', jpeg }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -57,8 +62,9 @@ export function ImageUpload({ currentUrl, onUpload, onRemove, folder = 'geral', 
     setError('');
     setUploading(true);
     try {
-      const body = await compressImage(file);
-      const ext = body.type === 'image/webp' ? 'webp' : (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      const body = jpeg ? await compressImage(file, 1600, 0.88, 'image/jpeg') : await compressImage(file);
+      if (jpeg && !['image/jpeg', 'image/png'].includes(body.type)) { setError('Não consegui abrir essa foto. Envie em JPG ou PNG.'); return; }
+      const ext = body.type === 'image/webp' ? 'webp' : body.type === 'image/jpeg' ? 'jpg' : (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
       const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
       const { error: uploadError } = await supabase.storage

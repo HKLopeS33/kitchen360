@@ -8,6 +8,7 @@ import { PixPayment, type PixData } from './PixPayment';
 import { CardPaymentForm, type CardFormData } from './CardPaymentForm';
 import { cardResultMessage } from '../helpers/cardPayment';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
+import { MenuPhotos } from './MenuPhotos';
 import { loadMeta, openSignup, SignupCancelled } from '../helpers/metaSignup';
 
 export interface ChatbotState {
@@ -130,6 +131,8 @@ export function ChatbotCard({ restaurantId, email }: { restaurantId: string; ema
               {st.unread > 0 && <span className="min-w-6 h-6 px-1.5 rounded-full bg-[#d90b12] text-white text-xs font-bold flex items-center justify-center">{st.unread}</span>}
               <ChevronRight size={16} className="text-[#888]" />
             </Link>
+
+            <MenuPhotos restaurantId={restaurantId} />
 
             <div>
               <label htmlFor="bot-extra" className="text-sm font-semibold text-[#1a1a1a]">O que mais o robô precisa saber?</label>

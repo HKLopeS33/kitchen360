@@ -43,6 +43,7 @@ async function validSignature(raw: string, header: string, secret: string) {
 }
 
 const MIC = '🎤', AUDIO_WAITING = '[áudio]', AUDIO_FAIL = '[áudio que não deu para ouvir]';
+const MENU_SENT = '📷 Foto do cardápio de hoje'; // como a foto aparece no painel da loja
 const KIND_LABEL: Record<string, string> = {
   audio: AUDIO_WAITING, image: '[imagem]', video: '[vídeo]', document: '[documento]', sticker: '[figurinha]',
   location: '[localização]', contacts: '[contato]', order: '[pedido pelo catálogo do WhatsApp]',
@@ -162,6 +163,12 @@ const TOOLS: Anthropic.Tool[] = [{
   },
 }];
 
+const MENU_TOOL: Anthropic.Tool = {
+  name: 'enviar_cardapio',
+  description: 'Manda ao cliente a foto do cardápio de hoje. Use quando ele pedir o cardápio, o menu, ou perguntar o que tem hoje, e a foto ainda não foi mandada hoje nesta conversa, ou ele pedir de novo.',
+  strict: true, input_schema: { type: 'object', additionalProperties: false, required: [], properties: {} },
+};
+
 const ORDER_TOOLS: Anthropic.Tool[] = [{
   name: 'montar_pedido',
   description: 'Calcula o pedido e manda ao cliente o resumo com o total, para ele confirmar. Não cria o pedido. Use quando já souber itens, escolhas obrigatórias, nome, endereço e pagamento. Mande sempre o pedido inteiro.',
@@ -215,6 +222,7 @@ async function think(ctx: any, history: Msg[], run: Run): Promise<Answer> {
     `Agora: ${now}. A loja está ${openNow(ctx.loja) ? 'ABERTA' : 'FECHADA'}.`,
     orders.length ? `Pedidos recentes deste cliente nesta loja:\n${orders.join('\n')}`
       : 'Não há pedido recente ligado a este número. Se perguntarem de um pedido, oriente a ver em "Meus pedidos" no PaPum ou chame uma pessoa.',
+    ctx.foto && `Você tem a foto do cardápio de hoje. Quando o cliente pedir o cardápio, mande com a ferramenta enviar_cardapio em vez de listar tudo por escrito. Só a ferramenta manda a foto: nunca escreva que mandou sem usá-la. Uma mensagem sua "${MENU_SENT}" é a foto que já foi. Se a foto e os dados da loja forem diferentes, valem os dados da loja.`,
     ctx.cliente && `Nome do cliente no WhatsApp: ${String(ctx.cliente).slice(0, 80)}.`,
     ctx.endereco_anterior && `Endereço do último pedido dele: ${ctx.endereco_anterior}. Confirme se é o mesmo antes de usar.`,
     ctx.rascunho && `Há um pedido montado de ${brl(ctx.rascunho.total)} esperando a confirmação do cliente.`,
@@ -225,7 +233,7 @@ async function think(ctx: any, history: Msg[], run: Run): Promise<Answer> {
     const res = await client.messages.create({
       model: MODEL, max_tokens: 3000, output_config: { effort: 'low' },
       system: [{ type: 'text', text: `${rules(order)}\n\n<dados_da_loja>\n${storeInfo(ctx)}\n</dados_da_loja>`, cache_control: { type: 'ephemeral' } }],
-      tools: order ? [...TOOLS, ...ORDER_TOOLS] : TOOLS, messages,
+      tools: [...TOOLS, ...(order ? ORDER_TOOLS : []), ...(ctx.foto ? [MENU_TOOL] : [])], messages,
     });
     console.log('ia', JSON.stringify({ model: res.model, stop: res.stop_reason, usage: res.usage }));
     const text = res.content.filter((b): b is Anthropic.TextBlock => b.type === 'text').map(b => b.text).join('\n').trim();
@@ -259,11 +267,12 @@ const ORDER_COLS = 'id, order_number, restaurant_id, client_name, client_phone, 
 const PIX_MINUTES = 30;
 const ASK = 'Está tudo certo? Responda *sim* para confirmar.';
 
-/** Manda um texto no WhatsApp e guarda na conversa. Devolve o erro da Meta, se houver. */
-async function sendText(db: SupabaseClient, to: Target, text: string): Promise<{ code?: number } | null> {
+/** Manda um texto (ou uma foto, pelo endereço dela) no WhatsApp e guarda na conversa. Devolve o erro da Meta, se houver. */
+async function sendText(db: SupabaseClient, to: Target, text: string, photo?: string): Promise<{ code?: number } | null> {
   const res = await fetch(`https://graph.facebook.com/${VERSION}/${to.phoneId}/messages`, {
     method: 'POST', headers: { Authorization: `Bearer ${to.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: to.customer, type: 'text', text: { body: text, preview_url: true } }),
+    body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: to.customer,
+      ...(photo ? { type: 'image', image: { link: photo } } : { type: 'text', text: { body: text, preview_url: true } }) }),
   });
   const sent = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -274,7 +283,7 @@ async function sendText(db: SupabaseClient, to: Target, text: string): Promise<{
     }
     return sent?.error ?? {};
   }
-  const { error } = await db.rpc('wa_log_message', { p_restaurant: to.restaurantId, p_customer: to.customer, p_name: null, p_wa_id: sent?.messages?.[0]?.id ?? null, p_author: 'bot', p_kind: 'text', p_body: text });
+  const { error } = await db.rpc('wa_log_message', { p_restaurant: to.restaurantId, p_customer: to.customer, p_name: null, p_wa_id: sent?.messages?.[0]?.id ?? null, p_author: 'bot', p_kind: photo ? 'image' : 'text', p_body: text });
   if (error) console.error('mensagem enviada, mas não guardada:', error);
   return null;
 }
@@ -469,9 +478,17 @@ async function paused(db: SupabaseClient, conversation: string) {
   return !!data?.bot_paused_until && new Date(data.bot_paused_until) > new Date();
 }
 
+/** Foto do cardápio de hoje (horário de Recife), se a loja escolheu uma. Sem o SQL novo, segue sem foto. */
+async function menuPhoto(db: SupabaseClient, restaurantId: string): Promise<string | null> {
+  const { data, error } = await db.from('whatsapp_bots').select('menu_photos').eq('restaurant_id', restaurantId).maybeSingle();
+  if (error) { console.log('sem foto do cardápio:', error.message); return null; }
+  const p = data?.menu_photos as Record<string, string> | null;
+  return p?.[String(new Date(Date.now() - 3 * 3600 * 1000).getUTCDay())] ?? p?.all ?? null;
+}
+
 /** O que cada ferramenta de pedido faz de verdade. */
 // deno-lint-ignore no-explicit-any
-function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageId: string, history: Msg[]): Run {
+function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageId: string, history: Msg[], to: Target): Run {
   const openOrder = async () => {
     const { data } = await db.from('orders').select(ORDER_COLS).eq('wa_conversation_id', conversation).eq('status', 'awaiting_payment').order('created_at', { ascending: false }).limit(1).maybeSingle();
     return data as Order | null;
@@ -480,6 +497,11 @@ function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageI
     // deno-lint-ignore no-explicit-any
     const i = raw as any;
     if (await paused(db, conversation)) return { send: [] }; // alguém da loja assumiu
+
+    if (name === 'enviar_cardapio') {
+      if (!ctx.foto || await sendText(db, to, MENU_SENT, ctx.foto)) return { back: 'A foto não foi enviada. Mande o cardápio por escrito, com os preços, e o link.', error: true };
+      return { back: 'Foto enviada. Agora escreva só uma ou duas frases curtas, perguntando o que o cliente quer. Não repita o cardápio.' };
+    }
 
     if (name === 'montar_pedido') {
       const items = readItems(ctx, i.itens ?? []);
@@ -612,17 +634,19 @@ async function reply(db: SupabaseClient, restaurantId: string, conversation: str
     }
     return;
   }
-  const [{ data: ctx }, { data: bot }, { data: secret }, { data: conv }] = await Promise.all([
+  const [{ data: ctx }, { data: bot }, { data: secret }, { data: conv }, foto] = await Promise.all([
     db.rpc('wa_bot_context', { p_conversation: conversation }),
     db.from('whatsapp_bots').select('phone_number_id').eq('restaurant_id', restaurantId).maybeSingle(),
     db.from('whatsapp_bot_secrets').select('access_token').eq('restaurant_id', restaurantId).maybeSingle(),
     db.from('wa_conversations').select('customer').eq('id', conversation).maybeSingle(),
+    menuPhoto(db, restaurantId),
   ]);
   if (!ctx || !bot?.phone_number_id || !secret?.access_token || !conv) { console.error('faltam dados para responder', conversation); return; }
 
+  ctx.foto = foto;
   const to: Target = { restaurantId, customer: conv.customer, phoneId: bot.phone_number_id, token: secret.access_token };
   let out: Answer;
-  try { out = await think(ctx, history, orderTools(db, ctx, conversation, messageId, history)); }
+  try { out = await think(ctx, history, orderTools(db, ctx, conversation, messageId, history, to)); }
   catch (e) {
     console.error('IA falhou:', e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
     out = { text: '', handoff: 'O robô está com problema para responder. Atenda este cliente.' };
