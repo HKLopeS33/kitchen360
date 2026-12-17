@@ -16,18 +16,22 @@ export function ChatbotAdmin() {
   const [limit, setLimit] = useState('');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Robô ligado por loja. null = falta rodar o supabase-admin-ligar-robo.sql.
+  const [on, setOn] = useState<Record<string, boolean> | null>(null);
   const [store, setStore] = useState('');
   const [days, setDays] = useState('30');
   const [phoneId, setPhoneId] = useState('');
   const [wabaId, setWabaId] = useState('');
 
   async function load() {
-    const [list, cfg] = await Promise.all([
+    const [list, cfg, sw] = await Promise.all([
       supabase.rpc('admin_chatbots'),
       supabase.from('app_settings').select('key, value').in('key', ['chatbot_fee', 'chatbot_monthly_limit', 'chatbot_open']),
+      supabase.rpc('admin_chatbot_switches'),
     ]);
     if (list.error) { setMissing(true); return; }
     setMissing(false); setRows((list.data ?? []) as Row[]);
+    setOn(sw.error ? null : Object.fromEntries(((sw.data ?? []) as { restaurant_id: string; enabled: boolean }[]).map(x => [x.restaurant_id, x.enabled])));
     const get = (k: string) => cfg.data?.find(x => x.key === k)?.value ?? '';
     setFee(get('chatbot_fee').replace('.', ',')); setLimit(get('chatbot_monthly_limit')); setOpen(get('chatbot_open') === 'true');
   }
@@ -50,6 +54,16 @@ export function ChatbotAdmin() {
     setBusy(false);
     if (error) { toast.error(translateError(error)); return; }
     setOpen(!open); toast.success(open ? 'Vendas fechadas.' : 'Vendas abertas.');
+  }
+  async function toggleBot(r: Row) {
+    if (!on) { toast.error('Rode o supabase-admin-ligar-robo.sql no SQL Editor para usar este botão.'); return; }
+    const next = on[r.restaurant_id] === false;
+    if (!next && !confirm(`Desligar o robô de ${r.name}? Ele para de responder os clientes até você ligar de novo. O número continua conectado.`)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_set_chatbot', { p_restaurant: r.restaurant_id, p_enabled: next });
+    setBusy(false);
+    if (error) { toast.error(translateError(error)); return; }
+    toast.success(next ? 'Robô ligado.' : 'Robô desligado.'); void load();
   }
   async function grant() {
     const n = Number(days), s = rows?.find(r => r.restaurant_id === store);
@@ -92,13 +106,20 @@ export function ChatbotAdmin() {
               {using.length === 0 && <p className="text-sm text-[#666]">Nenhuma loja ativou o chatbot ainda.</p>}
               {using.map(r => {
                 const paid = !!r.paid_until && new Date(r.paid_until) > new Date();
+                const isOff = on?.[r.restaurant_id] === false;
                 const [label, cls] = !paid ? ['Vencido', 'bg-gray-100 text-[#555]'] : !r.platform_paid ? ['PaPum em atraso', 'bg-[#fff7dc] text-[#6b4e00]']
-                  : r.status === 'connected' ? ['Atendendo', 'bg-[#e6f6ea] text-[#1b7a3a]'] : r.status === 'error' ? ['Conexão caiu', 'bg-red-50 text-red-700'] : ['Falta conectar', 'bg-[#fff7dc] text-[#6b4e00]'];
+                  : r.status === 'connected' ? isOff ? ['Desligado', 'bg-gray-100 text-[#555]'] : ['Atendendo', 'bg-[#e6f6ea] text-[#1b7a3a]'] : r.status === 'error' ? ['Conexão caiu', 'bg-red-50 text-red-700'] : ['Falta conectar', 'bg-[#fff7dc] text-[#6b4e00]'];
                 return (
                   <div key={r.restaurant_id} className="py-2.5 flex items-center justify-between gap-3">
                     <span className="min-w-0"><span className="block text-sm font-semibold text-[#1a1a1a] truncate">{r.name}</span>
                       <span className="block text-xs text-[#666]">{[r.phone, r.paid_until && `até ${day(r.paid_until)}`, `${r.replies} respostas no mês`].filter(Boolean).join(' · ')}</span></span>
-                    <span className={`text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${cls}`}>{label}</span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      <span className={`text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${cls}`}>{label}</span>
+                      {r.status === 'connected' && (
+                        <button onClick={() => void toggleBot(r)} disabled={busy} aria-label={`${isOff ? 'Ligar' : 'Desligar'} o robô de ${r.name}`}
+                          className="h-10 px-3 rounded-xl border border-gray-300 bg-white text-sm font-bold text-[#1a1a1a] disabled:opacity-50">{isOff ? 'Ligar' : 'Desligar'}</button>
+                      )}
+                    </span>
                   </div>
                 );
               })}
