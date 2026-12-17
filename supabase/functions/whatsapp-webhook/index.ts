@@ -222,6 +222,7 @@ async function think(ctx: any, history: Msg[], run: Run): Promise<Answer> {
     `Agora: ${now}. A loja está ${openNow(ctx.loja) ? 'ABERTA' : 'FECHADA'}.`,
     orders.length ? `Pedidos recentes deste cliente nesta loja:\n${orders.join('\n')}`
       : 'Não há pedido recente ligado a este número. Se perguntarem de um pedido, oriente a ver em "Meus pedidos" no PaPum ou chame uma pessoa.',
+    ctx.retomada && 'Uma pessoa da loja falou com o cliente e devolveu a conversa para você. Continue de onde parou: o que ela já confirmou vale, não pergunte de novo e não cumprimente.',
     ctx.foto && `Você tem a foto do cardápio de hoje. Quando o cliente pedir o cardápio, mande com a ferramenta enviar_cardapio em vez de listar tudo por escrito. Só a ferramenta manda a foto: nunca escreva que mandou sem usá-la. Uma mensagem sua "${MENU_SENT}" é a foto que já foi. Se a foto e os dados da loja forem diferentes, valem os dados da loja.`,
     ctx.cliente && `Nome do cliente no WhatsApp: ${String(ctx.cliente).slice(0, 80)}.`,
     ctx.endereco_anterior && `Endereço do último pedido dele: ${ctx.endereco_anterior}. Confirme se é o mesmo antes de usar.`,
@@ -608,8 +609,8 @@ async function hear(db: SupabaseClient, restaurantId: string, conversation: stri
 
 const HANDOFF_TEXT = 'Vou chamar uma pessoa da loja para te ajudar. Ela responde por aqui assim que puder. 🙂';
 
-async function reply(db: SupabaseClient, restaurantId: string, conversation: string, messageId: string) {
-  await new Promise(r => setTimeout(r, WAIT_MS));
+async function reply(db: SupabaseClient, restaurantId: string, conversation: string, messageId: string, resumed = false) {
+  if (!resumed) await new Promise(r => setTimeout(r, WAIT_MS));
   const read = async () => {
     const { data } = await db.from('wa_messages').select('id, author, body, created_at').eq('conversation_id', conversation).order('created_at', { ascending: false }).limit(20);
     return ((data ?? []) as (Msg & { created_at: string })[]).reverse();
@@ -644,6 +645,7 @@ async function reply(db: SupabaseClient, restaurantId: string, conversation: str
   if (!ctx || !bot?.phone_number_id || !secret?.access_token || !conv) { console.error('faltam dados para responder', conversation); return; }
 
   ctx.foto = foto;
+  ctx.retomada = resumed;
   const to: Target = { restaurantId, customer: conv.customer, phoneId: bot.phone_number_id, token: secret.access_token };
   let out: Answer;
   try { out = await think(ctx, history, orderTools(db, ctx, conversation, messageId, history, to)); }
@@ -663,6 +665,15 @@ async function reply(db: SupabaseClient, restaurantId: string, conversation: str
     }
   }
   if (out.handoff) await db.rpc('wa_handoff', { p_conversation: conversation, p_reason: out.handoff });
+}
+
+/** A loja tocou em "Devolver ao robô": responde a mensagem do cliente que ficou esperando. */
+async function resume(db: SupabaseClient, conversation: string) {
+  const [{ data: c }, { data: last }] = await Promise.all([
+    db.from('wa_conversations').select('restaurant_id').eq('id', conversation).maybeSingle(),
+    db.from('wa_messages').select('id, author').eq('conversation_id', conversation).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (c && last?.author === 'customer') await reply(db, c.restaurant_id, conversation, last.id, true);
 }
 
 // deno-lint-ignore no-explicit-any
@@ -728,6 +739,14 @@ Deno.serve(async (req) => {
   if (cron) {
     const { data } = await db.from('platform_secrets').select('value').eq('key', 'cron_secret').maybeSingle();
     if (!data?.value || data.value !== cron) return new Response('forbidden', { status: 403 });
+    const { resume: conversation } = await req.json().catch(() => ({}));
+    if (typeof conversation === 'string' && conversation) {
+      const job = resume(db, conversation).catch(e => console.error('retomar conversa:', e));
+      // deno-lint-ignore no-explicit-any
+      const rt = (globalThis as any).EdgeRuntime;
+      if (rt?.waitUntil) rt.waitUntil(job); else await job;
+      return new Response('ok');
+    }
     await checkPix(db);
     await sendNotices(db);
     return new Response('ok');
