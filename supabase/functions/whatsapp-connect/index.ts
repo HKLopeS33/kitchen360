@@ -40,10 +40,19 @@ async function graph(path: string, token: string, body?: unknown, method?: strin
   return { ok: res.ok, data, message: String(data?.error?.message ?? '') };
 }
 
+/** O título do erro da Meta costuma ser genérico ("Invalid parameter"); o motivo vem nos outros campos. */
+// deno-lint-ignore no-explicit-any
+function metaReason(data: any): string {
+  const e = data?.error ?? {};
+  const parts = [e.message, e.error_user_title, e.error_user_msg, e.error_data?.details].map(x => typeof x === 'string' ? x.trim() : '').filter(Boolean);
+  const code = e.code ? ` (código ${e.code}${e.error_subcode ? `/${e.error_subcode}` : ''})` : '';
+  return `${[...new Set(parts)].join(' - ').slice(0, 400) || 'tente de novo'}${code}`;
+}
+
 /** Erro do cadastro manual: a Meta responde em inglês quando o ID é de outra coisa (Página, usuário) ou o token não tem acesso. */
-const wabaError = (m: string) => /does not exist|missing permissions|nonexisting field|subscribed_fields|unsupported (get|post) request/i.test(m)
+const wabaError = (step: string, r: { data: unknown; message: string }) => /does not exist|missing permissions|nonexisting field|subscribed_fields|unsupported (get|post) request/i.test(r.message)
   ? 'O ID da conta do WhatsApp não é de uma conta do WhatsApp, ou o token (WHATSAPP_ACCESS_TOKEN) não tem acesso a ela. Pegue o ID em Configurações da empresa > Contas > Contas do WhatsApp.'
-  : `A Meta não aceitou: ${m || 'tente de novo'}`;
+  : `A Meta não aceitou ${step}: ${metaReason(r.data)}`;
 
 type Phone = { id: string; display_phone_number?: string; verified_name?: string };
 
@@ -94,7 +103,7 @@ Deno.serve(async (req) => {
       if (await takenByOther(r.id, body.phoneNumberId)) return ok({ error: 'Este número já está conectado em outra loja.' });
       // O número precisa ser mesmo desta conta do WhatsApp.
       const list = await graph(`${body.wabaId}/phone_numbers?fields=id,display_phone_number,verified_name,platform_type&limit=100`, token);
-      if (!list.ok) return ok({ error: wabaError(list.message) });
+      if (!list.ok) return ok({ error: wabaError('ao ler os números da conta', list) });
       const phone = ((list.data?.data ?? []) as (Phone & { platform_type?: string })[]).find(x => x.id === body.phoneNumberId);
       if (!phone) return ok({ error: 'Este número não está nessa conta do WhatsApp. Confira os dois números de identificação.' });
       const { data: old } = await db.from('whatsapp_bot_secrets').select('pin').eq('restaurant_id', r.id).maybeSingle();
@@ -103,10 +112,12 @@ Deno.serve(async (req) => {
       if (phone.platform_type !== 'CLOUD_API') {
         pin = pin ?? String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
         const reg = await graph(`${phone.id}/register`, token, { messaging_product: 'whatsapp', pin });
-        if (!reg.ok) return ok({ error: `A Meta não registrou o número: ${reg.message || 'tente de novo'}` });
+        if (!reg.ok) return ok({ error: `A Meta não registrou o número: ${metaReason(reg.data)}` });
       }
-      const sub = await graph(`${body.wabaId}/subscribed_apps`, token, {});
-      if (!sub.ok) return ok({ error: wabaError(sub.message) });
+      let sub = await graph(`${body.wabaId}/subscribed_apps`, token, {});
+      // A documentação da Meta faz esta chamada sem corpo: tenta assim antes de desistir.
+      if (!sub.ok) sub = await graph(`${body.wabaId}/subscribed_apps`, token, undefined, 'POST');
+      if (!sub.ok) return ok({ error: wabaError('ao ligar o robô à conta', sub) });
       await save(r.id, body.wabaId, { id: phone.id, display_phone_number: phone.display_phone_number, verified_name: phone.verified_name }, token, undefined, pin, false);
       return ok({ connected: true });
     }
