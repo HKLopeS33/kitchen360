@@ -42,3 +42,9 @@ export const METHOD_LABEL: Record<string, string> = {
   pix: 'Pix', card: 'Cartão', credit_card: 'Cartão', debit_card: 'Débito', cash: 'Dinheiro', later: 'Paga na saída',
 };
 export const methodLabel = (o: Pick<Order, 'payment_method'>) => METHOD_LABEL[o.payment_method ?? ''] ?? 'Outros';
+
+/** Desconto dado no pedido inteiro (cupom com código ou primeiro pedido). */
+export function orderDiscount(o: Pick<Order, 'items' | 'total' | 'delivery_fee'>) {
+  const d = o.items.reduce((t, i) => t + i.price * i.quantity, 0) + Number(o.delivery_fee ?? 0) - Number(o.total);
+  return d > 0.009 ? d : 0;
+}

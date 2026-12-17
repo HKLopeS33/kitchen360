@@ -79,7 +79,20 @@ export function useCoupons(restaurantId: string | null, all = false) {
     await fetch();
   };
 
-  return { coupons, loading, missing, request, decide, offer, respond, end, refetch: fetch };
+  /** Admin: altera o cupom de item. true = a loja precisa aceitar de novo. */
+  const edit = async (id: string, v: { percent: number; uses: number; platformPercent: number }) => {
+    const { data, error } = await supabase.rpc('admin_edit_item_coupon', { p_coupon: id, p_percent: v.percent, p_uses: v.uses, p_platform: v.platformPercent });
+    if (error) throw new Error(/admin_edit_item_coupon/.test(error.message) ? 'Rode o arquivo supabase-cupom-codigo.sql no Supabase.' : error.message);
+    await fetch();
+    return data === 'offered';
+  };
+  const adminEnd = async (id: string) => {
+    const { error } = await supabase.rpc('admin_end_item_coupon', { p_coupon: id });
+    if (error) throw new Error(/admin_end_item_coupon/.test(error.message) ? 'Rode o arquivo supabase-cupom-codigo.sql no Supabase.' : error.message);
+    await fetch();
+  };
+
+  return { coupons, loading, missing, edit, adminEnd, request, decide, offer, respond, end, refetch: fetch };
 }
 
 /** Cupons ativos da loja, por item (para o cardápio do cliente). */

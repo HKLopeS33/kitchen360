@@ -15,6 +15,8 @@ import { invokeFunction } from '../lib/supabase';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
 import { useSavedAddresses } from '../helpers/savedAddresses';
 import { useFirstOrderOffer, firstOrderDiscount } from '../helpers/firstOrder';
+import { codeDiscount, type AppliedCode } from '../helpers/discountCodes';
+import { CodeField } from '../components/CodeField';
 import { useCourierFeeQuote } from '../helpers/couriers';
 import { ChangeField, readChange } from '../components/Cash';
 
@@ -36,11 +38,18 @@ export function Cart() {
   const shippingRule = useShippingRule(restaurantId);
   const freeShipping = shippingStatus(shippingRule, totalPrice).free;
   const firstOffer = useFirstOrderOffer(user?.id ?? 'anon');
-  const firstDisc = firstOrderDiscount(firstOffer, totalPrice);
+  // Cupom com código não soma com o de primeiro pedido: vale o maior (mesma regra do banco).
+  const [coupon, setCoupon] = useState<AppliedCode | null>(null);
+  useEffect(() => { setCoupon(null); }, [restaurantId, user?.id]);
+  const autoDisc = firstOrderDiscount(firstOffer, totalPrice);
+  const couponDisc = codeDiscount(coupon, totalPrice);
+  const useCode = couponDisc > autoDisc;
+  const firstDisc = useCode ? 0 : autoDisc;
+  const discount = useCode ? couponDisc : autoDisc;
   // Entregador PaPum: parte da taxa paga pelo cliente (o banco confere e soma no pedido).
   const courierQuote = useCourierFeeQuote(restaurantId, totalPrice);
   const deliveryFee = courierQuote?.enabled ? courierQuote.client : 0;
-  const finalTotal = Math.round((totalPrice - firstDisc + deliveryFee) * 100) / 100;
+  const finalTotal = Math.round((totalPrice - discount + deliveryFee) * 100) / 100;
 
   const [address, setAddress] = useState(user?.address ?? '');
   const [houseNumber, setHouseNumber] = useState('');
@@ -102,6 +111,7 @@ export function Cart() {
         notes: notes.trim(),
         paymentMethod,
         changeFor,
+        discountCode: useCode ? coupon!.code : null,
       });
 
       // Dinheiro: não tem pagamento agora, o pedido já foi para a loja.
@@ -246,6 +256,14 @@ export function Cart() {
               <span className="text-[#1b7a3a] font-bold">− {formatPrice(firstDisc)}</span>
             </div>
           )}
+          {useCode && (
+            <div className="flex justify-between text-sm">
+              <span className="text-[#1b7a3a] font-semibold">Cupom {coupon!.code} ({String(coupon!.percent).replace('.', ',')}%)</span>
+              <span className="text-[#1b7a3a] font-bold">− {formatPrice(couponDisc)}</span>
+            </div>
+          )}
+          <CodeField restaurantId={restaurantId} subtotal={totalPrice} applied={coupon} onChange={setCoupon}
+            note={!coupon || useCode ? undefined : totalPrice < coupon.min ? `Vale para pedidos a partir de ${formatPrice(coupon.min)}.` : 'O desconto de primeiro pedido é maior e já está aplicado.'} />
           <div className="border-t border-dashed border-[#f0e6cf] pt-2.5 flex justify-between items-center">
             <span className="text-[#1a1a1a] font-bold">Total</span>
             <span className="text-2xl font-black text-[#d90b12]">{formatPrice(finalTotal)}</span>

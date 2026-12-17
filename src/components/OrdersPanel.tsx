@@ -9,7 +9,7 @@ import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBad
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk, payLabel } from './OrdersDesk';
 import { CashBox } from './Cash';
-import { isCash, isCounter, isPickup, isWhats, methodLabel } from '../helpers/orderKind';
+import { isCash, isCounter, isPickup, isWhats, methodLabel, orderDiscount } from '../helpers/orderKind';
 import { OrdersMobile } from './OrdersMobile';
 import { OrdersHistoryFilter, useOrdersHistory } from './OrdersHistory';
 import { DesktopPrintStatus } from './DesktopPrinting';
@@ -99,6 +99,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
                 </div>
               ))}
             </div>
+            {orderDiscount(order) > 0 && <div className="mt-2 flex justify-between text-sm text-[#555]"><span>Desconto</span><span>− {formatPrice(orderDiscount(order))}</span></div>}
             <div className="border-t border-gray-100 mt-2 pt-2 flex justify-between font-bold text-sm">
               <span>Total</span>
               <span className="text-[#d90b12]">{formatPrice(order.total)}</span>

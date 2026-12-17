@@ -7,6 +7,7 @@ import {
 import { useOrderTracking, type OrderStatus } from '../helpers/useOrders';
 import { OrderReview } from '../components/OrderReview';
 import { OrderChat, chatOpen } from '../components/OrderChat';
+import { orderDiscount } from '../helpers/orderKind';
 import { useUnreadChats } from '../helpers/useOrderChat';
 import { useAuth } from '../helpers/useAuth';
 import { CourierTracking } from '../components/CourierTracking';
@@ -212,6 +213,11 @@ export function OrderTracking() {
               </div>
             ))}
           </div>
+          {orderDiscount(order) > 0 && (
+            <div className="flex items-center justify-between text-sm text-[#1b7a3a] font-semibold">
+              <span>Desconto{order.discount_code ? ` · cupom ${order.discount_code}` : ''}</span><span>− {formatPrice(orderDiscount(order))}</span>
+            </div>
+          )}
           <div className="border-t border-gray-100 pt-3 flex items-center justify-between">
             <span className="text-[#666] font-medium text-sm">Total</span>
             <span className="text-xl font-black text-[#d90b12]">{formatPrice(order.total)}</span>

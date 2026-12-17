@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Check, X, Ticket, Settings2 } from 'lucide-react';
+import { Check, X, Ticket, Settings2, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCoupons, useCouponSettings, COUPON_STATUS, pct, splitLabel, type CouponRow, type CouponSettings } from '../../helpers/useCoupons';
 import { CouponOfferForm } from './CouponOfferForm';
+import { DiscountCodes, FirstOrderCard } from './DiscountCodes';
 
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
 
 /** Pedidos de cupom das lojas: aprovar/recusar e acompanhar o uso. */
 export function AdminCoupons() {
-  const { coupons, loading, missing, decide, offer } = useCoupons(null, true);
+  const { coupons, loading, missing, decide, offer, edit, adminEnd } = useCoupons(null, true);
   const { settings, loaded, save } = useCouponSettings();
+  const [editing, setEditing] = useState<string | null>(null);
 
   if (missing) {
     return <div className="bg-white rounded-2xl shadow-sm p-5 text-sm text-[#555]">Para ativar os cupons, rode o arquivo <b>supabase-coupons.sql</b> no SQL Editor do Supabase.</div>;
@@ -23,6 +25,10 @@ export function AdminCoupons() {
 
   return (
     <div className="space-y-4">
+      <FirstOrderCard />
+      <DiscountCodes />
+
+      <h2 className="pt-3 text-base font-black text-[#1a1a1a]">Cupons de item das lojas</h2>
       <div className="bg-white rounded-2xl shadow-sm p-4 flex items-start gap-3">
         <span className="w-10 h-10 rounded-full bg-[#fff3cc] text-[#d90b12] flex items-center justify-center shrink-0"><Ticket size={18} /></span>
         <div className="text-sm text-[#555]">
@@ -47,20 +53,64 @@ export function AdminCoupons() {
 
       {others.length > 0 && (
         <section>
-          <h3 className="text-sm font-bold text-[#1a1a1a] mb-2">Histórico</h3>
+          <h3 className="text-sm font-bold text-[#1a1a1a] mb-2">Ativos e encerrados</h3>
           <div className="bg-white rounded-2xl shadow-sm divide-y divide-gray-50">
             {others.map(c => (
-              <div key={c.id} className="px-4 py-3 flex items-center gap-3">
+              <div key={c.id} className="px-4 py-3">
+              <div className="flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-[#1a1a1a] truncate">{c.restaurant_name} · {c.item_name}</p>
                   <p className="text-[11px] text-[#888]">{c.origin === 'admin' ? 'Oferta · ' : ''}{pct(c.percent)} · {splitLabel(c)} · {c.used}/{c.uses_total} usados · {new Date(c.requested_at).toLocaleDateString('pt-BR')}{c.admin_note ? ` · ${c.admin_note}` : ''}</p>
                 </div>
                 <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${COUPON_STATUS[c.status].cls}`}>{COUPON_STATUS[c.status].label}</span>
               </div>
+              {(c.status === 'offered' || (c.status === 'approved' && c.used < c.uses_total)) && (editing === c.id
+                ? <ItemCouponForm c={c} edit={edit} onClose={() => setEditing(null)} />
+                : <div className="mt-2 flex gap-2">
+                    <button onClick={() => setEditing(c.id)} className="h-9 px-3 rounded-lg border border-gray-200 text-xs font-bold text-[#444] flex items-center gap-1.5"><Pencil size={13} /> Alterar</button>
+                    <button onClick={async () => {
+                      if (!confirm(`Encerrar o cupom de "${c.item_name}"? O item volta ao preço normal e a loja é avisada.`)) return;
+                      try { await adminEnd(c.id); toast.success('Cupom encerrado. A loja foi avisada.'); } catch (err: any) { toast.error(err.message); }
+                    }} className="h-9 px-3 rounded-lg border border-gray-200 text-xs font-bold text-[#b8070d] flex items-center gap-1.5"><X size={13} /> Encerrar</button>
+                  </div>)}
+              </div>
             ))}
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Altera um cupom de item já criado. Se a conta da loja aumentar, ela precisa aceitar de novo. */
+function ItemCouponForm({ c, edit, onClose }: { c: CouponRow; edit: (id: string, v: { percent: number; uses: number; platformPercent: number }) => Promise<boolean>; onClose: () => void }) {
+  const str = (n: number) => String(n).replace('.', ',');
+  const plat0 = c.platform_percent ?? c.percent;
+  const [f, setF] = useState({ percent: str(c.percent), uses: String(c.uses_total), plat: str(plat0) });
+  const [busy, setBusy] = useState(false);
+  const p = Number(f.percent.replace(',', '.')), u = Number(f.uses), plat = f.plat.trim() ? Number(f.plat.replace(',', '.')) : NaN;
+  const valid = p >= 1 && p <= 50 && Number.isInteger(u) && u > c.used && u <= 100 && plat >= 0 && plat <= p;
+  const again = valid && c.status === 'approved' && (p - plat > c.percent - plat0 || (u > c.uses_total && p - plat > 0));
+  const submit = async () => {
+    if (!valid) { toast.error(`Confira: desconto de 1% a 50%, quantidade de ${c.used + 1} a 100 e a parte do PaPum até ${f.percent}%.`); return; }
+    setBusy(true);
+    try { const offered = await edit(c.id, { percent: p, uses: u, platformPercent: plat }); toast.success(offered ? 'Alteração enviada. A loja precisa aceitar.' : 'Cupom alterado. A loja foi avisada.'); onClose(); }
+    catch (err: any) { toast.error(err.message); setBusy(false); }
+  };
+  const field = 'w-full mt-1 border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-bold outline-none focus:border-[#d90b12] bg-white';
+  const lbl = 'text-xs text-[#666] font-semibold flex flex-col justify-end';
+  return (
+    <div className="mt-2.5 rounded-2xl bg-[#f7f5f0] p-3.5 space-y-3">
+      <div className="grid grid-cols-3 gap-2">
+        <label className={lbl}>Desconto (%)<input value={f.percent} onChange={e => setF(v => ({ ...v, percent: e.target.value }))} inputMode="decimal" className={field} /></label>
+        <label className={lbl}>PaPum paga (%)<input value={f.plat} onChange={e => setF(v => ({ ...v, plat: e.target.value }))} inputMode="decimal" className={field} /></label>
+        <label className={lbl}>Quantidade<input value={f.uses} onChange={e => setF(v => ({ ...v, uses: e.target.value }))} inputMode="numeric" className={field} /></label>
+      </div>
+      {valid && <p className="text-xs text-[#555]">PaPum paga {pct(plat)} e a loja {pct(p - plat)}.{again && <b className="text-[#7a5300]"> A conta da loja aumenta: o cupom sai do cardápio até ela aceitar.</b>}</p>}
+      <div className="flex gap-2">
+        <button onClick={submit} disabled={busy} className="flex-1 h-11 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:opacity-50">{busy ? 'Salvando…' : again ? 'Enviar para a loja aceitar' : 'Salvar alteração'}</button>
+        <button onClick={onClose} disabled={busy} className="h-11 px-4 rounded-xl bg-white border border-gray-200 text-sm font-semibold text-[#555]">Voltar</button>
+      </div>
     </div>
   );
 }

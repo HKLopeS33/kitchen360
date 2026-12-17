@@ -8,7 +8,7 @@ import { printOrder } from '../helpers/desktop';
 import { chatOpen } from './OrderChat';
 import { OrderCourierBox } from './CourierStore';
 import { CashBox } from './Cash';
-import { METHOD_LABEL, methodLabel, brl, changeDue, isCash, isCounter, isPickup, isWhats } from '../helpers/orderKind';
+import { METHOD_LABEL, methodLabel, brl, changeDue, isCash, isCounter, isPickup, isWhats, orderDiscount } from '../helpers/orderKind';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { SoldOutButton, AcceptCountdown, nextLabel, formatPrice, useOrderActions } from './orderShared';
 
@@ -154,8 +154,9 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
               ))}
             </div>
             <div className="border-t border-[#f0ece3] mt-4 pt-3 space-y-1.5 text-[14px] text-[#666]">
-              {fee > 0 && <div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>}
+              {(fee > 0 || orderDiscount(order) > 0) && <div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>}
               {fee > 0 && <div className="flex justify-between"><span>Entrega (cliente)</span><span>{formatPrice(fee)}</span></div>}
+              {orderDiscount(order) > 0 && <div className="flex justify-between"><span>Desconto</span><span>− {formatPrice(orderDiscount(order))}</span></div>}
               {order.free_shipping != null && !Number(order.courier_fee_total ?? 0) && !fee && (
                 <p className={`text-xs font-bold ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#b4432d]'}`}>{order.free_shipping ? 'Frete grátis: não cobre a entrega' : 'Frete a combinar com o cliente'}</p>
               )}

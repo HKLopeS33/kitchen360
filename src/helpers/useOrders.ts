@@ -35,6 +35,8 @@ export interface Order {
   pending_since?: string | null;
   free_shipping?: boolean | null;
   delivery_fee?: number | null;
+  /** Cupom com código usado no pedido. */
+  discount_code?: string | null;
   courier_fee_total?: number | null;
   /** 'counter' = balcão, lançado pela loja. 'whatsapp' = fechado pelo robô na conversa. */
   source?: string | null;
@@ -169,6 +171,8 @@ export async function createOrder(payload: {
   notes?: string;
   paymentMethod?: string;
   changeFor?: number | null;
+  /** Cupom com código: o banco confere e calcula o desconto. */
+  discountCode?: string | null;
 }): Promise<Order> {
   const { data, error } = await supabase
     .from('orders')
@@ -183,6 +187,7 @@ export async function createOrder(payload: {
       notes: payload.notes ?? '',
       payment_method: payload.paymentMethod ?? 'pix',
       ...(payload.paymentMethod === 'cash' ? { change_for: payload.changeFor ?? null } : {}),
+      ...(payload.discountCode ? { discount_code: payload.discountCode } : {}),
       // O pedido só é enviado ao estabelecimento após a confirmação do pagamento
       // (o webhook do Mercado Pago muda para 'pending' quando aprovado).
       // Em dinheiro, o banco já envia direto para a loja aceitar.
