@@ -40,6 +40,11 @@ async function graph(path: string, token: string, body?: unknown, method?: strin
   return { ok: res.ok, data, message: String(data?.error?.message ?? '') };
 }
 
+/** Erro do cadastro manual: a Meta responde em inglês quando o ID é de outra coisa (Página, usuário) ou o token não tem acesso. */
+const wabaError = (m: string) => /does not exist|missing permissions|nonexisting field|subscribed_fields|unsupported (get|post) request/i.test(m)
+  ? 'O ID da conta do WhatsApp não é de uma conta do WhatsApp, ou o token (WHATSAPP_ACCESS_TOKEN) não tem acesso a ela. Pegue o ID em Configurações da empresa > Contas > Contas do WhatsApp.'
+  : `A Meta não aceitou: ${m || 'tente de novo'}`;
+
 type Phone = { id: string; display_phone_number?: string; verified_name?: string };
 
 Deno.serve(async (req) => {
@@ -89,7 +94,7 @@ Deno.serve(async (req) => {
       if (await takenByOther(r.id, body.phoneNumberId)) return ok({ error: 'Este número já está conectado em outra loja.' });
       // O número precisa ser mesmo desta conta do WhatsApp.
       const list = await graph(`${body.wabaId}/phone_numbers?fields=id,display_phone_number,verified_name,platform_type&limit=100`, token);
-      if (!list.ok) return ok({ error: `A Meta não aceitou: ${list.message}` });
+      if (!list.ok) return ok({ error: wabaError(list.message) });
       const phone = ((list.data?.data ?? []) as (Phone & { platform_type?: string })[]).find(x => x.id === body.phoneNumberId);
       if (!phone) return ok({ error: 'Este número não está nessa conta do WhatsApp. Confira os dois números de identificação.' });
       const { data: old } = await db.from('whatsapp_bot_secrets').select('pin').eq('restaurant_id', r.id).maybeSingle();
@@ -101,7 +106,7 @@ Deno.serve(async (req) => {
         if (!reg.ok) return ok({ error: `A Meta não registrou o número: ${reg.message || 'tente de novo'}` });
       }
       const sub = await graph(`${body.wabaId}/subscribed_apps`, token, {});
-      if (!sub.ok) return ok({ error: `A Meta não aceitou: ${sub.message}` });
+      if (!sub.ok) return ok({ error: wabaError(sub.message) });
       await save(r.id, body.wabaId, { id: phone.id, display_phone_number: phone.display_phone_number, verified_name: phone.verified_name }, token, undefined, pin, false);
       return ok({ connected: true });
     }
