@@ -15,6 +15,7 @@ Os nomes dos menus da Meta mudam de vez em quando; procure o mais parecido.
 
 1. Crie uma conta em https://platform.claude.com e coloque crédito.
 2. Crie uma chave de API e cadastre no Supabase (Edge Functions > Secrets) como `ANTHROPIC_API_KEY`.
+   - Opcional, para o robô entender áudio: cadastre a chave da OpenAI como `OPENAI_API_KEY`. Sem ela, ele pede para o cliente escrever.
 3. Defina um limite de gasto mensal na conta.
 
 ## Parte 3. Aplicativo na Meta

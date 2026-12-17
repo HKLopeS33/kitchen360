@@ -17,6 +17,8 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.20.0';
     META_VERIFY_TOKEN  = uma senha inventada por você, igual à do painel da Meta
     ANTHROPIC_API_KEY  = chave da IA
     CHATBOT_MODEL      = (opcional) modelo da IA
+    OPENAI_API_KEY     = (opcional) chave da OpenAI, só para transformar áudio em texto
+    TRANSCRIBE_MODEL   = (opcional) modelo de transcrição
     APP_URL            = endereço do site
   "Verify JWT" DESLIGADO (quem chama é a Meta).
 */
@@ -27,6 +29,11 @@ const APP_URL = (Deno.env.get('APP_URL') || 'https://papumdelivery.com.br').repl
 // Espera curta para juntar mensagens mandadas em sequência ("oi" / "tem feijoada?").
 const WAIT_MS = Number(Deno.env.get('CHATBOT_WAIT_MS') ?? 4000);
 
+// Sem esta chave o robô continua pedindo para o cliente escrever.
+const OPENAI_KEY = (Deno.env.get('OPENAI_API_KEY') ?? '').trim();
+const TRANSCRIBE_MODEL = Deno.env.get('TRANSCRIBE_MODEL') || 'gpt-transcribe';
+const MAX_AUDIO = 5 * 1024 * 1024; // bem mais que um áudio comum do WhatsApp
+
 const enc = new TextEncoder();
 async function validSignature(raw: string, header: string, secret: string) {
   const sig = /^sha256=([0-9a-f]{64})$/i.exec(header)?.[1];
@@ -35,8 +42,9 @@ async function validSignature(raw: string, header: string, secret: string) {
   return crypto.subtle.verify('HMAC', key, Uint8Array.from(sig.match(/../g)!.map(h => parseInt(h, 16))), enc.encode(raw));
 }
 
+const MIC = '🎤', AUDIO_WAITING = '[áudio]', AUDIO_FAIL = '[áudio que não deu para ouvir]';
 const KIND_LABEL: Record<string, string> = {
-  audio: '[áudio]', image: '[imagem]', video: '[vídeo]', document: '[documento]', sticker: '[figurinha]',
+  audio: AUDIO_WAITING, image: '[imagem]', video: '[vídeo]', document: '[documento]', sticker: '[figurinha]',
   location: '[localização]', contacts: '[contato]', order: '[pedido pelo catálogo do WhatsApp]',
 };
 // deno-lint-ignore no-explicit-any
@@ -128,7 +136,10 @@ Como escrever:
 - Para destacar, use *um asterisco* de cada lado. Não use títulos, tabelas nem links em formato markdown.
 - Ao mostrar o cardápio, liste só o que o cliente perguntou ou poucos destaques, e ofereça o link para ver tudo.
 - Na sua primeira mensagem da conversa, cumprimente e diga que é o atendente virtual da loja. Depois não repita.
-- Você não ouve áudio nem vê imagem. Se o cliente mandar, peça para ele escrever.
+${OPENAI_KEY
+  ? `- Mensagem que começa com ${MIC} é um áudio do cliente transcrito por computador: responda normalmente ao que ele disse. A transcrição pode errar nomes, números e itens; se algo não fizer sentido ou não existir no cardápio, pergunte. Se aparecer ${AUDIO_FAIL}, peça para mandar de novo ou escrever.
+- Você não vê imagem. Se o cliente mandar, peça para ele escrever.`
+  : '- Você não ouve áudio nem vê imagem. Se o cliente mandar, peça para ele escrever.'}
 
 O que você sabe:
 - Use somente os dados da loja abaixo. Se a informação não estiver lá, diga que não tem essa informação e ofereça chamar alguém da loja. Nunca invente preço, item, prazo, desconto ou taxa.
@@ -527,12 +538,63 @@ function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageI
   };
 }
 
+/** Baixa o áudio na Meta e transforma em texto. Devolve '' se não conseguir. O áudio não é guardado. */
+async function transcribe(mediaId: string, token: string): Promise<string> {
+  const auth = { headers: { Authorization: `Bearer ${token}` } };
+  const info = await fetch(`https://graph.facebook.com/${VERSION}/${mediaId}`, { ...auth, signal: AbortSignal.timeout(10_000) });
+  const media = await info.json().catch(() => ({}));
+  if (!info.ok || !media.url) { console.error('áudio: a Meta não deu o endereço', info.status, JSON.stringify(media?.error ?? {}).slice(0, 300)); return ''; }
+  if (Number(media.file_size) > MAX_AUDIO) { console.error('áudio grande demais:', media.file_size); return ''; }
+  const file = await fetch(media.url, { ...auth, signal: AbortSignal.timeout(20_000) });
+  if (!file.ok) { console.error('áudio: não baixou', file.status); return ''; }
+  const bytes = await file.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > MAX_AUDIO) return '';
+
+  const type = String(media.mime_type ?? 'audio/ogg').split(';')[0].trim();
+  const ext = ({ 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/wav': 'wav', 'audio/webm': 'webm' } as Record<string, string>)[type] ?? 'ogg';
+  const ask = (hint: boolean) => {
+    const form = new FormData();
+    form.append('file', new File([bytes], `audio.${ext}`, { type }));
+    form.append('model', TRANSCRIBE_MODEL);
+    form.append('response_format', 'json');
+    if (hint) form.append(TRANSCRIBE_MODEL === 'gpt-transcribe' ? 'languages[]' : 'language', 'pt');
+    return fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${OPENAI_KEY}` }, body: form, signal: AbortSignal.timeout(40_000) });
+  };
+  let res = await ask(true);
+  if (res.status === 400) { await res.body?.cancel(); res = await ask(false); } // o idioma é só uma dica
+  const out = await res.json().catch(() => ({}));
+  // Só o código do erro: a mensagem da OpenAI pode trazer parte da chave.
+  if (!res.ok) { console.error('áudio: a OpenAI recusou', res.status, out?.error?.code ?? out?.error?.type ?? ''); return ''; }
+  return String(out.text ?? '').trim().slice(0, 4000);
+}
+
+/** Troca "[áudio]" pelo que o cliente falou, para o robô e para o painel da loja. */
+async function hear(db: SupabaseClient, restaurantId: string, conversation: string, messageId: string, mediaId: string) {
+  let text = '';
+  try {
+    const { data } = await db.from('whatsapp_bot_secrets').select('access_token').eq('restaurant_id', restaurantId).maybeSingle();
+    if (data?.access_token) text = await transcribe(mediaId, data.access_token);
+  } catch (e) { console.error('áudio falhou:', (e as Error)?.name ?? 'erro'); }
+  const body = text ? `${MIC} ${text}` : AUDIO_FAIL;
+  const { error } = await db.from('wa_messages').update({ body }).eq('id', messageId);
+  if (error) console.error('transcrição não guardada:', error);
+  await db.from('wa_conversations').update({ last_preview: body.slice(0, 120) }).eq('id', conversation).eq('last_preview', AUDIO_WAITING);
+}
+
 const HANDOFF_TEXT = 'Vou chamar uma pessoa da loja para te ajudar. Ela responde por aqui assim que puder. 🙂';
 
 async function reply(db: SupabaseClient, restaurantId: string, conversation: string, messageId: string) {
   await new Promise(r => setTimeout(r, WAIT_MS));
-  const { data: rows } = await db.from('wa_messages').select('id, author, body').eq('conversation_id', conversation).order('created_at', { ascending: false }).limit(20);
-  const all = ((rows ?? []) as Msg[]).reverse();
+  const read = async () => {
+    const { data } = await db.from('wa_messages').select('id, author, body, created_at').eq('conversation_id', conversation).order('created_at', { ascending: false }).limit(20);
+    return ((data ?? []) as (Msg & { created_at: string })[]).reverse();
+  };
+  let all = await read();
+  // Áudio e texto juntos: espera o áudio virar texto antes de responder.
+  for (let i = 0; i < 15 && OPENAI_KEY && all.some(m => m.author === 'customer' && m.body === AUDIO_WAITING && Date.now() - new Date(m.created_at).getTime() < 60_000); i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    all = await read();
+  }
   // Chegou outra mensagem depois: quem responde é a chamada dela.
   const last = all.filter(m => m.author === 'customer').pop();
   if (!last || last.id !== messageId) return;
@@ -593,7 +655,7 @@ async function handle(db: SupabaseClient, payload: any): Promise<Promise<unknown
     if (change.field !== 'messages' && !echoes) continue;
     const phoneId = String(v.metadata?.phone_number_id ?? '');
     if (!phoneId) continue;
-    const { data: bot } = await db.from('whatsapp_bots').select('restaurant_id').eq('phone_number_id', phoneId).maybeSingle();
+    const { data: bot } = await db.from('whatsapp_bots').select('restaurant_id, enabled').eq('phone_number_id', phoneId).maybeSingle();
     if (!bot) continue;
 
     for (const s of v.statuses ?? []) {
@@ -613,7 +675,10 @@ async function handle(db: SupabaseClient, payload: any): Promise<Promise<unknown
         p_author: echoes ? 'phone' : 'customer', p_kind: m.type, p_body: readText(m),
       });
       if (error) { console.error('mensagem não guardada:', error); continue; }
-      if (!echoes && logged?.message) jobs.push(reply(db, bot.restaurant_id, logged.conversation, logged.message).catch(e => console.error('resposta falhou:', e)));
+      if (echoes || !logged?.message) continue;
+      const answer = () => reply(db, bot.restaurant_id, logged.conversation, logged.message);
+      const audio = OPENAI_KEY && bot.enabled && m.type === 'audio' && /^\d+$/.test(String(m.audio?.id ?? '')) ? String(m.audio.id) : '';
+      jobs.push((audio ? hear(db, bot.restaurant_id, logged.conversation, logged.message, audio).then(answer) : answer()).catch(e => console.error('resposta falhou:', e)));
     }
   }
   return jobs;
