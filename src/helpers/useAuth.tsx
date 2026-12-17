@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { supabase, type Profile, type UserRole } from '../lib/supabase';
+import { forgetAutoLogin, offerSaveLogin } from './savedLogin';
 import { detachPushFromUser, syncPushSubscription } from './webPush';
 
 interface AuthContextType {
@@ -121,7 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error('Email ou senha incorretos');
+    if (error) throw new Error(isAuthRetryableFetchError(error) ? 'Sem conexão com o servidor. Confira a internet e tente de novo.' : 'Email ou senha incorretos');
+    offerSaveLogin(email, password);
   };
 
   const register = async (name: string, email: string, password: string, role: UserRole, address?: string) => {
@@ -135,8 +138,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await detachPushFromUser();
-    await supabase.auth.signOut();
+    await Promise.all([detachPushFromUser(), forgetAutoLogin()]);
+    // Só neste aparelho: sair no celular não pode derrubar o computador da loja.
+    await supabase.auth.signOut({ scope: 'local' });
   };
 
   const updatePassword = async (newPassword: string) => {

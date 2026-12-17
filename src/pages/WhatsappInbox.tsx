@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bot } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
+import { useKeepAwake } from '../helpers/useKeepAwake';
 import { useMyRestaurant } from '../helpers/useRestaurants';
 import { useWaInbox } from '../helpers/waInbox';
 import { WaList, WaThread, waNotice } from '../components/WaChat';
@@ -15,6 +16,7 @@ export function WhatsappInbox() {
   const openId = params.get('c');
   const inbox = useWaInbox(restaurant?.id, 5000);
 
+  useKeepAwake();
   useEffect(() => { if (!authLoading && !user) navigate('/login'); }, [user, authLoading, navigate]);
 
   if (authLoading || !user) return null;

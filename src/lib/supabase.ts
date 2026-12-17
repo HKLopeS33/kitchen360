@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -46,6 +46,8 @@ async function freshAccessToken(force = false): Promise<string | null> {
   const msLeft = (session.expires_at ?? 0) * 1000 - Date.now();
   if (!force && msLeft > 120_000) return session.access_token;
   const { data, error } = await supabase.auth.refreshSession();
+  // Internet falhou na renovação: a conta continua conectada; só não dá para usar agora.
+  if (error && isAuthRetryableFetchError(error)) return session.access_token;
   if (error || !data.session) return force ? null : session.access_token;
   return data.session.access_token;
 }

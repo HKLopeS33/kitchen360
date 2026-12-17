@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Zap, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
+import { savedLogin } from '../helpers/savedLogin';
 import { Button } from '../components/Button';
 import logo from '../assets/logo.webp';
 
@@ -25,6 +26,18 @@ export function Login() {
       );
     }
   }, [user, isLoading, navigate]);
+
+  // Login salvo no navegador: entra direto, sem digitar.
+  const tried = useRef(false);
+  useEffect(() => {
+    if (isLoading || user || tried.current) return;
+    tried.current = true;
+    void savedLogin().then(async s => {
+      if (!s) return;
+      setEmail(s.email); setPassword(s.password); setLoading(true);
+      try { await login(s.email, s.password); } catch { setPassword(''); setLoading(false); }
+    });
+  }, [isLoading, user, login]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +80,7 @@ export function Login() {
             <div>
               <label className="block text-sm font-semibold text-[#333] mb-1.5">Email</label>
               <input
-                type="email" value={email} onChange={e => setEmail(e.target.value)}
+                type="email" name="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)}
                 placeholder="seu@email.com" required
                 className="w-full border-2 border-[#f0e6cf] rounded-xl px-4 py-3 text-sm outline-none focus:border-[#e8590c] focus:ring-4 focus:ring-[#e8590c]/12 transition-all"
               />
@@ -77,7 +90,7 @@ export function Login() {
               <label className="block text-sm font-semibold text-[#333] mb-1.5">Senha</label>
               <div className="relative">
                 <input
-                  type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
+                  type={showPw ? 'text' : 'password'} name="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••" required
                   className="w-full border-2 border-[#f0e6cf] rounded-xl px-4 py-3 pr-11 text-sm outline-none focus:border-[#e8590c] focus:ring-4 focus:ring-[#e8590c]/12 transition-all"
                 />

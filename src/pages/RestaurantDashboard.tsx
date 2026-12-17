@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
+import { useKeepAwake } from '../helpers/useKeepAwake';
 import { useMonthlyFee, useMyRestaurant } from '../helpers/useRestaurants';
 import { useMenuItems } from '../helpers/useMenuItems';
 import { useMyPromotions, type Promotion } from '../helpers/usePromotions';
@@ -47,6 +48,7 @@ export function RestaurantDashboard() {
     initialTab === 'cardapio' || initialTab === 'promocoes' ? initialTab : 'pedidos',
   );
 
+  useKeepAwake();
   // Alertas de pedido novo: valem em qualquer aba do painel.
   const { alerts, acknowledge } = useNewOrderAlerts(restaurant?.id ?? null);
   const viewNewOrders = () => { acknowledge(); setTab('pedidos'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
