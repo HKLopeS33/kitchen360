@@ -145,7 +145,9 @@ export function RestaurantMenu() {
   const highlightIds = new Set<string>();
   const highlights = [...onSale, ...bestItems].filter(i => !highlightIds.has(i.id) && !!highlightIds.add(i.id));
   if (highlights.length < 2 && available.length >= 4) {
-    for (const i of available) if (i.image_url && !highlightIds.has(i.id) && highlights.length < 6) { highlightIds.add(i.id); highlights.push(i); }
+    // Uma vez cada foto: itens com a mesma imagem não enchem a faixa.
+    const photos = new Set(highlights.map(i => i.image_url));
+    for (const i of available) if (i.image_url && !highlightIds.has(i.id) && !photos.has(i.image_url) && highlights.length < 6) { photos.add(i.image_url); highlightIds.add(i.id); highlights.push(i); }
   }
   const showHighlights = highlights.length >= 2;
   // Categorias na ordem definida pela loja (ordem dos itens).
