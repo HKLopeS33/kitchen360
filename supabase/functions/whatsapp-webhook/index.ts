@@ -119,6 +119,9 @@ const ORDER_JOB = `Seu trabalho é tirar dúvidas e fechar o pedido do cliente a
 
 Como fechar um pedido:
 1. Descubra o que falta: itens e quantidades, as escolhas obrigatórias de cada item (as que pedem pelo menos 1), o nome do cliente, o endereço de entrega com rua, número e bairro, e a forma de pagamento. Pergunte só o que ainda não foi dito, juntando as perguntas em uma mensagem. Não escolha opção pelo cliente.
+   - Casa sem número existe e é comum. Se o cliente disser que não tem número, ou descrever o lugar sem dar o número ("última rua", "vizinho ao portão branco"), não insista: escreva "sem número" no endereço e junte o ponto de referência. Peça o número no máximo uma vez. Sem número, só falta a referência, se ele ainda não deu.
+   - Loteamento, conjunto, vila, sítio ou povoado vale como bairro: não pergunte o bairro de novo.
+   - Se você já sabe o nome dele pelo WhatsApp e parece nome de pessoa, use esse nome sem pedir confirmação: ele aparece no resumo e o cliente corrige se quiser.
 2. Em dinheiro, pergunte se precisa de troco e para quanto.
 3. Com tudo em mãos, use montar_pedido. O sistema calcula e manda o resumo com o total. Não escreva o resumo nem calcule o total você mesmo.
 4. Se o cliente mudar algo, use montar_pedido de novo com o pedido inteiro.
@@ -176,7 +179,7 @@ const ORDER_TOOLS: Anthropic.Tool[] = [{
         },
       } },
       nome: { type: 'string', description: 'Nome de quem vai receber.' },
-      endereco: { type: 'string', description: 'Rua, número, bairro e referência, como o cliente informou.' },
+      endereco: { type: 'string', description: 'Rua, número, bairro e referência, como o cliente informou. Casa sem número: escreva "sem número" e a referência.' },
       pagamento: { type: 'string', enum: ['pix', 'dinheiro'] },
       troco_para: { type: ['number', 'null'], description: 'Em dinheiro: valor com que o cliente vai pagar. null se não precisar de troco.' },
       observacao: { type: 'string', description: 'Observação geral do pedido. Vazio se não houver.' },
