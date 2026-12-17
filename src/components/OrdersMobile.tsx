@@ -21,7 +21,14 @@ function stageOf(o: Order, d?: Delivery): Stage {
   if (d?.status === 'searching' || d?.status === 'accepted') return 'wait';
   return 'prep';
 }
-const STAGES: [Stage, string][] = [['new', 'Novos'], ['prep', 'Preparo'], ['wait', 'Entrega'], ['route', 'Rota']];
+const STAGES: [Stage, string][] = [['new', 'Análise'], ['prep', 'Preparo'], ['wait', 'Entregador'], ['route', 'Em rota']];
+/** Mesmas cores das colunas do computador. */
+const TONE: Record<Stage, { on: string; text: string; dot: string }> = {
+  new: { on: 'bg-[#fdecec] border-[#f3b4b4]', text: 'text-[#c4080f]', dot: 'bg-[#d90b12]' },
+  prep: { on: 'bg-[#fff4dc] border-[#f6dc9c]', text: 'text-[#a35f00]', dot: 'bg-[#e8930c]' },
+  wait: { on: 'bg-[#f3ecff] border-[#d8c6fb]', text: 'text-[#6b3fc4]', dot: 'bg-[#7c4ddb]' },
+  route: { on: 'bg-[#e9f0ff] border-[#c3d5fb]', text: 'text-[#1d5fd1]', dot: 'bg-[#1d5fd1]' },
+};
 
 /** "3:05" até o cancelamento automático. */
 function useLeft(since: string, minutes: number) {
@@ -211,14 +218,19 @@ export function OrdersMobile({ restaurantId, orders, onUpdateStatus, unread, onC
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#d90b12]">
+      <div className="grid grid-cols-4 gap-1.5">
         {STAGES.map(([k, l]) => {
           const on = stage === k;
+          const t = TONE[k];
+          const n = groups[k].length;
+          const sum = groups[k].reduce((a, o) => a + Number(o.total), 0);
           return (
             <button key={k} onClick={() => { setStage(k); setFocus(null); }}
-              className={`py-2 rounded-xl leading-tight transition ${on ? 'bg-white text-[#d90b12] shadow-sm' : 'text-white/90'}`}>
-              <span className="block text-[20px] font-black">{groups[k].length}</span>
-              <span className="block text-[13px] font-bold">{l}</span>
+              className={`relative py-2 px-1 rounded-2xl border leading-tight text-center transition ${on ? `${t.on} shadow-sm` : 'bg-white border-[#ece7dc]'}`}>
+              {k === 'new' && n > 0 && !on && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#d90b12] animate-pulse" />}
+              <span className={`block text-[20px] font-black ${on || n ? t.text : 'text-[#bbb]'}`}>{n}</span>
+              <span className={`block text-[12px] font-bold truncate ${on ? t.text : 'text-[#555]'}`}>{l}</span>
+              <span className={`block text-[10px] font-semibold tabular-nums truncate ${on ? t.text : 'text-[#aaa]'} opacity-80`}>{formatPrice(sum)}</span>
             </button>
           );
         })}

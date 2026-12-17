@@ -11,6 +11,7 @@ import { OrdersDesk, payLabel } from './OrdersDesk';
 import { CashBox } from './Cash';
 import { isCash, isCounter, isPickup, isWhats, methodLabel, orderDiscount } from '../helpers/orderKind';
 import { OrdersMobile } from './OrdersMobile';
+import { OrdersBoard } from './OrdersBoard';
 import { OrdersHistoryFilter, useOrdersHistory } from './OrdersHistory';
 import { DesktopPrintStatus } from './DesktopPrinting';
 import { OwnCourierButton, OwnCouriersCard, OwnCouriersProvider } from './OwnCouriers';
@@ -210,6 +211,8 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
   const { byOrder: deliveries, reload: reloadDeliveries } = useStoreDeliveries(restaurantId);
   const desktop = useIsDesktop();
+  const today = new Date().toDateString();
+  const doneToday = historyOrders.filter(o => o.status === 'delivered' && new Date(o.created_at).toDateString() === today);
   const { info: courierAccess, reload: reloadCourierAccess } = useCourierAccess(restaurantId);
   const courierAllowed = !!courierAccess && courierAccess.access !== 'off';
 
@@ -270,6 +273,10 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
         <div className="space-y-3">
           {[1, 2].map(i => <div key={i} className="skeleton h-16" />)}
         </div>
+      ) : desktop && tab === 'active' ? (
+        <OrdersBoard restaurantId={restaurantId} orders={activeOrders} doneToday={doneToday}
+          onUpdateStatus={updateStatus} unread={unread} onChat={openChat} acceptMinutes={acceptMinutes}
+          deliveries={deliveries} onDeliveryChange={reloadDeliveries} />
       ) : desktop ? (
         <OrdersDesk restaurantId={restaurantId} orders={tab === 'active' ? activeOrders : history.shown} history={tab === 'history'} dated={tab === 'history' && !history.day}
           onUpdateStatus={updateStatus} unread={unread} onChat={openChat} acceptMinutes={acceptMinutes}
