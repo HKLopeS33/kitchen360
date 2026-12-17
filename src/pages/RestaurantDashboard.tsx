@@ -31,6 +31,7 @@ import { MenuHelpCard, sendStoreWishes } from '../components/StoreRequests';
 import { WeekdayPicker, weekdaysLabel, timeLabel, hhmm, duplicateMenuItem, BulkPriceDialog } from '../components/MenuTools';
 import logo from '../assets/logo.webp';
 import { ShareStoreArt } from '../components/ShareStoreArt';
+import { StoreSidebar } from '../components/StoreSidebar';
 
 type Tab = 'pedidos' | 'cardapio' | 'promocoes';
 
@@ -43,7 +44,7 @@ export function RestaurantDashboard() {
   const [searchParams] = useSearchParams();
   const now = useNow();
   const initialTab = searchParams.get('aba');
-  const [shareOpen, setShareOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(searchParams.get('compartilhar') === '1');
   const [tab, setTab] = useState<Tab>(
     initialTab === 'cardapio' || initialTab === 'promocoes' ? initialTab : 'pedidos',
   );
@@ -272,14 +273,20 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
   );
 
   return (
-    <div className="min-h-screen bg-[#f7f5f0]">
+    <div className="min-h-screen bg-[#f7f5f0] xl:pl-[260px]">
       <NewOrderBanner alerts={alerts} onView={viewNewOrders} />
+      <StoreSidebar store={restaurant} tab={tab} onTab={setTab} onToggleOpen={handleToggle} toggling={toggling}
+        newOrders={alerts.length} onShare={() => setShareOpen(true)} />
       {/* Header */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
-        <div className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' ? 'xl:max-w-[1240px] 2xl:max-w-[1500px]' : ''} mx-auto safe-px py-4 flex items-center justify-between`}>
-          <Link to="/restaurantes" className="flex items-center gap-2 text-[#d90b12] font-bold text-lg">
+        <div className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-4xl'} mx-auto safe-px py-4 flex items-center justify-between`}>
+          <Link to="/restaurantes" className="flex items-center gap-2 text-[#d90b12] font-bold text-lg xl:hidden">
             <img src={logo} alt="PaPum" className="h-10 w-auto object-contain" />
           </Link>
+          <div className="hidden xl:block min-w-0">
+            <p className="text-[12px] font-semibold text-[#999] truncate">{restaurant?.name}</p>
+            <h1 className="text-[22px] font-black text-[#1a1a1a] leading-tight">{tab === 'pedidos' ? 'Gestor de pedidos' : tab === 'cardapio' ? `Editor de ${words.Title.toLowerCase()}` : 'Promoções'}</h1>
+          </div>
           <div className="flex items-center gap-2">
             <Link to="/restaurantes"
               className="text-sm text-[#777] hover:text-[#d90b12] hidden sm:flex items-center gap-1 transition-colors mr-1">
@@ -298,10 +305,10 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
         </div>
       </header>
 
-      <main className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' ? 'xl:max-w-[1240px] 2xl:max-w-[1500px]' : ''} mx-auto safe-px py-6`}>
+      <main className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-4xl'} mx-auto safe-px py-6`}>
 
         {/* Cabeçalho com nome + status */}
-        <div className="flex items-center justify-between mb-5">
+        <div className={`flex items-center justify-between mb-5 ${restaurant ? 'xl:hidden' : ''}`}>
           <div>
             <h1 className="text-2xl font-black text-[#1a1a1a]">
               {restaurant ? restaurant.name : 'Meu Restaurante'}
@@ -425,7 +432,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
 
               return (
                 <Link to="/assinatura"
-                  className="flex items-center gap-2 mb-4 self-start bg-white rounded-xl shadow-sm px-3 py-2 border border-gray-100 hover:border-[#e8590c] hover:bg-[#fffcf3] transition-all animate-fade-in-up">
+                  className="xl:hidden flex items-center gap-2 mb-4 self-start bg-white rounded-xl shadow-sm px-3 py-2 border border-gray-100 hover:border-[#e8590c] hover:bg-[#fffcf3] transition-all animate-fade-in-up">
                   <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dot} ${(suspended || expired) ? 'animate-pulse' : ''}`} />
                   <span className="text-xs font-semibold text-[#444]">{label}</span>
                   <ChevronRight size={13} className="text-[#aaa] ml-0.5" />
@@ -434,7 +441,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
             })()}
 
             {/* Compartilhar link da loja */}
-            <div className="bg-white rounded-2xl shadow-sm p-4 mb-5 flex items-center gap-3 animate-fade-in-up">
+            <div className="bg-white rounded-2xl shadow-sm p-4 mb-5 flex xl:hidden items-center gap-3 animate-fade-in-up">
               <div className="w-10 h-10 rounded-xl bg-[#fff3cc] flex items-center justify-center shrink-0">
                 <Share2 size={18} className="text-[#e8590c]" />
               </div>
@@ -448,11 +455,11 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
               >
                 <Share2 size={14} /> Compartilhar
               </button>
-              {shareOpen && <ShareStoreArt store={restaurant} onClose={() => setShareOpen(false)} />}
             </div>
 
             {/* Tabs de navegação */}
-            <div className="flex bg-white rounded-2xl shadow-sm p-1.5 gap-1 mb-5">
+            {shareOpen && <ShareStoreArt store={restaurant} onClose={() => setShareOpen(false)} />}
+            <div className="flex xl:hidden bg-white rounded-2xl shadow-sm p-1.5 gap-1 mb-5">
               {([
                 { key: 'pedidos',   label: 'Pedidos',    icon: <Package size={15} /> },
                 { key: 'cardapio',  label: words.Title,   icon: <UtensilsCrossed size={15} /> },

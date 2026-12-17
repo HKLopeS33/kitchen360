@@ -1,3 +1,4 @@
+import { StoreSidebar } from '../components/StoreSidebar';
 import { useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bot } from 'lucide-react';
@@ -25,7 +26,8 @@ export function WhatsappInbox() {
   const notice = waNotice(state);
 
   return (
-    <div className="h-dvh flex flex-col bg-[#f7f5f0]">
+    <div className="xl:pl-[260px] h-dvh flex flex-col bg-[#f7f5f0]">
+      <StoreSidebar />
       <header className={`bg-white border-b border-gray-100 shrink-0 ${current ? 'hidden md:block' : ''}`}>
         <div className="max-w-7xl mx-auto safe-px h-16 flex items-center gap-2">
           <Link to="/meu-restaurante" aria-label="Voltar ao painel" className="w-11 h-11 -ml-2 rounded-full flex items-center justify-center text-[#4a4a4a] hover:bg-[#fff7dc]"><ArrowLeft size={20} /></Link>

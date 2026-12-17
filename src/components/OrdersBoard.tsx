@@ -50,8 +50,8 @@ function Countdown({ since, minutes }: { since: string; minutes: number }) {
   const now = useNow(1000);
   const left = Math.max(0, Math.floor((new Date(since).getTime() + minutes * 60000 - now) / 1000));
   return (
-    <span className={`px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums ${left <= 60 ? 'bg-[#d90b12] text-white animate-pulse' : 'bg-[#fff3cc] text-[#7a4d00]'}`}>
-      {left > 0 ? `Aceite em ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Tempo esgotado'}
+    <span title="Tempo para aceitar" className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums ${left <= 60 ? 'bg-[#d90b12] text-white animate-pulse' : 'bg-[#fff3cc] text-[#7a4d00]'}`}>
+      {left > 0 ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Esgotado'}
     </span>
   );
 }
@@ -71,7 +71,7 @@ function BoardCard({ order, delivery, unread, acceptMinutes, storeName, onUpdate
 
   return (
     <div className={`rounded-2xl bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] border transition hover:shadow-md ${pending ? 'border-[#f3b4b4] ring-2 ring-[#d90b12]/15' : 'border-[#ece7dc]'} ${done ? 'opacity-80' : ''}`}>
-      <button type="button" onClick={onOpen} className="w-full text-left px-4 pt-3.5">
+      <button type="button" onClick={onOpen} className="w-full text-left px-3.5 pt-3.5">
         <div className="flex items-start justify-between gap-2">
           <span className="font-black text-[#1a1a1a] text-[20px] leading-none">#{order.order_number}</span>
           <span className="flex items-center gap-1.5">
@@ -98,12 +98,12 @@ function BoardCard({ order, delivery, unread, acceptMinutes, storeName, onUpdate
         </div>
       </button>
 
-      <div className="flex items-center gap-2 px-4 pb-3.5 pt-3">
-        <button type="button" aria-label="Imprimir" title="Imprimir comanda"
+      <div className="flex items-center gap-1.5 px-3 pb-3 pt-3">
+        {!pending && <button type="button" aria-label="Imprimir" title="Imprimir comanda"
           onClick={() => printOrder(order, storeName).then(r => { if (!r.ok) toast.error(r.error ?? 'Não imprimiu.'); })}
           className="w-9 h-9 rounded-xl border border-[#e6e1d6] text-[#666] hover:text-[#1a1a1a] hover:border-[#ccc] flex items-center justify-center shrink-0">
           <Printer size={15} />
-        </button>
+        </button>}
         {canCancel && (
           <button type="button" onClick={() => void cancel()} disabled={updating} aria-label={pending ? 'Recusar' : 'Cancelar pedido'} title={pending ? 'Recusar' : 'Cancelar pedido'}
             className={`h-9 rounded-xl border border-[#f3b4b4] text-[#d90b12] text-[13px] font-bold hover:bg-[#fdecec] disabled:opacity-50 shrink-0 flex items-center justify-center ${pending ? 'px-3' : 'w-9'}`}>
@@ -112,7 +112,7 @@ function BoardCard({ order, delivery, unread, acceptMinutes, storeName, onUpdate
         )}
         {next && (
           <button type="button" onClick={() => void advance()} disabled={updating}
-            className={`flex-1 min-w-0 h-9 px-2.5 rounded-xl text-white text-[13px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-[0.98] transition ${pending ? 'bg-[#2e9e4f] hover:bg-[#278a44]' : order.status === 'ready' ? 'bg-[#1b7a3a] hover:bg-[#166832]' : 'bg-[#d90b12] hover:bg-[#b8070d]'}`}>
+            className={`flex-1 min-w-0 h-9 px-2 rounded-xl text-white text-[13px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-[0.98] transition ${pending ? 'bg-[#2e9e4f] hover:bg-[#278a44]' : order.status === 'ready' ? 'bg-[#1b7a3a] hover:bg-[#166832]' : 'bg-[#d90b12] hover:bg-[#b8070d]'}`}>
             {updating ? <Loader2 size={14} className="animate-spin" /> : pending && <Check size={15} strokeWidth={3} />}
             <span className="truncate">{pending ? 'Aceitar' : order.status === 'ready' ? 'Finalizar' : next === 'delivered' ? 'Entregue' : 'Saiu p/ entrega'}</span>
           </button>
@@ -155,12 +155,12 @@ export function OrdersBoard({ restaurantId, orders, doneToday, onUpdateStatus, u
 
   return (
     <>
-      <div className="grid grid-cols-4 gap-4 items-start">
+      <div className="grid grid-cols-4 gap-3 items-start">
         {COLS.map(c => {
           const list = groups[c.key];
           const sum = list.filter(o => o.status !== 'cancelled').reduce((t, o) => t + Number(o.total), 0);
           return (
-            <section key={c.key} className="min-w-0 rounded-2xl bg-[#f7f5f0] p-2.5">
+            <section key={c.key} className="min-w-0 rounded-2xl bg-[#f7f5f0] p-2">
               <header className={`rounded-xl border px-4 py-3 ${c.head}`}>
                 <h3 className={`flex items-center gap-2 text-[17px] font-black ${c.text}`}>
                   {c.title}

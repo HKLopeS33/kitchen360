@@ -1,3 +1,4 @@
+import { StoreSidebar } from '../components/StoreSidebar';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, ShieldCheck, Clock, CheckCircle2, AlertTriangle, XCircle, CreditCard, Smartphone } from 'lucide-react';
@@ -155,7 +156,8 @@ export function SubscriptionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f5f0]">
+    <div className="xl:pl-[260px] min-h-screen bg-[#f7f5f0]">
+      <StoreSidebar />
       <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
         <div className="max-w-2xl mx-auto safe-px py-4 flex items-center gap-3">
           <Link to="/meu-restaurante" className="text-[#555] hover:text-[#1a1a1a]">

@@ -1,3 +1,4 @@
+import { StoreSidebar } from '../components/StoreSidebar';
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Store } from 'lucide-react';
@@ -34,7 +35,8 @@ export function RestaurantStoreSettings() {
   if (authLoading || !user) return null;
 
   return (
-    <div className="min-h-screen bg-[#f7f5f0]">
+    <div className="xl:pl-[260px] min-h-screen bg-[#f7f5f0]">
+      <StoreSidebar />
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">

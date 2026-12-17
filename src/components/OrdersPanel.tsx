@@ -219,7 +219,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
   return (
     <CourierAllowedContext.Provider value={courierAllowed}>
     <OwnCouriersProvider restaurantId={restaurantId}>
-    <div className="bg-white rounded-2xl shadow-sm p-6 mt-5 animate-fade-in-up">
+    <div className="bg-white rounded-2xl shadow-sm p-6 xl:p-5 mt-5 xl:mt-0 animate-fade-in-up">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <h2 className="font-bold text-[#1a1a1a] flex items-center gap-2">
