@@ -8,6 +8,7 @@ import { useAuth } from '../helpers/useAuth';
 import { useMyRestaurant } from '../helpers/useRestaurants';
 import { catalogWords } from '../lib/categories';
 import { supabase, type Restaurant } from '../lib/supabase';
+import logo from '../assets/logo.webp';
 
 export type DashTab = 'inicio' | 'pedidos' | 'cardapio' | 'promocoes';
 
@@ -94,7 +95,9 @@ export function StoreSidebar({ store, tab, onTab, onToggleOpen, toggling, newOrd
     <div className="hidden xl:flex fixed inset-y-0 left-0 z-40">
       {/* Faixa de ícones */}
       <nav className="w-[88px] bg-[#c4080f] py-4 px-2 flex flex-col items-center gap-1.5 overflow-y-auto">
-        <Link to="/restaurantes" aria-label="PaPum" className="w-12 h-12 mb-3 rounded-2xl bg-[#ffd000] text-[#c4080f] text-[13px] font-black flex items-center justify-center shrink-0">PaPum</Link>
+        <Link to="/restaurantes" aria-label="PaPum" className="w-[64px] h-12 mb-3 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0">
+          <img src={logo} alt="PaPum" className="max-w-full max-h-full object-contain" />
+        </Link>
         {entries.map(e => {
           const on = e.tab ? onDash && (tab ?? 'inicio') === e.tab : pathname === e.to;
           const cls = `relative ${e.bottom ? 'mt-auto' : ''} w-[72px] py-2.5 rounded-2xl flex flex-col items-center gap-1 text-[11px] transition shrink-0 ${on ? 'bg-[#ffd000] text-[#1a1a1a] font-extrabold' : 'text-white font-semibold hover:bg-white/10'}`;

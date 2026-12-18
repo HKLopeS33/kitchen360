@@ -174,8 +174,9 @@ const ORDER_TOOLS: Anthropic.Tool[] = [{
   description: 'Calcula o pedido e manda ao cliente o resumo com o total, para ele confirmar. Não cria o pedido. Use quando já souber itens, escolhas obrigatórias, nome, endereço e pagamento. Mande sempre o pedido inteiro.',
   strict: true,
   input_schema: {
-    type: 'object', additionalProperties: false, required: ['itens', 'nome', 'endereco', 'pagamento', 'troco_para', 'observacao'],
+    type: 'object', additionalProperties: false, required: ['itens', 'nome', 'endereco', 'pagamento', 'troco_para', 'observacao', 'conferido'],
     properties: {
+      conferido: { type: 'boolean', description: 'false na primeira chamada: o sistema devolve o pedido por extenso para você conferir. true só depois de conferir, com os mesmos dados, para mandar o resumo ao cliente.' },
       itens: { type: 'array', items: {
         type: 'object', additionalProperties: false, required: ['codigo', 'quantidade', 'opcoes', 'observacao'],
         properties: {
@@ -290,10 +291,10 @@ async function sendText(db: SupabaseClient, to: Target, text: string, photo?: st
 }
 
 // deno-lint-ignore no-explicit-any
-function summary(q: any): string {
+function summary(q: any, groups: Record<string, string> = {}): string {
   const lines = (q.items as OrderItem[]).map(i => [
     `${i.quantity}x ${i.name}: ${brl(Number(i.price) * i.quantity)}`,
-    i.options?.length ? `   ${i.options.map(o => o.name).join(', ')}` : '',
+    ...optionLines(i, groups),
     i.note ? `   Obs.: ${i.note}` : '',
   ].filter(Boolean).join('\n'));
   const fee = Number(q.delivery_fee);
@@ -306,6 +307,25 @@ function summary(q: any): string {
     [`Nome: ${q.name}`, `Endereço: ${q.address}`, `Pagamento: ${pay}`, q.notes ? `Obs.: ${q.notes}` : ''].filter(Boolean).join('\n'),
     ASK,
   ].join('\n\n');
+}
+
+/** Escolhas de um item, uma linha por grupo ("Carnes: Frango ao molho, Porco assado"). */
+function optionLines(i: OrderItem, groups: Record<string, string>): string[] {
+  if (!i.options?.length) return [];
+  const by = new Map<string, string[]>();
+  for (const o of i.options) {
+    const g = groups[`${i.name}|${o.name}`] ?? '';
+    by.set(g, [...(by.get(g) ?? []), o.name]);
+  }
+  return [...by].map(([g, names]) => `   ${g ? `${g.replace(/^escolha\s+(até\s+\d+\s+)?/i, '').replace(/^./, c => c.toUpperCase())}: ` : ''}${names.join(', ')}`);
+}
+
+/** Item + opção → nome do grupo, tirado do cardápio que o robô recebeu. */
+// deno-lint-ignore no-explicit-any
+function groupNames(ctx: any): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const item of ctx.cardapio ?? []) for (const g of item.opcoes ?? []) for (const o of g.itens ?? []) out[`${item.nome}|${o.nome}`] = g.grupo;
+  return out;
 }
 
 /** Códigos do cardápio (p3, p3.2) → itens do banco. Texto = o que está errado, para a IA corrigir. */
@@ -494,6 +514,8 @@ function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageI
     const { data } = await db.from('orders').select(ORDER_COLS).eq('wa_conversation_id', conversation).eq('status', 'awaiting_payment').order('created_at', { ascending: false }).limit(1).maybeSingle();
     return data as Order | null;
   };
+  const groups = groupNames(ctx);
+  let checked = ''; // pedido que o robô já conferiu nesta resposta
   return async (name, raw) => {
     // deno-lint-ignore no-explicit-any
     const i = raw as any;
@@ -513,7 +535,15 @@ function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageI
         items, name: i.nome, address: i.endereco, payment: cash ? 'cash' : 'pix', change_for: cash ? i.troco_para : null, notes: i.observacao,
       } });
       if (error) { console.error('montar pedido:', error); return { back: 'O sistema não conseguiu calcular agora. Peça desculpas e ofereça o link ou uma pessoa da loja.', error: true }; }
-      return data.error ? { back: data.error, error: true } : { send: [summary(data)] };
+      if (data.error) return { back: data.error, error: true };
+      // Antes de o cliente ver o resumo, o robô confere opção por opção com o que ele pediu.
+      const key = JSON.stringify([i.itens, i.nome, i.endereco, i.pagamento, i.troco_para, i.observacao]);
+      if (!i.conferido || checked !== key) {
+        checked = key;
+        const text = (data.items as OrderItem[]).map(it => [`${it.quantity}x ${it.name}`, ...optionLines(it, groups), it.note ? `   Obs.: ${it.note}` : ''].filter(Boolean).join('\n')).join('\n');
+        return { back: `Ainda NÃO foi enviado. Assim o pedido ficou:\n${text}\nNome: ${data.name}\nEndereço: ${data.address}\n\nConfira opção por opção com o que o cliente pediu e com o que você anotou na conversa: cada carne, acompanhamento, salada, bebida e quantidade. Se faltar, sobrar ou trocar algo, corrija os códigos e chame montar_pedido de novo com conferido=false. Se o cliente pediu mais opções do que o grupo permite, pergunte a ele antes. Se estiver igual, chame montar_pedido com os mesmos dados e conferido=true.` };
+      }
+      return { send: [summary(data, groups)] };
     }
 
     if (name === 'conferir_pagamento') {
