@@ -24,6 +24,11 @@ export function ChatbotAdmin() {
   const [days, setDays] = useState('30');
   const [phoneId, setPhoneId] = useState('');
   const [wabaId, setWabaId] = useState('');
+  // Número novo da loja: 1) manda o código  2) confere e conecta.
+  const [newPhone, setNewPhone] = useState('');
+  const [newName, setNewName] = useState('');
+  const [code, setCode] = useState('');
+  const [pending, setPending] = useState<{ phoneNumberId: string; wabaId: string; store: string } | null>(null);
 
   async function load() {
     const [list, cfg, sw] = await Promise.all([
@@ -87,6 +92,26 @@ export function ChatbotAdmin() {
     toast.success('Número de teste conectado.'); void load();
   }
 
+  async function sendCode(method: 'SMS' | 'VOICE') {
+    if (!store) { toast.error('Escolha a loja.'); return; }
+    setBusy(true);
+    const { data, error } = await invokeFunction('whatsapp-connect', { body: { action: 'admin_add_number', restaurantId: store, phone: newPhone, name: newName, method } });
+    setBusy(false);
+    if (data?.phoneNumberId) setPending({ phoneNumberId: data.phoneNumberId, wabaId: data.wabaId, store });
+    if (error || data?.error) { toast.error(data?.error ?? 'Não foi possível cadastrar o número.'); return; }
+    if (data.verified) { toast.success('Este número já estava confirmado. Conectando…'); await verify(data.phoneNumberId, data.wabaId, false); return; }
+    toast.success(method === 'VOICE' ? 'A Meta vai ligar para o número e falar o código.' : 'A Meta mandou o código por SMS para o número da loja.');
+  }
+  async function verify(phoneNumberId = pending?.phoneNumberId, waba = pending?.wabaId, withCode = true) {
+    if (!phoneNumberId || !waba) return;
+    setBusy(true);
+    const { data, error } = await invokeFunction('whatsapp-connect', { body: { action: withCode ? 'admin_verify_number' : 'admin_test', restaurantId: withCode ? pending?.store ?? store : store, phoneNumberId, wabaId: waba, code } });
+    setBusy(false);
+    if (error || data?.error) { toast.error(data?.error ?? 'Não foi possível confirmar.'); return; }
+    toast.success('Número conectado. O robô já pode atender por ele.');
+    setPending(null); setCode(''); setNewPhone(''); setNewName(''); void load();
+  }
+
   const using = (rows ?? []).filter(r => r.paid_until || r.status !== 'disconnected');
   return (
     <div className="bg-white rounded-2xl shadow-sm p-5 mb-4">
@@ -135,7 +160,7 @@ export function ChatbotAdmin() {
               })}
             </div>
             <details className="rounded-xl bg-[#f7f5f0] p-3">
-              <summary className="text-sm font-semibold text-[#333] cursor-pointer">Cortesia e número de teste</summary>
+              <summary className="text-sm font-semibold text-[#333] cursor-pointer">Cortesia e número da loja</summary>
               <div className="mt-3 space-y-3">
                 <label className="block text-xs font-semibold text-[#666]">Loja
                   <select value={store} onChange={e => setStore(e.target.value)} className={`${INPUT} bg-white`}>
@@ -145,6 +170,24 @@ export function ChatbotAdmin() {
                 <div className="flex items-end gap-2">
                   <label className="text-xs font-semibold text-[#666] w-28">Dias grátis<input value={days} onChange={e => setDays(e.target.value)} inputMode="numeric" className={INPUT} /></label>
                   <button onClick={() => void grant()} disabled={busy} className="h-10 px-4 rounded-xl border border-gray-300 bg-white text-sm font-bold disabled:opacity-50">Liberar sem cobrar</button>
+                </div>
+                <div className="rounded-xl bg-white p-3 space-y-2.5">
+                  <p className="text-sm font-bold text-[#1a1a1a]">Cadastrar o número da loja</p>
+                  <p className="text-xs text-[#666]">O número não pode estar em uso no WhatsApp do celular: apague a conta do WhatsApp nele antes. A Meta manda um código de 6 números para ele.</p>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="text-xs font-semibold text-[#666] flex-1 min-w-[150px]">Número com DDD<input value={newPhone} onChange={e => { setNewPhone(e.target.value); setPending(null); }} inputMode="tel" placeholder="(87) 99999-9999" className={INPUT} /></label>
+                    <label className="text-xs font-semibold text-[#666] flex-1 min-w-[150px]">Nome no WhatsApp<input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Nome da loja" className={INPUT} /></label>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={() => void sendCode('SMS')} disabled={busy} className="h-10 px-4 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:opacity-50">{pending ? 'Mandar SMS de novo' : 'Mandar código por SMS'}</button>
+                    <button onClick={() => void sendCode('VOICE')} disabled={busy} className="h-10 px-4 rounded-xl border border-gray-300 bg-white text-sm font-bold disabled:opacity-50">Receber por ligação</button>
+                  </div>
+                  {pending && (
+                    <div className="flex flex-wrap items-end gap-2 pt-1">
+                      <label className="text-xs font-semibold text-[#666] w-40">Código recebido<input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={INPUT} /></label>
+                      <button onClick={() => void verify()} disabled={busy || code.length !== 6} className="h-10 px-4 rounded-xl bg-[#1b7a3a] text-white text-sm font-bold disabled:opacity-50">Confirmar e conectar</button>
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="text-xs font-semibold text-[#666] flex-1 min-w-[150px]">ID do número de teste<input value={phoneId} onChange={e => setPhoneId(e.target.value)} inputMode="numeric" className={INPUT} /></label>

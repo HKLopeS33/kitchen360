@@ -8,11 +8,14 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   POST { action: 'disconnect' }                         → desfaz a conexão
   POST { action: 'send', conversationId, text }         → a loja responde pelo painel
   POST { action: 'admin_test', restaurantId, phoneNumberId, wabaId } → só admin: liga um número da conta do PaPum (real ou de teste)
+  POST { action: 'admin_add_number', restaurantId, phone, name, method } → só admin: põe o número da loja na conta do PaPum e manda o código (SMS ou ligação)
+  POST { action: 'admin_verify_number', restaurantId, phoneNumberId, wabaId, code } → só admin: confere o código e liga o robô
 
   Segredos (Edge Functions → Secrets):
     META_APP_ID, META_APP_SECRET = aplicativo do PaPum na Meta
     META_CONFIG_ID               = configuração do "Login do Facebook para Empresas"
     WHATSAPP_ACCESS_TOKEN        = token da conta do WhatsApp do PaPum na Meta (permanente, de usuário do sistema)
+    WHATSAPP_WABA_ID             = (opcional) conta do WhatsApp onde entram os números novos; sem ele, usa a dos números já ligados pelo admin
     META_TEST_TOKEN              = (opcional) usado se o de cima não existir
     META_GRAPH_VERSION           = (opcional) versão da API, padrão v27.0
   "Verify JWT" DESLIGADO: a própria função confere o login.
@@ -92,15 +95,55 @@ Deno.serve(async (req) => {
     };
 
     // ── Admin: número da conta do próprio PaPum, sem passar pela janela de conexão ──
-    if (action === 'admin_test') {
+    if (action === 'admin_test' || action === 'admin_add_number' || action === 'admin_verify_number') {
       const { data: prof } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
       if (prof?.role !== 'admin') return ok({ error: 'Só o admin.' });
       const token = (Deno.env.get('WHATSAPP_ACCESS_TOKEN') || Deno.env.get('META_TEST_TOKEN') || '').trim();
       if (!token) return ok({ error: 'Cadastre o segredo WHATSAPP_ACCESS_TOKEN no Supabase.' });
-      if (!isId(body.phoneNumberId) || !isId(body.wabaId)) return ok({ error: 'Confira os dois números de identificação.' });
       const { data: r } = await db.from('restaurants').select('id').eq('id', String(body.restaurantId ?? '')).maybeSingle();
       if (!r) return ok({ error: 'Escolha uma loja.' });
+
+      // ── Número novo da loja: entra na conta do PaPum e a Meta manda o código ──
+      if (action === 'admin_add_number') {
+        const digits = onlyDigits(body.phone).replace(/^55(?=\d{10,11}$)/, '');
+        if (!/^\d{10,11}$/.test(digits)) return ok({ error: 'Digite o número com DDD, como (87) 99603-0001.' });
+        const name = String(body.name ?? '').trim();
+        if (name.length < 3 || name.length > 60) return ok({ error: 'Digite o nome que vai aparecer no WhatsApp (o nome da loja).' });
+        let wabaId = (Deno.env.get('WHATSAPP_WABA_ID') ?? '').trim();
+        if (!isId(wabaId)) {
+          const { data: bots } = await db.from('whatsapp_bots').select('waba_id').eq('uses_app', false).not('waba_id', 'is', null).limit(1);
+          wabaId = String(bots?.[0]?.waba_id ?? '');
+        }
+        if (!isId(wabaId)) return ok({ error: 'Não sei em qual conta do WhatsApp colocar o número. Cadastre o segredo WHATSAPP_WABA_ID no Supabase.' });
+        const list = await graph(`${wabaId}/phone_numbers?fields=id,display_phone_number,verified_name,code_verification_status,platform_type&limit=100`, token);
+        if (!list.ok) return ok({ error: wabaError('ao ler os números da conta', list) });
+        type P = Phone & { code_verification_status?: string; platform_type?: string };
+        const same = ((list.data?.data ?? []) as P[]).find(x => onlyDigits(x.display_phone_number).endsWith(digits.slice(-8)) && onlyDigits(x.display_phone_number).startsWith('55'));
+        let phoneId = same?.id ?? '';
+        if (phoneId && await takenByOther(r.id, phoneId)) return ok({ error: 'Este número já está conectado em outra loja.' });
+        if (!phoneId) {
+          const add = await graph(`${wabaId}/phone_numbers`, token, { cc: '55', phone_number: digits, verified_name: name });
+          if (!add.ok) return ok({ error: `A Meta não aceitou o número: ${metaReason(add.data)}` });
+          phoneId = String(add.data?.id ?? '');
+          if (!isId(phoneId)) return ok({ error: 'A Meta não devolveu o número cadastrado. Tente de novo.' });
+        }
+        // Já confirmado antes (ou já na API): não precisa de código.
+        if (same?.code_verification_status === 'VERIFIED' || same?.platform_type === 'CLOUD_API') return ok({ phoneNumberId: phoneId, wabaId, verified: true });
+        const method = body.method === 'VOICE' ? 'VOICE' : 'SMS';
+        const req = await graph(`${phoneId}/request_code`, token, { code_method: method, language: 'pt_BR' });
+        if (!req.ok) return ok({ error: `A Meta não mandou o código: ${metaReason(req.data)}`, phoneNumberId: phoneId, wabaId });
+        return ok({ phoneNumberId: phoneId, wabaId, sent: method });
+      }
+
+      if (!isId(body.phoneNumberId) || !isId(body.wabaId)) return ok({ error: 'Confira os dois números de identificação.' });
       if (await takenByOther(r.id, body.phoneNumberId)) return ok({ error: 'Este número já está conectado em outra loja.' });
+      if (action === 'admin_verify_number') {
+        const code = onlyDigits(body.code);
+        if (!/^\d{6}$/.test(code)) return ok({ error: 'O código tem 6 números.' });
+        const v = await graph(`${body.phoneNumberId}/verify_code`, token, { code });
+        // Código já usado antes: a Meta recusa, mas o número fica confirmado. Segue para conectar.
+        if (!v.ok && !/already verified/i.test(metaReason(v.data))) return ok({ error: `A Meta não aceitou o código: ${metaReason(v.data)}` });
+      }
       // O número precisa ser mesmo desta conta do WhatsApp.
       const list = await graph(`${body.wabaId}/phone_numbers?fields=id,display_phone_number,verified_name,platform_type&limit=100`, token);
       if (!list.ok) return ok({ error: wabaError('ao ler os números da conta', list) });
