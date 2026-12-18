@@ -51,6 +51,23 @@ window.addEventListener('vite:preloadError', (e) => {
   window.location.reload();
 });
 
+// Tela vazia ao abrir (versão antiga guardada ou login que não respondeu):
+// se depois de 12 s não apareceu nada, recarrega. Se continuar vazia, tenta de novo a cada minuto.
+function reloadIfBlank(wait: number) {
+  setTimeout(() => {
+    const root = document.getElementById('root');
+    const blank = !root || (root.innerText.trim() === '' && !root.querySelector('img, svg, canvas, video, input, button'));
+    if (!blank) return;
+    if (document.visibilityState !== 'visible') { reloadIfBlank(3000); return; } // janela escondida: espera aparecer
+    let last = 0;
+    try { last = Number(sessionStorage.getItem('reloaded-blank')) || 0; } catch { /* ignore */ }
+    if (Date.now() - last < 60_000) { reloadIfBlank(60_000 - (Date.now() - last)); return; }
+    try { sessionStorage.setItem('reloaded-blank', String(Date.now())); } catch { /* ignore */ }
+    window.location.reload();
+  }, wait);
+}
+reloadIfBlank(12_000);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
