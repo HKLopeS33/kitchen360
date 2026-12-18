@@ -29,11 +29,21 @@ const PAYMENT_OPTIONS: { id: PaymentMethod; label: string; desc: string; icon: R
 
 const CASH_OPTION: (typeof PAYMENT_OPTIONS)[number] = { id: 'cash', label: 'Dinheiro', desc: 'Você paga na entrega', icon: <Banknote size={20} /> };
 
+// Telefone com DDD (10 ou 11 dígitos), aceitando +55 na frente.
+const phoneDigits = (p: string | null | undefined) => (p ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+const validPhone = (p: string | null | undefined) => /^[1-9]{2}\d{8,9}$/.test(phoneDigits(p));
+const maskPhone = (p: string) => {
+  const d = p.replace(/\D/g, '').replace(/^55(?=\d{11})/, '').slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : '';
+  const rest = d.slice(2), cut = d.length === 11 ? 5 : 4;
+  return `(${d.slice(0, 2)}) ${rest.slice(0, cut)}${rest.length > cut ? '-' + rest.slice(cut) : ''}`;
+};
+
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 
 export function Cart() {
   const { items, removeItem, updateQty, clearCart, totalPrice, totalItems, restaurantId } = useCart();
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
   const navigate = useNavigate();
   const shippingRule = useShippingRule(restaurantId);
   const freeShipping = shippingStatus(shippingRule, totalPrice).free;
@@ -70,6 +80,10 @@ export function Cart() {
     if (user?.address && !address) setAddress(user.address);
   }, [user]);
   const [notes, setNotes] = useState('');
+  // Pede o WhatsApp uma vez quando a conta não tem: assim a loja acha o cliente nas conversas.
+  const [askPhone, setAskPhone] = useState(false);
+  useEffect(() => { if (user && !validPhone(user.phone)) setAskPhone(true); }, [user]);
+  const [phone, setPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
   const [change, setChange] = useState<string | null>(null); // "troco para"
   const [loading, setLoading] = useState(false);
@@ -83,6 +97,7 @@ export function Cart() {
     if (!address.trim()) { toast.error('Informe o endereço de entrega'); return; }
     if (!houseNumber.trim()) { toast.error('Informe o número da casa (ou S/N)'); return; }
     if (!restaurantId) { toast.error('Restaurante não identificado'); return; }
+    if (askPhone && !validPhone(phone)) { toast.error('Informe seu WhatsApp com DDD'); document.getElementById('client-phone')?.focus(); return; }
 
     const changeFor = paymentMethod === 'cash' ? readChange(change, finalTotal) : null;
     if (changeFor === undefined) { toast.error('Confira o valor para o troco.'); document.getElementById('change-for')?.focus(); return; }
@@ -91,6 +106,7 @@ export function Cart() {
     const label = saveAs.trim() || pickedLabel;
     if (label) saved.save({ label, street: address.trim(), number: houseNumber.trim(), reference: reference.trim() });
     try {
+      if (askPhone && !validPhone(user.phone)) await updateProfile({ phone: maskPhone(phone) }).catch(() => {}); // sem telefone salvo o pedido segue igual
       // 1. Cria o pedido no banco
       const order = await createOrder({
         restaurantId,
@@ -331,6 +347,17 @@ export function Cart() {
                 <input value={['Casa', 'Trabalho'].includes(saveAs) ? '' : saveAs} onChange={e => setSaveAs(e.target.value.slice(0, 20))}
                   placeholder="Outro nome" className="w-28 border border-gray-200 rounded-full px-3 py-1.5 text-sm outline-none focus:border-[#d90b12]" />
               </div>
+            </div>
+          )}
+
+          {askPhone && (
+            <div>
+              <label htmlFor="client-phone" className="block text-sm font-semibold text-[#333] mb-1.5">Seu WhatsApp</label>
+              <input id="client-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(maskPhone(e.target.value))}
+                placeholder="(87) 99999-9999"
+                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
+              />
+              <p className="text-xs text-[#888] mt-1">A loja usa para falar com você sobre o pedido. Fica salvo na sua conta.</p>
             </div>
           )}
 
