@@ -26,7 +26,7 @@ export function WhatsappInbox() {
   const notice = waNotice(state);
 
   return (
-    <div className="xl:pl-[260px] h-dvh flex flex-col bg-[#f7f5f0]">
+    <div className="xl:pl-[88px] 2xl:pl-[348px] h-dvh flex flex-col bg-[#f7f5f0]">
       <StoreSidebar />
       <header className={`bg-white border-b border-gray-100 shrink-0 ${current ? 'hidden md:block' : ''}`}>
         <div className="max-w-7xl mx-auto safe-px h-16 flex items-center gap-2">

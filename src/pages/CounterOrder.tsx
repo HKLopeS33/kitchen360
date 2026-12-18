@@ -119,7 +119,7 @@ export function CounterOrder() {
   const chip = (on: boolean) => `h-10 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap ${on ? 'bg-[#1a1a1a] text-white' : 'bg-white border border-[#e0dacd] text-[#444]'}`;
 
   return (
-    <div className="xl:pl-[260px] min-h-screen bg-[#f7f5f0] lg:h-screen lg:flex lg:flex-col">
+    <div className="xl:pl-[88px] 2xl:pl-[348px] min-h-screen bg-[#f7f5f0] lg:h-screen lg:flex lg:flex-col">
       <StoreSidebar />
       <header className="bg-white border-b border-gray-100 sticky top-0 z-30 shrink-0">
         <div className="safe-px h-16 flex items-center gap-2">

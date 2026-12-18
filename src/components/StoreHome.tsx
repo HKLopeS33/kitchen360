@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, Check, Loader2, MessageCircle, Plus, Settings, Store, Tag, UtensilsCrossed } from 'lucide-react';
+import { Check, Loader2, Plus } from 'lucide-react';
 import { useRestaurantOrders, type Order, type OrderStatus } from '../helpers/useOrders';
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
-import { supabase } from '../lib/supabase';
 import type { Promotion } from '../helpers/usePromotions';
-import { isPickup } from '../helpers/orderKind';
+import { isCounter, isPickup, isWhats } from '../helpers/orderKind';
 import { formatPrice, useAutoCancelMinutes, useOrderActions } from './orderShared';
 import { ago, payLabel, useNow } from './OrdersDesk';
 import type { DashTab } from './StoreSidebar';
@@ -14,7 +13,6 @@ const live = (d?: Delivery) => !!d && d.status !== 'cancelled' && d.status !== '
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA');
 const title = 'm-0 text-[19px] font-black tracking-tight text-[#1a1a1a]';
 
-interface Conv { id: string; name: string | null; customer: string; last_preview: string; unread: number; needs_human: boolean }
 
 /** Fila: uma linha por pedido, com a ação da etapa. */
 function QueueRow({ order, delivery, acceptMinutes, onUpdateStatus }: {
@@ -48,24 +46,13 @@ function QueueRow({ order, delivery, acceptMinutes, onUpdateStatus }: {
 }
 
 /** Tela inicial do estabelecimento no computador: blocos com a loja agora. */
-export function StoreHome({ restaurantId, ownerName, wordsTitle, promotions, onTab }: {
-  restaurantId: string; ownerName?: string; wordsTitle: string; promotions: Promotion[]; onTab: (t: DashTab) => void;
+export function StoreHome({ restaurantId, ownerName, promotions, onTab }: {
+  restaurantId: string; ownerName?: string; promotions: Promotion[]; onTab: (t: DashTab) => void;
 }) {
   const { orders, activeOrders, updateStatus } = useRestaurantOrders(restaurantId);
   const { byOrder: deliveries } = useStoreDeliveries(restaurantId);
   const acceptMinutes = useAutoCancelMinutes();
   const now = useNow(60000);
-  const [convs, setConvs] = useState<Conv[] | null>(null);
-
-  useEffect(() => {
-    let off = false;
-    const load = () => supabase.from('wa_conversations').select('id, name, customer, last_preview, unread, needs_human')
-      .eq('restaurant_id', restaurantId).order('last_message_at', { ascending: false }).limit(4)
-      .then(({ data, error }) => { if (!off) setConvs(error ? [] : (data as Conv[]) ?? []); });
-    load();
-    const t = setInterval(load, 15000);
-    return () => { off = true; clearInterval(t); };
-  }, [restaurantId]);
 
   const stats = useMemo(() => {
     const today = dayKey(new Date(now));
@@ -84,7 +71,10 @@ export function StoreHome({ restaurantId, ownerName, wordsTitle, promotions, onT
       return { k, label: i === 6 ? 'Hoje' : d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''), n: orders.filter(o => o.status !== 'cancelled' && dayKey(new Date(o.created_at)) === k).length };
     });
     const oldest = activeOrders.filter(o => o.status === 'preparing').sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))[0];
-    return { count: todays.length, sold, avg: todays.length ? sold / todays.length : 0, g, days, max: Math.max(1, ...days.map(d => d.n)), oldest };
+    const ch = { app: 0, whats: 0, counter: 0 };
+    for (const o of todays) { if (isCounter(o)) ch.counter++; else if (isWhats(o)) ch.whats++; else ch.app++; }
+    const couriers = Object.values(deliveries).filter(d => live(d));
+    return { ch, couriersOut: couriers.filter(d => d.status === 'picked_up').length, couriersAll: couriers.length, count: todays.length, sold, avg: todays.length ? sold / todays.length : 0, g, days, max: Math.max(1, ...days.map(d => d.n)), oldest };
   }, [orders, activeOrders, deliveries, now]);
 
   const rank = (o: Order) => (o.status === 'pending' ? 0 : o.status === 'preparing' ? 1 : 2);
@@ -95,15 +85,6 @@ export function StoreHome({ restaurantId, ownerName, wordsTitle, promotions, onT
   const hello = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const first = ownerName?.trim().split(' ')[0];
 
-  const shortcuts: { label: string; Icon: typeof Tag; bg: string; tab?: DashTab; to?: string }[] = [
-    { label: wordsTitle, Icon: UtensilsCrossed, bg: 'bg-[#fff4dc]', tab: 'cardapio' },
-    { label: 'Promoções', Icon: Tag, bg: 'bg-[#fdecec]', tab: 'promocoes' },
-    { label: 'Conversas', Icon: MessageCircle, bg: 'bg-[#e6f6ea]', to: '/conversas' },
-    { label: 'Perfil da loja', Icon: Store, bg: 'bg-[#e9f0ff]', to: '/configuracoes/estabelecimento' },
-    { label: 'Configurações', Icon: Settings, bg: 'bg-[#f1ecff]', to: '/configuracoes' },
-    { label: 'Extrato do dia', Icon: BarChart3, bg: 'bg-[#f1efe9]', to: '/configuracoes/relatorios' },
-  ];
-  const tile = 'flex items-center gap-2 px-3 py-3.5 rounded-2xl text-[13px] font-bold text-[#1a1a1a] hover:brightness-95 transition';
 
   return (
     <div className="space-y-5 animate-fade-in-up">
@@ -149,15 +130,20 @@ export function StoreHome({ restaurantId, ownerName, wordsTitle, promotions, onT
           </> : <p className="mt-1 text-[15px] font-bold text-[#1b7a3a]">Nada esperando</p>}
         </div>
 
-        {/* Atalhos */}
-        <section className="col-span-2 bg-white rounded-3xl p-5">
-          <h3 className={`${title} mb-3`}>Atalhos</h3>
-          <div className="grid grid-cols-3 gap-2">
-            {shortcuts.map(s => s.tab
-              ? <button key={s.label} type="button" onClick={() => onTab(s.tab!)} className={`${tile} ${s.bg}`}><s.Icon size={16} />{s.label}</button>
-              : <Link key={s.label} to={s.to!} className={`${tile} ${s.bg}`}><s.Icon size={16} />{s.label}</Link>)}
+
+        <div className="bg-white rounded-3xl p-5">
+          <p className="text-[13px] text-[#666]">Pedidos de hoje por canal</p>
+          <div className="mt-2 space-y-1.5 text-[13px]">
+            {([['App PaPum', stats.ch.app, 'bg-[#d90b12]'], ['WhatsApp', stats.ch.whats, 'bg-[#1b7a3a]'], ['Balcão', stats.ch.counter, 'bg-[#1a1a1a]']] as const).map(([l, n, c]) => (
+              <div key={l} className="flex items-center gap-2"><span className={`w-2.5 h-2.5 rounded-full ${c}`} /><span className="flex-1 text-[#444]">{l}</span><b className="text-[#1a1a1a]">{n}</b></div>
+            ))}
           </div>
-        </section>
+        </div>
+        <div className="bg-white rounded-3xl p-5">
+          <p className="text-[13px] text-[#666]">Entregas com entregador PaPum</p>
+          <p className="mt-1 text-[28px] font-black leading-tight text-[#1a1a1a]">{stats.couriersAll}</p>
+          <p className="mt-1 text-[12px] font-semibold text-[#1d5fd1]">{stats.couriersOut > 0 ? `${stats.couriersOut} levando ao cliente agora` : stats.couriersAll > 0 ? 'Entregador a caminho da loja' : 'Nenhuma corrida agora'}</p>
+        </div>
 
         {/* Pedidos na semana */}
         <section className="col-span-2 bg-white rounded-3xl p-5">
@@ -175,25 +161,9 @@ export function StoreHome({ restaurantId, ownerName, wordsTitle, promotions, onT
           </div>
         </section>
 
-        {/* Conversas */}
-        <section className="bg-white rounded-3xl p-5 flex flex-col gap-2.5">
-          <div className="flex flex-wrap gap-x-2 justify-between"><h3 className={title}>Conversas</h3><Link to="/conversas" className="text-[13px] font-bold text-[#c4080f] hover:underline">Ver todas</Link></div>
-          {convs === null ? <div className="h-16 rounded-xl bg-[#f3f0ea] animate-pulse" />
-            : convs.length === 0 ? <p className="text-[13px] text-[#666]">Nenhuma conversa do WhatsApp ainda. <Link to="/configuracoes#chatbot" className="font-bold text-[#c4080f]">Conectar</Link></p>
-            : convs.map(c => (
-              <Link key={c.id} to={`/conversas?c=${c.id}`} className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-full bg-[#e6f6ea] text-[#14532d] text-[13px] font-black flex items-center justify-center shrink-0 uppercase">{(c.name || c.customer)[0]}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-bold text-[#1a1a1a] truncate">{c.name || c.customer}</span>
-                  <span className={`block text-[12px] truncate ${c.needs_human ? 'text-[#c4080f] font-semibold' : 'text-[#666]'}`}>{c.needs_human ? 'Esperando você' : c.last_preview}</span>
-                </span>
-                {c.unread > 0 && <span className="text-[11px] font-black bg-[#ffd000] px-2 rounded-full">{c.unread}</span>}
-              </Link>
-            ))}
-        </section>
 
         {/* Promoções */}
-        <section className="bg-[#ffd000] rounded-3xl p-5 flex flex-col gap-2">
+        <section className="col-span-2 bg-[#ffd000] rounded-3xl p-5 flex flex-col gap-2">
           <div className="flex flex-wrap gap-x-2 justify-between"><h3 className={title}>Promoções</h3><button type="button" onClick={() => onTab('promocoes')} className="text-[13px] font-extrabold text-[#1a1a1a] hover:underline">+ Criar</button></div>
           {activePromos.length === 0
             ? <p className="text-[13px] text-[#3a3000]">Nenhuma promoção no ar. Uma oferta no topo da loja ajuda a vender mais.</p>

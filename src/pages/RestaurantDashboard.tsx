@@ -276,7 +276,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
   );
 
   return (
-    <div className="min-h-screen bg-[#f7f5f0] xl:pl-[260px]">
+    <div className="min-h-screen bg-[#f7f5f0] xl:pl-[88px] 2xl:pl-[348px]">
       <NewOrderBanner alerts={alerts} onView={viewNewOrders} />
       <StoreSidebar store={restaurant} tab={tab} onTab={setTab} onToggleOpen={handleToggle} toggling={toggling}
         newOrders={alerts.length} onShare={() => setShareOpen(true)} />
@@ -311,7 +311,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
       <main className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' || tab === 'inicio' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-4xl'} mx-auto safe-px py-6`}>
 
         {/* Cabeçalho com nome + status */}
-        <div className={`flex items-center justify-between mb-5 ${restaurant ? 'xl:hidden' : ''}`}>
+        <div className={`flex items-center justify-between mb-5 ${restaurant ? '2xl:hidden' : ''}`}>
           <div>
             <h1 className="text-2xl font-black text-[#1a1a1a]">
               {restaurant ? restaurant.name : 'Meu Restaurante'}
@@ -435,7 +435,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
 
               return (
                 <Link to="/assinatura"
-                  className="xl:hidden flex items-center gap-2 mb-4 self-start bg-white rounded-xl shadow-sm px-3 py-2 border border-gray-100 hover:border-[#e8590c] hover:bg-[#fffcf3] transition-all animate-fade-in-up">
+                  className="2xl:hidden flex items-center gap-2 mb-4 self-start bg-white rounded-xl shadow-sm px-3 py-2 border border-gray-100 hover:border-[#e8590c] hover:bg-[#fffcf3] transition-all animate-fade-in-up">
                   <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dot} ${(suspended || expired) ? 'animate-pulse' : ''}`} />
                   <span className="text-xs font-semibold text-[#444]">{label}</span>
                   <ChevronRight size={13} className="text-[#aaa] ml-0.5" />
@@ -444,7 +444,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
             })()}
 
             {/* Compartilhar link da loja */}
-            <div className="bg-white rounded-2xl shadow-sm p-4 mb-5 flex xl:hidden items-center gap-3 animate-fade-in-up">
+            <div className="bg-white rounded-2xl shadow-sm p-4 mb-5 flex 2xl:hidden items-center gap-3 animate-fade-in-up">
               <div className="w-10 h-10 rounded-xl bg-[#fff3cc] flex items-center justify-center shrink-0">
                 <Share2 size={18} className="text-[#e8590c]" />
               </div>
@@ -483,7 +483,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
             </div>
 
             {/* ── ABA PEDIDOS ── */}
-            {tab === 'inicio' && <StoreHome restaurantId={restaurant.id} ownerName={user.name ?? undefined} wordsTitle={words.Title} promotions={promotions} onTab={setTab} />}
+            {tab === 'inicio' && <StoreHome restaurantId={restaurant.id} ownerName={user.name ?? undefined} promotions={promotions} onTab={setTab} />}
             {tab === 'pedidos' && <OrdersPanel restaurantId={restaurant.id} />}
 
             {/* ── ABA CARDÁPIO ── */}

@@ -144,6 +144,14 @@ export function OrdersBoard({ restaurantId, orders, doneToday, onUpdateStatus, u
   }, [orders, doneToday, deliveries]);
 
   const opened = [...orders, ...doneToday].find(o => o.id === openId) ?? null;
+  const now = useNow(60000);
+  const kpi = useMemo(() => {
+    const today = new Date(now).toDateString();
+    const todays = [...orders, ...doneToday].filter(o => o.status !== 'cancelled' && new Date(o.created_at).toDateString() === today);
+    const sold = todays.reduce((t, o) => t + Number(o.total), 0);
+    const oldest = orders.filter(o => o.status === 'preparing').sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))[0];
+    return { count: todays.length, sold, avg: todays.length ? sold / todays.length : 0, oldest, oldestMin: oldest ? Math.floor((now - new Date(oldest.created_at).getTime()) / 60000) : 0 };
+  }, [orders, doneToday, now]);
 
   useEffect(() => {
     if (!opened) return;
@@ -155,6 +163,16 @@ export function OrdersBoard({ restaurantId, orders, doneToday, onUpdateStatus, u
 
   return (
     <>
+      <div className="grid grid-cols-4 gap-3 mb-4">
+        <div className="rounded-3xl bg-[#1a1a1a] px-5 py-4"><p className="text-[13px] text-white/75">Vendido hoje</p><p className="text-[26px] font-black text-[#ffd000] leading-tight">{formatPrice(kpi.sold)}</p></div>
+        <div className="rounded-3xl bg-[#f7f5f0] px-5 py-4"><p className="text-[13px] text-[#666]">Pedidos hoje</p><p className="text-[26px] font-black text-[#1a1a1a] leading-tight">{kpi.count}</p></div>
+        <div className="rounded-3xl bg-[#f7f5f0] px-5 py-4"><p className="text-[13px] text-[#666]">Ticket médio</p><p className="text-[26px] font-black text-[#1a1a1a] leading-tight">{formatPrice(kpi.avg)}</p></div>
+        <div className="rounded-3xl bg-[#f7f5f0] px-5 py-4 min-w-0"><p className="text-[13px] text-[#666]">Em preparo há mais tempo</p>
+          {kpi.oldest
+            ? <p className={`text-[26px] font-black leading-tight ${kpi.oldestMin >= 40 ? 'text-[#d90b12]' : 'text-[#1a1a1a]'}`}>{kpi.oldestMin} min <span className="text-[13px] font-semibold text-[#666]">#{kpi.oldest.order_number}</span></p>
+            : <p className="text-[17px] font-bold text-[#1b7a3a] mt-1">Nada esperando</p>}
+        </div>
+      </div>
       <div className="grid grid-cols-4 gap-3 items-start">
         {COLS.map(c => {
           const list = groups[c.key];

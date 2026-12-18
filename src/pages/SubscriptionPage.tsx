@@ -156,7 +156,7 @@ export function SubscriptionPage() {
   };
 
   return (
-    <div className="xl:pl-[260px] min-h-screen bg-[#f7f5f0]">
+    <div className="xl:pl-[88px] 2xl:pl-[348px] min-h-screen bg-[#f7f5f0]">
       <StoreSidebar />
       <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
         <div className="max-w-2xl mx-auto safe-px py-4 flex items-center gap-3">
