@@ -9,6 +9,7 @@ import { CardPaymentForm, type CardFormData } from './CardPaymentForm';
 import { cardResultMessage } from '../helpers/cardPayment';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
 import { MenuPhotos } from './MenuPhotos';
+import { WhatsappProfile } from './WhatsappProfile';
 import { loadMeta, openSignup, SignupCancelled } from '../helpers/metaSignup';
 
 export interface ChatbotState {
@@ -133,6 +134,11 @@ export function ChatbotCard({ restaurantId, email }: { restaurantId: string; ema
             </Link>
 
             <MenuPhotos restaurantId={restaurantId} />
+
+            <details className="rounded-xl border border-gray-200 p-3 group">
+              <summary className="text-sm font-semibold text-[#1a1a1a] cursor-pointer">Perfil do WhatsApp <span className="font-normal text-[#666]">· foto, descrição e site</span></summary>
+              <div className="mt-3"><WhatsappProfile storeUrl={`https://papumdelivery.com.br/restaurantes/${restaurantId}`} /></div>
+            </details>
 
             <div>
               <label htmlFor="bot-extra" className="text-sm font-semibold text-[#1a1a1a]">O que mais o robô precisa saber?</label>

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { supabase, invokeFunction } from '../../lib/supabase';
 import { translateError } from '../../lib/errorMessages';
 import { MenuPhotos } from '../MenuPhotos';
+import { WhatsappProfile } from '../WhatsappProfile';
 
 type Row = { restaurant_id: string; name: string; platform_paid: boolean; paid_until: string | null; status: string; phone: string | null; error: string | null; replies: number };
 const day = (d: string) => new Date(d).toLocaleDateString('pt-BR');
@@ -20,6 +21,7 @@ export function ChatbotAdmin() {
   // Robô ligado por loja. null = falta rodar o supabase-admin-ligar-robo.sql.
   const [on, setOn] = useState<Record<string, boolean> | null>(null);
   const [photosOf, setPhotosOf] = useState('');
+  const [profileOf, setProfileOf] = useState('');
   const [store, setStore] = useState('');
   const [days, setDays] = useState('30');
   const [phoneId, setPhoneId] = useState('');
@@ -153,6 +155,12 @@ export function ChatbotAdmin() {
                     <details className="mt-1" onToggle={e => { if (e.currentTarget.open) setPhotosOf(r.restaurant_id); }}>
                       <summary className="py-2 text-sm font-semibold text-[#d90b12] cursor-pointer">Foto do cardápio</summary>
                       {photosOf === r.restaurant_id && <div className="pb-2"><MenuPhotos restaurantId={r.restaurant_id} /></div>}
+                    </details>
+                  )}
+                  {r.status === 'connected' && (
+                    <details className="mt-1" onToggle={e => { if (e.currentTarget.open) setProfileOf(r.restaurant_id); }}>
+                      <summary className="py-2 text-sm font-semibold text-[#d90b12] cursor-pointer">Perfil do WhatsApp</summary>
+                      {profileOf === r.restaurant_id && <div className="pb-2"><WhatsappProfile restaurantId={r.restaurant_id} storeUrl={`https://papumdelivery.com.br/restaurantes/${r.restaurant_id}`} /></div>}
                     </details>
                   )}
                   </div>

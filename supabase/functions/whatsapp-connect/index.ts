@@ -7,6 +7,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   POST { action: 'connect', code, wabaId, phoneNumberId, usesApp } → conclui a conexão
   POST { action: 'disconnect' }                         → desfaz a conexão
   POST { action: 'send', conversationId, text }         → a loja responde pelo painel
+  POST { action: 'profile_get' | 'profile_save' | 'profile_photo', restaurantId? } → perfil do WhatsApp (foto, recado, descrição, endereço, e-mail, sites).
+       A loja mexe no dela; o admin passa restaurantId.
   POST { action: 'admin_test', restaurantId, phoneNumberId, wabaId } → só admin: liga um número da conta do PaPum (real ou de teste)
   POST { action: 'admin_add_number', restaurantId, phone, name, method } → só admin: põe o número da loja na conta do PaPum e manda o código (SMS ou ligação)
   POST { action: 'admin_verify_number', restaurantId, phoneNumberId, wabaId, code } → só admin: confere o código e liga o robô
@@ -163,6 +165,64 @@ Deno.serve(async (req) => {
       if (!sub.ok) return ok({ error: wabaError('ao ligar o robô à conta', sub) });
       await save(r.id, body.wabaId, { id: phone.id, display_phone_number: phone.display_phone_number, verified_name: phone.verified_name }, token, undefined, pin, false);
       return ok({ connected: true });
+    }
+
+    // ── Perfil do WhatsApp da loja ──
+    if (action === 'profile_get' || action === 'profile_save' || action === 'profile_photo') {
+      let rid = '';
+      if (body.restaurantId) {
+        const { data: prof } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
+        if (prof?.role !== 'admin') return ok({ error: 'Só o admin.' });
+        rid = String(body.restaurantId);
+      } else {
+        const { data: mine } = await db.from('restaurants').select('id').eq('owner_id', user.id).maybeSingle();
+        rid = mine?.id ?? '';
+      }
+      const [{ data: b }, { data: sec }] = await Promise.all([
+        db.from('whatsapp_bots').select('phone_number_id, status').eq('restaurant_id', rid).maybeSingle(),
+        db.from('whatsapp_bot_secrets').select('access_token').eq('restaurant_id', rid).maybeSingle(),
+      ]);
+      if (!b?.phone_number_id || b.status !== 'connected' || !sec?.access_token) return ok({ error: 'O WhatsApp desta loja não está conectado.' });
+      const token = sec.access_token, path = `${b.phone_number_id}/whatsapp_business_profile`;
+
+      if (action === 'profile_get') {
+        const r = await graph(`${path}?fields=about,address,description,email,profile_picture_url,websites,vertical`, token);
+        if (!r.ok) return ok({ error: `A Meta não mostrou o perfil: ${metaReason(r.data)}` });
+        return ok({ profile: r.data?.data?.[0] ?? {} });
+      }
+
+      if (action === 'profile_save') {
+        const txt = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
+        const about = txt(body.about, 139), description = txt(body.description, 512), address = txt(body.address, 256), email = txt(body.email, 128);
+        const websites = (Array.isArray(body.websites) ? body.websites : []).map((w: unknown) => txt(w, 256)).filter(Boolean).slice(0, 2);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return ok({ error: 'Confira o e-mail.' });
+        if (websites.some((w: string) => !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(w))) return ok({ error: 'Os sites precisam começar com https://' });
+        const r = await graph(path, token, {
+          messaging_product: 'whatsapp', vertical: 'RESTAURANT',
+          ...(about ? { about } : {}), ...(description ? { description } : {}), ...(address ? { address } : {}),
+          ...(email ? { email } : {}), ...(websites.length ? { websites } : {}),
+        });
+        if (!r.ok) return ok({ error: `A Meta não salvou: ${metaReason(r.data)}` });
+        return ok({ saved: true });
+      }
+
+      // Foto: a Meta pede para subir o arquivo primeiro (sessão de envio do app) e depois usar o "handle".
+      const m = /^data:(image\/(?:jpeg|png));base64,(.+)$/.exec(String(body.image ?? ''));
+      if (!m) return ok({ error: 'Mande uma foto em JPG ou PNG.' });
+      const bytes = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+      if (bytes.length > 5 * 1024 * 1024) return ok({ error: 'A foto passa de 5 MB.' });
+      const app = await graph('app?fields=id', token);
+      const appId = String(app.data?.id ?? APP_ID);
+      if (!isId(appId)) return ok({ error: 'Não achei o aplicativo da Meta deste número.' });
+      const up = await graph(`${appId}/uploads?file_name=perfil.${m[1] === 'image/png' ? 'png' : 'jpg'}&file_length=${bytes.length}&file_type=${m[1]}`, token, {});
+      const session = String(up.data?.id ?? '');
+      if (!up.ok || !session) return ok({ error: `A Meta não abriu o envio da foto: ${metaReason(up.data)}` });
+      const put = await fetch(`https://graph.facebook.com/${VERSION}/${session}`, { method: 'POST', headers: { Authorization: `OAuth ${token}`, file_offset: '0' }, body: bytes });
+      const handle = (await put.json().catch(() => ({})))?.h;
+      if (!put.ok || !handle) { console.error('Meta upload', put.status); return ok({ error: 'A Meta não recebeu a foto. Tente outra imagem.' }); }
+      const r = await graph(path, token, { messaging_product: 'whatsapp', profile_picture_handle: handle });
+      if (!r.ok) return ok({ error: `A Meta não trocou a foto: ${metaReason(r.data)}` });
+      return ok({ saved: true });
     }
 
     const { data: store } = await db.from('restaurants').select('id, whatsapp').eq('owner_id', user.id).maybeSingle();
