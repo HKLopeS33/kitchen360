@@ -16,11 +16,11 @@ function Delta({ cur, prev }: { cur: number; prev: number }) {
   return <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${up ? 'text-[#1b7a3a]' : 'text-[#b4432d]'}`}><I size={11} />{up ? '+' : ''}{Math.round(v * 100)}%</span>;
 }
 
-function Kpi({ icon, label, value, extra }: { icon: ReactNode; label: string; value: string; extra?: ReactNode }) {
+function Kpi({ icon, label, value, extra, dark }: { icon: ReactNode; label: string; value: string; extra?: ReactNode; dark?: boolean }) {
   return (
-    <div className="bg-white rounded-2xl shadow-sm p-3.5 flex flex-col gap-0.5">
-      <span className="text-[11px] text-[#777] flex items-center gap-1">{icon}{label}</span>
-      <span className="text-lg font-black text-[#1a1a1a] tabular-nums leading-tight">{value}</span>
+    <div className={`rounded-2xl xl:rounded-3xl shadow-sm p-3.5 xl:px-5 xl:py-4 flex flex-col gap-0.5 ${dark ? 'bg-white xl:bg-[#141416]' : 'bg-white'}`}>
+      <span className={`text-[11px] xl:text-[13px] flex items-center gap-1 ${dark ? 'text-[#777] xl:text-[#bdbdc4]' : 'text-[#777]'}`}>{icon}{label}</span>
+      <span className={`text-lg xl:text-[26px] font-black tabular-nums leading-tight ${dark ? 'text-[#1a1a1a] xl:text-[#ffd000]' : 'text-[#1a1a1a]'}`}>{value}</span>
       <span className="h-4">{extra}</span>
     </div>
   );
@@ -85,7 +85,7 @@ export function AdminOverview({ onOpenReviews, onOpenStores }: { onOpenReviews: 
       <div className="flex items-center gap-2">
         {[7, 30, 90].map(d => (
           <button key={d} onClick={() => setDays(d)}
-            className={`h-9 px-4 rounded-full text-sm font-semibold transition-colors ${days === d ? 'bg-[#d90b12] text-white' : 'bg-white text-[#555] shadow-sm hover:bg-[#fff7dc]'}`}>
+            className={`h-9 px-4 rounded-full text-sm font-semibold transition-colors ${days === d ? 'bg-[#d90b12] xl:bg-[#141416] text-white' : 'bg-white text-[#555] shadow-sm hover:bg-[#fff7dc]'}`}>
             {d} dias
           </button>
         ))}
@@ -93,7 +93,7 @@ export function AdminOverview({ onOpenReviews, onOpenStores }: { onOpenReviews: 
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <Kpi icon={<ShoppingBag size={12} />} label="Pedidos" value={String(o.orders)} extra={<Delta cur={o.orders} prev={o.orders_prev} />} />
-        <Kpi icon={<Wallet size={12} />} label="Vendido nas lojas" value={brl(o.gmv)} extra={<Delta cur={Number(o.gmv)} prev={Number(o.gmv_prev)} />} />
+        <Kpi icon={<Wallet size={12} />} dark label="Vendido nas lojas" value={brl(o.gmv)} extra={<Delta cur={Number(o.gmv)} prev={Number(o.gmv_prev)} />} />
         <Kpi icon={<Percent size={12} />} label="Sua comissão" value={brl(o.commission)} />
         <Kpi icon={<CalendarDays size={12} />} label="Pedidos hoje" value={String(o.orders_today)} />
         <Kpi icon={<Store size={12} />} label="Lojas vendendo" value={`${o.active_stores}/${o.total_stores}`} />
@@ -105,14 +105,15 @@ export function AdminOverview({ onOpenReviews, onOpenStores }: { onOpenReviews: 
         </button>
       </div>
 
-      <section className="bg-white rounded-2xl shadow-sm p-4">
-        <h3 className="text-sm font-bold text-[#1a1a1a] mb-2">Vendas por dia (todas as lojas)</h3>
+      <div className="space-y-4 xl:space-y-0 xl:grid xl:grid-cols-3 xl:gap-4 xl:items-start">
+      <section className="bg-white rounded-2xl shadow-sm p-4 xl:p-5 xl:rounded-3xl xl:col-span-2">
+        <h3 className="text-sm xl:text-[18px] font-bold xl:font-black text-[#1a1a1a] mb-2">Vendas por dia (todas as lojas)</h3>
         <DailyBars data={o.daily ?? []} />
       </section>
 
       {(lowRated.length > 0 || withLow.length > 0 || inactive.length > 0) && (
-        <section className="bg-white rounded-2xl shadow-sm p-4">
-          <h3 className="text-sm font-bold text-[#1a1a1a] mb-3 flex items-center gap-2"><AlertTriangle size={15} className="text-[#e8590c]" /> Precisa de atenção</h3>
+        <section className="bg-white rounded-2xl shadow-sm p-4 xl:p-5 xl:rounded-3xl">
+          <h3 className="text-sm xl:text-[18px] font-bold xl:font-black text-[#1a1a1a] mb-3 flex items-center gap-2"><AlertTriangle size={15} className="text-[#e8590c]" /> Precisa de atenção</h3>
           <ul className="space-y-2">
             {lowRated.map(r => (
               <AlertRow key={'l' + r.restaurant_id} r={r} tone="red" text={`Nota média ${ratingLabel(r.rating_avg)}★ em ${r.rating_count} avaliações`} action="Ver avaliações" onClick={onOpenReviews} />
@@ -129,8 +130,8 @@ export function AdminOverview({ onOpenReviews, onOpenStores }: { onOpenReviews: 
         </section>
       )}
 
-      <section className="bg-white rounded-2xl shadow-sm p-4">
-        <h3 className="text-sm font-bold text-[#1a1a1a] mb-3 flex items-center gap-2"><Trophy size={15} className="text-[#e0a100]" /> Lojas que mais vendem</h3>
+      <section className="bg-white rounded-2xl shadow-sm p-4 xl:p-5 xl:rounded-3xl xl:col-span-2">
+        <h3 className="text-sm xl:text-[18px] font-bold xl:font-black text-[#1a1a1a] mb-3 flex items-center gap-2"><Trophy size={15} className="text-[#e0a100]" /> Lojas que mais vendem</h3>
         {top.length === 0 ? <p className="text-sm text-[#888]">Nenhuma venda no período.</p> : (
           <ol className="space-y-2.5">
             {top.map((r, i) => (
@@ -152,6 +153,7 @@ export function AdminOverview({ onOpenReviews, onOpenStores }: { onOpenReviews: 
           </ol>
         )}
       </section>
+      </div>
     </div>
   );
 }

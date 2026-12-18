@@ -32,6 +32,55 @@ const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'ajustes', label: 'Ajustes', icon: Settings },
 ];
 
+/** Menu lateral escuro do admin no computador (telas de 1280px ou mais). */
+const GROUPS: { title: string; items: AdminTab[] }[] = [
+  { title: 'Painel', items: ['visao', 'receita'] },
+  { title: 'Rede', items: ['lojas', 'entregadores'] },
+  { title: 'Crescimento', items: ['cupons', 'avaliacoes'] },
+  { title: 'Atendimento', items: ['solicitacoes'] },
+  { title: 'Sistema', items: ['ajustes'] },
+];
+const DESK_LABEL: Partial<Record<AdminTab, string>> = { receita: 'Receita e comissões', solicitacoes: 'Solicitações e chatbot' };
+
+export function AdminSidebar({ tab, onTab, name, onLogout }: { tab: AdminTab; onTab: (t: AdminTab) => void; name?: string | null; onLogout: () => void }) {
+  return (
+    <aside className="hidden xl:flex fixed inset-y-0 left-0 z-40 w-[260px] flex-col bg-[#141416] px-3 py-5">
+      <Link to="/restaurantes" className="flex items-center gap-2.5 px-3 pb-3">
+        <span className="text-[24px] font-black tracking-tight text-[#ffd000]">PaPum</span>
+        <span className="text-[11px] font-black text-[#141416] bg-[#ffd000] px-2 py-0.5 rounded-full">ADMIN</span>
+      </Link>
+      <nav className="flex-1 overflow-y-auto">
+        {GROUPS.map(g => (
+          <div key={g.title}>
+            <p className="mt-4 mb-1 px-3 text-[11px] font-black uppercase tracking-wider text-[#8b8b94]">{g.title}</p>
+            {g.items.map(k => {
+              const t = TABS.find(x => x.key === k)!;
+              const I = t.icon;
+              const on = tab === k;
+              return (
+                <button key={k} type="button" onClick={() => { onTab(k); window.scrollTo({ top: 0 }); }}
+                  className={`w-full h-10 px-3 rounded-xl flex items-center gap-3 text-[14px] transition ${on ? 'bg-[#2a2a30] text-white font-extrabold' : 'text-[#d0d0d6] font-semibold hover:bg-white/5 hover:text-white'}`}>
+                  <I size={17} className={on ? 'text-[#ffd000]' : 'text-[#8b8b94]'} />
+                  <span className="truncate">{DESK_LABEL[k] ?? t.label}</span>
+                  {on && <span className="ml-auto w-1 h-5 rounded-full bg-[#ffd000]" />}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+      <div className="mt-3 p-3 rounded-2xl bg-[#2a2a30] flex items-center gap-2.5">
+        <span className="w-9 h-9 rounded-full bg-[#d90b12] text-white font-black flex items-center justify-center uppercase shrink-0">{name?.trim()?.[0] ?? 'A'}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-bold text-white truncate">{name ?? 'Administrador'}</span>
+          <span className="block text-[11px] text-[#bdbdc4]">Administrador</span>
+        </span>
+        <button type="button" onClick={onLogout} aria-label="Sair" title="Sair" className="w-9 h-9 rounded-xl text-[#bdbdc4] hover:text-white hover:bg-white/10 flex items-center justify-center shrink-0"><LogOut size={16} /></button>
+      </div>
+    </aside>
+  );
+}
+
 type StoreFilter = 'all' | 'visible' | 'hidden' | 'mp' | 'no_mp';
 const STORE_FILTERS: { key: StoreFilter; label: string; test: (r: Restaurant) => boolean }[] = [
   { key: 'all', label: 'Todos', test: () => true },
@@ -182,6 +231,9 @@ export function AdminDashboard() {
 
   if (authLoading || !user || user.role !== 'admin') return null;
 
+  // Visão geral usa a tela toda no computador; as outras abas ficam numa coluna confortável.
+  const wide = tab === 'visao' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-5xl xl:px-8';
+
   const counts = {
     trial:     restaurants.filter(r => (r.subscription_status ?? 'trial') === 'trial').length,
     active:    restaurants.filter(r => r.subscription_status === 'active').length,
@@ -190,11 +242,16 @@ export function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f3ef]">
+    <div className="min-h-screen bg-[#f5f3ef] xl:bg-[#f4f3ef] xl:pl-[260px]">
+      <AdminSidebar tab={tab} onTab={setTab} name={user.name} onLogout={logout} />
       {/* Header */}
-      <header className="bg-[#d90b12] sticky top-0 z-10">
-        <div className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-3.5 flex items-center justify-between">
-          <Link to="/restaurantes" className="flex items-center gap-2 text-white font-bold">
+      <header className="bg-[#d90b12] xl:bg-[#f4f3ef]/95 xl:backdrop-blur xl:border-b xl:border-[#e7e3da] sticky top-0 z-10">
+        <div className={`max-w-2xl lg:max-w-3xl ${wide} mx-auto safe-px py-3.5 flex items-center justify-between`}>
+          <div className="hidden xl:block">
+            <p className="text-[13px] text-[#6b6b6b]">Toda a rede PaPum</p>
+            <h1 className="text-[28px] leading-tight font-black tracking-tight text-[#1a1a1a]">{DESK_LABEL[tab] ?? TABS.find(t => t.key === tab)?.label}</h1>
+          </div>
+          <Link to="/restaurantes" className="xl:hidden flex items-center gap-2 text-white font-bold">
             <span className="bg-white rounded-lg px-1.5 py-0.5 flex"><img src={logo} alt="" className="h-7 w-auto object-contain" /></span> Admin
           </Link>
           <div className="flex items-center gap-2">
@@ -206,12 +263,12 @@ export function AdminDashboard() {
               if (n.data?.kind === 'inactive_store') { setTab('receita'); return true; }
               return false;
             }} />
-            <button onClick={logout} className="flex items-center gap-1 text-sm text-white/70 hover:text-white transition-colors">
+            <button onClick={logout} className="xl:hidden flex items-center gap-1 text-sm text-white/70 hover:text-white transition-colors">
               <LogOut size={14} /> Sair
             </button>
           </div>
         </div>
-        <nav className="max-w-2xl lg:max-w-3xl mx-auto safe-px flex gap-1 overflow-x-auto sm:overflow-visible sm:flex-wrap pb-2 -mt-0.5">
+        <nav className="xl:hidden max-w-2xl lg:max-w-3xl mx-auto safe-px flex gap-1 overflow-x-auto sm:overflow-visible sm:flex-wrap pb-2 -mt-0.5">
           {TABS.map(t => {
             const I = t.icon;
             return (
@@ -226,7 +283,7 @@ export function AdminDashboard() {
         </nav>
       </header>
 
-      <main className="max-w-2xl lg:max-w-3xl mx-auto safe-px py-5 space-y-4">
+      <main className={`max-w-2xl lg:max-w-3xl ${wide} mx-auto safe-px py-5 xl:py-6 space-y-4`}>
 
         {tab === 'visao' && <AdminOverview onOpenReviews={() => setTab('avaliacoes')} onOpenStores={() => setTab('lojas')} />}
 
