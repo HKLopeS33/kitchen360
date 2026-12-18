@@ -31,9 +31,10 @@ import { MenuHelpCard, sendStoreWishes } from '../components/StoreRequests';
 import { WeekdayPicker, weekdaysLabel, timeLabel, hhmm, duplicateMenuItem, BulkPriceDialog } from '../components/MenuTools';
 import logo from '../assets/logo.webp';
 import { ShareStoreArt } from '../components/ShareStoreArt';
-import { StoreSidebar } from '../components/StoreSidebar';
+import { StoreSidebar, type DashTab } from '../components/StoreSidebar';
+import { StoreHome } from '../components/StoreHome';
 
-type Tab = 'pedidos' | 'cardapio' | 'promocoes';
+type Tab = DashTab;
 
 export function RestaurantDashboard() {
   const { user, isLoading: authLoading } = useAuth();
@@ -46,7 +47,9 @@ export function RestaurantDashboard() {
   const initialTab = searchParams.get('aba');
   const [shareOpen, setShareOpen] = useState(searchParams.get('compartilhar') === '1');
   const [tab, setTab] = useState<Tab>(
-    initialTab === 'cardapio' || initialTab === 'promocoes' ? initialTab : 'pedidos',
+    initialTab === 'cardapio' || initialTab === 'promocoes' || initialTab === 'pedidos' || initialTab === 'inicio' ? initialTab
+      // No computador o painel abre na tela inicial; no celular, nos pedidos.
+      : typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches ? 'inicio' : 'pedidos',
   );
 
   useKeepAwake();
@@ -279,13 +282,13 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
         newOrders={alerts.length} onShare={() => setShareOpen(true)} />
       {/* Header */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
-        <div className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-4xl'} mx-auto safe-px py-4 flex items-center justify-between`}>
+        <div className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' || tab === 'inicio' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-4xl'} mx-auto safe-px py-4 flex items-center justify-between`}>
           <Link to="/restaurantes" className="flex items-center gap-2 text-[#d90b12] font-bold text-lg xl:hidden">
             <img src={logo} alt="PaPum" className="h-10 w-auto object-contain" />
           </Link>
           <div className="hidden xl:block min-w-0">
             <p className="text-[12px] font-semibold text-[#999] truncate">{restaurant?.name}</p>
-            <h1 className="text-[22px] font-black text-[#1a1a1a] leading-tight">{tab === 'pedidos' ? 'Gestor de pedidos' : tab === 'cardapio' ? `Editor de ${words.Title.toLowerCase()}` : 'Promoções'}</h1>
+            <h1 className="text-[22px] font-black text-[#1a1a1a] leading-tight">{tab === 'inicio' ? 'Início' : tab === 'pedidos' ? 'Gestor de pedidos' : tab === 'cardapio' ? `Editor de ${words.Title.toLowerCase()}` : 'Promoções'}</h1>
           </div>
           <div className="flex items-center gap-2">
             <Link to="/restaurantes"
@@ -305,7 +308,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
         </div>
       </header>
 
-      <main className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-4xl'} mx-auto safe-px py-6`}>
+      <main className={`max-w-2xl lg:max-w-3xl ${tab === 'pedidos' || tab === 'inicio' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-4xl'} mx-auto safe-px py-6`}>
 
         {/* Cabeçalho com nome + status */}
         <div className={`flex items-center justify-between mb-5 ${restaurant ? 'xl:hidden' : ''}`}>
@@ -480,6 +483,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
             </div>
 
             {/* ── ABA PEDIDOS ── */}
+            {tab === 'inicio' && <StoreHome restaurantId={restaurant.id} ownerName={user.name ?? undefined} wordsTitle={words.Title} promotions={promotions} onTab={setTab} />}
             {tab === 'pedidos' && <OrdersPanel restaurantId={restaurant.id} />}
 
             {/* ── ABA CARDÁPIO ── */}
