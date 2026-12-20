@@ -14,7 +14,7 @@ let win = null, tray = null, quitting = false, retry = null;
 
 // ── Configuração guardada neste computador ──
 const FILE = () => path.join(app.getPath('userData'), 'impressao.json');
-const DEFAULTS = { printer: '', auto: false, copies: 1, sideMargin: 2, autoSince: null, printed: {}, trayHint: false };
+const DEFAULTS = { printer: '', auto: false, copies: 1, sideMargin: 2, paper: 'fit', autoSince: null, printed: {}, trayHint: false };
 let conf = { ...DEFAULTS };
 function loadConf() {
   try { conf = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(FILE(), 'utf8')) }; } catch { /* primeira vez */ }
@@ -27,7 +27,7 @@ function saveConf() {
   fs.renameSync(FILE() + '.tmp', FILE()); // troca de uma vez: queda de energia não estraga o arquivo
 }
 const publicConf = () => ({
-  printer: conf.printer, auto: conf.auto, copies: conf.copies, sideMargin: conf.sideMargin, autoSince: conf.autoSince,
+  printer: conf.printer, auto: conf.auto, copies: conf.copies, sideMargin: conf.sideMargin, paper: conf.paper, autoSince: conf.autoSince,
   autostart: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin,
 });
 
@@ -67,6 +67,7 @@ function registerBridge() {
     }
     if (Number.isInteger(p.copies) && p.copies >= 1 && p.copies <= 3) conf.copies = p.copies;
     if (Number.isInteger(p.sideMargin) && p.sideMargin >= 2 && p.sideMargin <= 8) conf.sideMargin = p.sideMargin;
+    if (p.paper === 'fit' || p.paper === 'driver') conf.paper = p.paper;
     if (typeof p.autostart === 'boolean') app.setLoginItemSettings({ openAtLogin: p.autostart, args: ['--hidden'] });
     saveConf();
     return publicConf();
@@ -78,7 +79,7 @@ function registerBridge() {
       if (id && conf.printed[id]) return { ok: true, skipped: true };
       if (!conf.printer) return { ok: false, error: 'Escolha a impressora em Configurações.' };
       if (!(await listPrinters()).some(p => p.name === conf.printer)) return { ok: false, error: `A impressora "${conf.printer}" não foi encontrada neste computador.` };
-      const r = await printReceipt(job.html, { printer: conf.printer, copies: conf.copies });
+      const r = await printReceipt(job.html, { printer: conf.printer, copies: conf.copies, paper: conf.paper });
       if (r.ok && id) { conf.printed[id] = Date.now(); saveConf(); }
       return r;
     }).catch(err => { console.error(err); return { ok: false, error: 'Erro ao imprimir. Tente de novo.' }; });

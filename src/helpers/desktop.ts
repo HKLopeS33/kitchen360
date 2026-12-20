@@ -8,6 +8,8 @@ import { isCounter } from './orderKind';
 export interface DesktopSettings {
   printer: string; auto: boolean; copies: number; sideMargin: number; autostart: boolean;
   autoSince: string | null;   // só imprime sozinho o que chegou depois disso
+  paper?: 'fit' | 'driver';   // programa antigo não tem
+
 }
 export interface PrintResult { ok: boolean; skipped?: boolean; error?: string }
 export interface DesktopBridge {

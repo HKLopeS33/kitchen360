@@ -1,7 +1,7 @@
 {
   "name": "papum-desktop",
   "productName": "PaPum",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "PaPum para Windows: painel da loja com impressão automática de pedidos",
   "author": "PaPum Delivery",
   "private": true,

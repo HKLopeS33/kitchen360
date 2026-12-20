@@ -163,6 +163,15 @@ export function DesktopPrinterCard({ storeName }: { storeName?: string }) {
           <select value={conf.sideMargin} onChange={e => void save({ sideMargin: Number(e.target.value) })} className={field}>{[2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} mm{n === 2 ? ' (padrão)' : ''}</option>)}</select>
         </label>
       </div>
+      {conf.paper && (
+        <label className="block text-sm font-semibold text-[#333]">Tamanho do papel
+          <select value={conf.paper} onChange={e => void save({ paper: e.target.value as 'fit' | 'driver' })} className={field}>
+            <option value="fit">Do tamanho da comanda (padrão)</option>
+            <option value="driver">O papel configurado na impressora</option>
+          </select>
+          <span className="block text-xs font-normal text-[#666] mt-1">Saindo papel em branco? Escolha "O papel configurado na impressora" e imprima um teste.</span>
+        </label>
+      )}
       <p className="text-xs text-[#666]">Está cortando do lado direito? Imprima um teste e olhe a régua no topo: escolha em Largura da impressão o último número que saiu inteiro, ou um pouco menos.</p>
       <button onClick={() => void test()} disabled={!conf.printer || testing} className="w-full h-11 rounded-xl border border-gray-300 text-sm font-bold text-[#1a1a1a] flex items-center justify-center gap-2 disabled:opacity-50">
         {testing ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />} Imprimir teste

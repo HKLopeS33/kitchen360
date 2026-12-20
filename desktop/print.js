@@ -19,14 +19,16 @@ async function openReceipt(html) {
   return { win, pageSize: { width: WIDTH, height: Math.max(40000, Math.ceil(px * PX) + 1000) } };
 }
 
-async function printReceipt(html, { printer, copies }) {
+// paper 'driver': usa o papel configurado no Windows. Alguns drivers POS-80 genéricos
+// não aceitam papel sob medida e soltam a folha em branco.
+async function printReceipt(html, { printer, copies, paper }) {
   const { win, pageSize } = await openReceipt(html);
   try {
     return await new Promise(resolve => {
       const timer = setTimeout(() => resolve({ ok: false, error: 'A impressora não respondeu. Confira se está ligada.' }), 30000);
       win.webContents.print({
         silent: true, deviceName: printer, color: false, printBackground: false, copies,
-        margins: { marginType: 'none' }, pageSize,
+        margins: { marginType: 'none' }, ...(paper === 'driver' ? {} : { pageSize }),
       }, (ok, reason) => {
         clearTimeout(timer);
         resolve(ok ? { ok: true } : { ok: false, error: `Não imprimiu. Confira a impressora "${printer}".${reason ? ` (${reason})` : ''}` });
