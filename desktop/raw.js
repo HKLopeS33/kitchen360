@@ -54,17 +54,27 @@ async function rasterize(html) {
   } finally { if (!win.isDestroyed()) win.destroy(); }
 }
 
-/** Comandos ESC/POS: imagem em faixas, avanço e corte. */
+/** Comandos ESC/POS: imagem em faixas de 24 pontos (ESC *), que até impressora simples aceita;
+    blocos grandes (GS v 0) são descartados por algumas e o papel sai em branco. */
 function escpos({ width, height, bits }, copies) {
   const bpr = width / 8, parts = [];
+  const dot = (x, y) => y < height && (bits[y * bpr + (x >> 3)] & (0x80 >> (x & 7))) !== 0;
   for (let c = 0; c < copies; c++) {
-    parts.push(Buffer.from([0x1b, 0x40])); // inicia
-    for (let y = 0; y < height; y += 255) {
-      const h = Math.min(255, height - y);
-      parts.push(Buffer.from([0x1d, 0x76, 0x30, 0, bpr & 255, bpr >> 8, h & 255, h >> 8]));
-      parts.push(bits.subarray(y * bpr, (y + h) * bpr));
+    parts.push(Buffer.from([0x1b, 0x40, 0x1b, 0x33, 24])); // inicia; linha de 24 pontos
+    for (let y = 0; y < height; y += 24) {
+      const band = Buffer.alloc(5 + width * 3 + 1);
+      band.set([0x1b, 0x2a, 33, width & 255, width >> 8]);
+      for (let x = 0; x < width; x++) {
+        for (let k = 0; k < 3; k++) {
+          let b = 0;
+          for (let i = 0; i < 8; i++) if (dot(x, y + k * 8 + i)) b |= 0x80 >> i;
+          band[5 + x * 3 + k] = b;
+        }
+      }
+      band[band.length - 1] = 0x0a;
+      parts.push(band);
     }
-    parts.push(Buffer.from([0x1b, 0x64, 4, 0x1d, 0x56, 0x42, 0])); // avança 4 linhas e corta
+    parts.push(Buffer.from([0x1b, 0x32, 0x1b, 0x64, 4, 0x1d, 0x56, 0x42, 0])); // espaçamento normal, avança e corta
   }
   return Buffer.concat(parts);
 }
@@ -117,7 +127,9 @@ function sendRaw(printer, data) {
 
 async function printRaw(html, { printer, copies }) {
   try {
-    return await sendRaw(printer, escpos(await rasterize(html), Math.max(1, copies || 1)));
+    const img = await rasterize(html);
+    if (!img.bits.some(b => b)) return { ok: false, error: 'A comanda saiu em branco neste computador. Escolha o modo Normal e me avise.' };
+    return await sendRaw(printer, escpos(img, Math.max(1, copies || 1)));
   } catch (e) {
     console.error(e);
     return { ok: false, error: 'Erro ao preparar a comanda para a impressora térmica.' };
