@@ -92,6 +92,7 @@ function storeInfo(c: any): string {
     `Endereço: ${[l.endereco, l.bairro, l.cidade && `${l.cidade}/${l.uf}`].filter(Boolean).join(', ') || 'não informado'}`,
     l.abre && l.fecha && `Horário: das ${l.abre} às ${l.fecha}.`,
     `Tempo de entrega: de ${l.entrega_min} a ${l.entrega_max} minutos.`, ship,
+    c.bairros && `Bairros da cidade (para conferir o endereço): ${String(c.bairros).split(/\n|;/).map((b: string) => b.trim()).filter(Boolean).join(', ')}. Se o cliente disser um bairro que não está na lista, aceite: pode ser loteamento, povoado, sítio ou nome popular. Se escrever com erro, use o nome certo da lista no endereço.`,
     order ? `Pagamento do pedido feito nesta conversa: ${[l.pix && 'Pix', l.dinheiro && 'dinheiro na entrega, com troco se precisar'].filter(Boolean).join(' ou ')}. Cartão: só pelo link.`
       : 'Pagamento: Pix ou cartão, pelo link do pedido. Se a loja aceitar dinheiro, a opção aparece ao fechar o pedido, com troco.', l.aviso && `Aviso da loja: ${l.aviso}`,
     `Link para pedir: ${APP_URL}/restaurantes/${l.id}`,
@@ -666,16 +667,18 @@ async function reply(db: SupabaseClient, restaurantId: string, conversation: str
     }
     return;
   }
-  const [{ data: ctx }, { data: bot }, { data: secret }, { data: conv }, foto] = await Promise.all([
+  const [{ data: ctx }, { data: bot }, { data: secret }, { data: conv }, foto, { data: hoods }] = await Promise.all([
     db.rpc('wa_bot_context', { p_conversation: conversation }),
     db.from('whatsapp_bots').select('phone_number_id').eq('restaurant_id', restaurantId).maybeSingle(),
     db.from('whatsapp_bot_secrets').select('access_token').eq('restaurant_id', restaurantId).maybeSingle(),
     db.from('wa_conversations').select('customer').eq('id', conversation).maybeSingle(),
     menuPhoto(db, restaurantId),
+    db.from('app_settings').select('value').eq('key', 'bairros').maybeSingle(),
   ]);
   if (!ctx || !bot?.phone_number_id || !secret?.access_token || !conv) { console.error('faltam dados para responder', conversation); return; }
 
   ctx.foto = foto;
+  ctx.bairros = hoods?.value ?? '';
   ctx.retomada = resumed;
   const to: Target = { restaurantId, customer: conv.customer, phoneId: bot.phone_number_id, token: secret.access_token };
   let out: Answer;

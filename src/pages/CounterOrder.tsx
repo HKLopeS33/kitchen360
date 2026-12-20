@@ -14,6 +14,7 @@ import { applyPromo, useRestaurantPromotions } from '../helpers/usePromotions';
 import { lineKey, lineSummary, type ChosenOption } from '../helpers/useCart';
 import type { Order } from '../helpers/useOrders';
 import { desktop, openPrintWindow, printOrder } from '../helpers/desktop';
+import { NeighborhoodField } from '../helpers/neighborhoods';
 import { brl } from '../helpers/orderKind';
 import { CustomItemSheet } from '../components/CustomItemSheet';
 import { ItemSheet } from '../components/ItemSheet';
@@ -44,6 +45,7 @@ export function CounterOrder() {
   const [place, setPlace] = useState<Place>('Balcão');
   const [table, setTable] = useState('');
   const [address, setAddress] = useState('');
+  const [hood, setHood] = useState('');
   const [paid, setPaid] = useState(true);
   const [notes, setNotes] = useState('');
   const [custom, setCustom] = useState<Line | 'new' | null>(null); // valor livre: item novo ou linha do pedido
@@ -91,7 +93,7 @@ export function CounterOrder() {
     if (!payment) { toast.error('Escolha a forma de pagamento.'); return; }
     const changeFor = payment === 'cash' ? readChange(change, total) : null;
     if (changeFor === undefined) { toast.error('Confira o valor para o troco.'); document.getElementById('change-for')?.focus(); return; }
-    const trip = place === 'Para viagem' ? address.trim() : '';
+    const trip = place === 'Para viagem' && address.trim() ? [address.trim(), hood.trim() && `Bairro ${hood.trim()}`].filter(Boolean).join(' · ') : '';
     setBusy(true);
     // No celular não imprime: o computador da loja, com a impressão automática ligada, imprime sozinho.
     const phone = !desktop() && window.matchMedia('(pointer: coarse), (max-width: 1023px)').matches;
@@ -109,7 +111,7 @@ export function CounterOrder() {
       return;
     }
     const order = (Array.isArray(data) ? data[0] : data) as Order;
-    setLines([]); setName(''); setPlace('Balcão'); setTable(''); setAddress(''); setPaid(true); setNotes(''); setPayment(null); setChange(null); setQ(''); setLast(order);
+    setLines([]); setName(''); setPlace('Balcão'); setTable(''); setAddress(''); setHood(''); setPaid(true); setNotes(''); setPayment(null); setChange(null); setQ(''); setLast(order);
     setBusy(false);
     if (phone) { toast.success(`Pedido #${order.order_number} enviado para a cozinha. O computador da loja imprime.`); return; }
     const r = await printOrder(order, restaurant?.name, { win, autoId: order.id });
@@ -218,9 +220,13 @@ export function CounterOrder() {
                     </div>
                     {place === 'Para viagem' && (
                       <label className="block mt-3 text-sm font-semibold text-[#333]">Endereço para entrega (opcional)
-                        <input value={address} onChange={e => setAddress(e.target.value.slice(0, 250))} placeholder="Rua, número, bairro e referência" autoComplete="off"
+                        <input value={address} onChange={e => setAddress(e.target.value.slice(0, 250))} placeholder="Rua, número e referência" autoComplete="off"
                           className="mt-1.5 w-full h-11 px-3 rounded-xl border border-gray-300 text-sm font-normal outline-none focus:border-[#d90b12]" />
                       </label>
+                    )}
+                    {place === 'Para viagem' && address.trim() && (
+                      <div className="mt-2"><NeighborhoodField id="bairro-balcao" value={hood} onChange={setHood}
+                        className="w-full h-11 px-3 rounded-xl border border-gray-300 text-sm bg-white outline-none focus:border-[#d90b12]" /></div>
                     )}
                   </div>
                   <div>

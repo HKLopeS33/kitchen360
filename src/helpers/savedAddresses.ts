@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
-export interface SavedAddress { label: string; street: string; number: string; reference: string; }
+export interface SavedAddress { label: string; street: string; number: string; reference: string; neighborhood?: string; }
 
 const key = (uid: string) => `papum-addresses-${uid}`;
 const readLocal = (uid: string): SavedAddress[] => { try { return JSON.parse(localStorage.getItem(key(uid)) || '[]'); } catch { return []; } };

@@ -14,6 +14,7 @@ import { createOrder } from '../helpers/useOrders';
 import { invokeFunction } from '../lib/supabase';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
 import { useSavedAddresses } from '../helpers/savedAddresses';
+import { NeighborhoodField } from '../helpers/neighborhoods';
 import { useFirstOrderOffer, firstOrderDiscount } from '../helpers/firstOrder';
 import { codeDiscount, type AppliedCode } from '../helpers/discountCodes';
 import { CodeField } from '../components/CodeField';
@@ -64,11 +65,12 @@ export function Cart() {
   const [address, setAddress] = useState(user?.address ?? '');
   const [houseNumber, setHouseNumber] = useState('');
   const [reference, setReference] = useState('');
+  const [neighborhood, setNeighborhood] = useState('');
   const saved = useSavedAddresses(user?.id);
   const [saveAs, setSaveAs] = useState('');
   const [pickedLabel, setPickedLabel] = useState<string | null>(null);
-  const pick = (a: { label: string; street: string; number: string; reference: string }) => {
-    setAddress(a.street); setHouseNumber(a.number); setReference(a.reference); setPickedLabel(a.label); setSaveAs('');
+  const pick = (a: { label: string; street: string; number: string; reference: string; neighborhood?: string }) => {
+    setNeighborhood(a.neighborhood ?? ''); setAddress(a.street); setHouseNumber(a.number); setReference(a.reference); setPickedLabel(a.label); setSaveAs('');
   };
   // Abre o carrinho já com o último endereço usado.
   useEffect(() => { if (saved.list.length && !pickedLabel && !houseNumber) pick(saved.list[0]); }, [saved.list.length]);
@@ -96,6 +98,7 @@ export function Cart() {
     if (user.role === 'restaurant_owner') { toast.error('Contas de estabelecimento não podem fazer pedidos.'); return; }
     if (!address.trim()) { toast.error('Informe o endereço de entrega'); return; }
     if (!houseNumber.trim()) { toast.error('Informe o número da casa (ou S/N)'); return; }
+    if (!neighborhood.trim()) { toast.error('Informe o bairro'); document.getElementById('bairro')?.focus(); return; }
     if (!restaurantId) { toast.error('Restaurante não identificado'); return; }
     if (askPhone && !validPhone(phone)) { toast.error('Informe seu WhatsApp com DDD'); document.getElementById('client-phone')?.focus(); return; }
 
@@ -104,7 +107,7 @@ export function Cart() {
 
     setLoading(true);
     const label = saveAs.trim() || pickedLabel;
-    if (label) saved.save({ label, street: address.trim(), number: houseNumber.trim(), reference: reference.trim() });
+    if (label) saved.save({ label, street: address.trim(), number: houseNumber.trim(), reference: reference.trim(), neighborhood: neighborhood.trim() });
     try {
       if (askPhone && !validPhone(user.phone)) await updateProfile({ phone: maskPhone(phone) }).catch(() => {}); // sem telefone salvo o pedido segue igual
       // 1. Cria o pedido no banco
@@ -123,7 +126,7 @@ export function Cart() {
           ...(ci.note ? { note: ci.note } : {}),
         })),
         total: totalPrice,
-        deliveryAddress: [address.trim(), `Nº ${houseNumber.trim()}`, reference.trim() && `Ref.: ${reference.trim()}`].filter(Boolean).join(' · '),
+        deliveryAddress: [address.trim(), `Nº ${houseNumber.trim()}`, `Bairro ${neighborhood.trim()}`, reference.trim() && `Ref.: ${reference.trim()}`].filter(Boolean).join(' · '),
         notes: notes.trim(),
         paymentMethod,
         changeFor,
@@ -308,7 +311,7 @@ export function Cart() {
                   </span>
                 );
               })}
-              <button type="button" onClick={() => { setAddress(''); setHouseNumber(''); setReference(''); setPickedLabel(null); }}
+              <button type="button" onClick={() => { setAddress(''); setHouseNumber(''); setReference(''); setNeighborhood(''); setPickedLabel(null); }}
                 className="shrink-0 rounded-full border border-dashed border-gray-300 text-sm text-[#777] px-3 py-2">+ Novo</button>
             </div>
           )}
@@ -317,7 +320,7 @@ export function Cart() {
           <div>
             <label className="block text-sm font-semibold text-[#333] mb-1.5">Endereço de entrega *</label>
             <input value={address} onChange={e => setAddress(e.target.value)}
-              placeholder="Rua e bairro" required
+              placeholder="Rua" required
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
           </div>
@@ -332,6 +335,11 @@ export function Cart() {
               <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Ex: perto da igreja, casa azul"
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
             </div>
+          </div>
+          <div>
+            <label htmlFor="bairro" className="block text-sm font-semibold text-[#333] mb-1.5">Bairro *</label>
+            <NeighborhoodField value={neighborhood} onChange={setNeighborhood} required
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
           </div>
 
           {!pickedLabel && user && (
