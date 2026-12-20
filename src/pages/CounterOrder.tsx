@@ -13,7 +13,7 @@ import { useMenuOptions } from '../helpers/useMenuOptions';
 import { applyPromo, useRestaurantPromotions } from '../helpers/usePromotions';
 import { lineKey, lineSummary, type ChosenOption } from '../helpers/useCart';
 import type { Order } from '../helpers/useOrders';
-import { openPrintWindow, printOrder } from '../helpers/desktop';
+import { desktop, openPrintWindow, printOrder } from '../helpers/desktop';
 import { brl } from '../helpers/orderKind';
 import { CustomItemSheet } from '../components/CustomItemSheet';
 import { ItemSheet } from '../components/ItemSheet';
@@ -93,7 +93,9 @@ export function CounterOrder() {
     if (changeFor === undefined) { toast.error('Confira o valor para o troco.'); document.getElementById('change-for')?.focus(); return; }
     const trip = place === 'Para viagem' ? address.trim() : '';
     setBusy(true);
-    const win = openPrintWindow(); // no navegador, a janela precisa abrir já no toque
+    // No celular não imprime: o computador da loja, com a impressão automática ligada, imprime sozinho.
+    const phone = !desktop() && window.matchMedia('(pointer: coarse), (max-width: 1023px)').matches;
+    const win = phone ? null : openPrintWindow(); // no navegador, a janela precisa abrir já no toque
     const { data, error } = await supabase.rpc('store_counter_order', {
       p_restaurant: rid,
       p_items: lines.map(l => ({ ...(l.free ? {} : { id: l.item.id }), name: l.item.name, quantity: l.quantity, options: l.options, note: l.note, ...(l.unit != null ? { custom: true, price: l.unit } : {}) })),
@@ -109,6 +111,7 @@ export function CounterOrder() {
     const order = (Array.isArray(data) ? data[0] : data) as Order;
     setLines([]); setName(''); setPlace('Balcão'); setTable(''); setAddress(''); setPaid(true); setNotes(''); setPayment(null); setChange(null); setQ(''); setLast(order);
     setBusy(false);
+    if (phone) { toast.success(`Pedido #${order.order_number} enviado para a cozinha. O computador da loja imprime.`); return; }
     const r = await printOrder(order, restaurant?.name, { win, autoId: order.id });
     if (r.ok) toast.success(`Pedido #${order.order_number} enviado para a cozinha.`);
     else toast.error(`Pedido #${order.order_number} registrado, mas não imprimiu. ${r.error ?? ''}`, { duration: 10000 });
