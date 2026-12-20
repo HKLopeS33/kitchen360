@@ -1,7 +1,7 @@
 {
   "name": "papum-desktop",
   "productName": "PaPum",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "PaPum para Windows: painel da loja com impressão automática de pedidos",
   "author": "PaPum Delivery",
   "private": true,
@@ -19,7 +19,7 @@
     "appId": "br.com.papumdelivery.desktop",
     "productName": "PaPum",
     "directories": { "output": "dist" },
-    "files": ["main.js", "print.js", "preload.js", "offline.html", "build/icon.png"],
+    "files": ["main.js", "print.js", "raw.js", "preload.js", "offline.html", "build/icon.png"],
     "electronLanguages": ["pt-BR", "en-US"],
     "win": { "icon": "build/icon.png" },
     "nsis": {

@@ -164,12 +164,13 @@ export function DesktopPrinterCard({ storeName }: { storeName?: string }) {
         </label>
       </div>
       {conf.paper && (
-        <label className="block text-sm font-semibold text-[#333]">Tamanho do papel
-          <select value={conf.paper} onChange={e => void save({ paper: e.target.value as 'fit' | 'driver' })} className={field}>
-            <option value="fit">Do tamanho da comanda (padrão)</option>
-            <option value="driver">O papel configurado na impressora</option>
+        <label className="block text-sm font-semibold text-[#333]">Modo de impressão
+          <select value={conf.paper} onChange={e => void save({ paper: e.target.value as 'fit' | 'driver' | 'raw' })} className={field}>
+            <option value="fit">Normal (padrão)</option>
+            <option value="driver">Normal, com o papel configurado na impressora</option>
+            <option value="raw">Direto na impressora térmica (ESC/POS)</option>
           </select>
-          <span className="block text-xs font-normal text-[#666] mt-1">Saindo papel em branco? Escolha "O papel configurado na impressora" e imprima um teste.</span>
+          <span className="block text-xs font-normal text-[#666] mt-1">Saindo papel em branco? Escolha "Direto na impressora térmica" e imprima um teste.</span>
         </label>
       )}
       <p className="text-xs text-[#666]">Está cortando do lado direito? Imprima um teste e olhe a régua no topo: escolha em Largura da impressão o último número que saiu inteiro, ou um pouco menos.</p>

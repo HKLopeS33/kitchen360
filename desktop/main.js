@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, powerSaveBlocker, 
 const fs = require('fs');
 const path = require('path');
 const { printReceipt } = require('./print');
+const { printRaw } = require('./raw');
 
 const SITE = (!app.isPackaged && process.env.PAPUM_URL) || 'https://papumdelivery.com.br';
 const ORIGIN = new URL(SITE).origin;
@@ -67,7 +68,7 @@ function registerBridge() {
     }
     if (Number.isInteger(p.copies) && p.copies >= 1 && p.copies <= 3) conf.copies = p.copies;
     if (Number.isInteger(p.sideMargin) && p.sideMargin >= 2 && p.sideMargin <= 8) conf.sideMargin = p.sideMargin;
-    if (p.paper === 'fit' || p.paper === 'driver') conf.paper = p.paper;
+    if (['fit', 'driver', 'raw'].includes(p.paper)) conf.paper = p.paper;
     if (typeof p.autostart === 'boolean') app.setLoginItemSettings({ openAtLogin: p.autostart, args: ['--hidden'] });
     saveConf();
     return publicConf();
@@ -79,7 +80,9 @@ function registerBridge() {
       if (id && conf.printed[id]) return { ok: true, skipped: true };
       if (!conf.printer) return { ok: false, error: 'Escolha a impressora em Configurações.' };
       if (!(await listPrinters()).some(p => p.name === conf.printer)) return { ok: false, error: `A impressora "${conf.printer}" não foi encontrada neste computador.` };
-      const r = await printReceipt(job.html, { printer: conf.printer, copies: conf.copies, paper: conf.paper });
+      const r = conf.paper === 'raw'
+        ? await printRaw(job.html, { printer: conf.printer, copies: conf.copies })
+        : await printReceipt(job.html, { printer: conf.printer, copies: conf.copies, paper: conf.paper });
       if (r.ok && id) { conf.printed[id] = Date.now(); saveConf(); }
       return r;
     }).catch(err => { console.error(err); return { ok: false, error: 'Erro ao imprimir. Tente de novo.' }; });
