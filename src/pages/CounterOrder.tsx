@@ -93,6 +93,7 @@ export function CounterOrder() {
     if (!payment) { toast.error('Escolha a forma de pagamento.'); return; }
     const changeFor = payment === 'cash' ? readChange(change, total) : null;
     if (changeFor === undefined) { toast.error('Confira o valor para o troco.'); document.getElementById('change-for')?.focus(); return; }
+    if (place === 'Para viagem' && !paid && !address.trim()) { toast.error('Informe o endereço para receber na entrega.'); document.querySelector<HTMLInputElement>('input[placeholder="Rua, número e referência"]')?.focus(); return; }
     const trip = place === 'Para viagem' && address.trim() ? [address.trim(), hood.trim() && `Bairro ${hood.trim()}`].filter(Boolean).join(' · ') : '';
     setBusy(true);
     // No celular não imprime: o computador da loja, com a impressão automática ligada, imprime sozinho.
@@ -234,11 +235,15 @@ export function CounterOrder() {
                     <div className="grid grid-cols-3 gap-2">
                       {PAYMENTS.map(([k, l]) => <button key={k} aria-pressed={payment === k} onClick={() => setPayment(k)} className={chip(payment === k)}>{l}</button>)}
                     </div>
-                    {place === 'Para viagem' && address.trim() && (
-                      <div className="grid grid-cols-2 gap-2 mt-2">
-                        <button aria-pressed={paid} onClick={() => setPaid(true)} className={chip(paid)}>Já está pago</button>
-                        <button aria-pressed={!paid} onClick={() => setPaid(false)} className={chip(!paid)}>Receber na entrega</button>
-                      </div>
+                    {place === 'Para viagem' && (
+                      <>
+                        <p className="text-sm font-semibold text-[#333] mt-3 mb-2">Quando recebe?</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button aria-pressed={paid} onClick={() => setPaid(true)} className={chip(paid)}>Já está pago</button>
+                          <button aria-pressed={!paid} onClick={() => setPaid(false)} className={chip(!paid)}>Receber na entrega</button>
+                        </div>
+                        {!paid && <p className="mt-1.5 text-xs text-[#777]">O entregador leva a maquininha ou recebe o dinheiro. Informe o endereço.</p>}
+                      </>
                     )}
                     {payment === 'cash' && <div className="mt-3"><ChangeField total={total} value={change} onChange={setChange} /></div>}
                   </div>
