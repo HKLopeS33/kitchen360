@@ -6,7 +6,7 @@ import { AdminRequests } from '../components/StoreRequests';
 import { ChatbotAdmin } from '../components/admin/ChatbotAdmin';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
-import { AdminCashCommission, AdminCommissionCard } from '../components/AdminCommissionCard';
+import { AdminCashCommission, AdminCommissionCard, AdminCounterFee } from '../components/AdminCommissionCard';
 import { AdminSocialToggle } from '../components/AdminSocialToggle';
 import { useAdminSubscriptions, useMonthlyFee } from '../helpers/useRestaurants';
 import { supabase } from '../lib/supabase';
@@ -336,6 +336,7 @@ export function AdminDashboard() {
         {/* Comissão por pedido */}
         <AdminCommissionCard />
             <AdminCashCommission />
+            <AdminCounterFee />
         <AdminSocialToggle />
 
         {/* Token MP do admin para receber mensalidades */}

@@ -118,3 +118,51 @@ export function AdminCashCommission() {
     </div>
   );
 }
+
+/** Admin: pedidos de balcão grátis por mês e a taxa de cada pedido acima disso (entra na mensalidade). */
+export function AdminCounterFee() {
+  const [saved, setSaved] = useState<{ free: string; fee: string } | null>(null);
+  const [free, setFree] = useState('');
+  const [fee, setFee] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void supabase.from('app_settings').select('key, value').in('key', ['counter_free_orders', 'counter_fee'])
+      .then(({ data }) => {
+        const m = Object.fromEntries(((data ?? []) as { key: string; value: string }[]).map(r => [r.key, r.value]));
+        const v = { free: String(m.counter_free_orders ?? 200), fee: String(m.counter_fee ?? 0).replace('.', ',') };
+        setSaved(v); setFree(v.free); setFee(v.fee);
+      });
+  }, []);
+  async function save() {
+    const f = Number(free.trim());
+    const v = Number(fee.trim().replace(',', '.'));
+    if (!Number.isInteger(f) || f < 0 || f > 100000) { toast.error('Pedidos grátis: use um número inteiro.'); return; }
+    if (!fee.trim() || !Number.isFinite(v) || v < 0 || v > 10) { toast.error('Taxa: use um valor entre R$ 0 e R$ 10.'); return; }
+    setBusy(true);
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('app_settings').upsert([
+      { key: 'counter_free_orders', value: String(f), updated_at: now },
+      { key: 'counter_fee', value: String(v), updated_at: now },
+    ]);
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    const n = { free: String(f), fee: String(v).replace('.', ',') }; setSaved(n); setFree(n.free); setFee(n.fee);
+    toast.success(v > 0 ? 'Taxa do balcão salva. Vale para os próximos pedidos lançados.' : 'Taxa do balcão desligada.');
+  }
+  const changed = !!saved && (free !== saved.free || fee !== saved.fee);
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-4">
+      <p className="font-bold text-sm text-[#1a1a1a]">Taxa dos pedidos lançados no balcão</p>
+      <p className="text-[13px] text-[#666] mt-0.5 mb-3">Cada loja tem pedidos de balcão grátis no mês. Acima disso, cada pedido gera a taxa, cobrada junto com a mensalidade. Taxa 0 desliga.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-[12px] text-[#666]">Grátis por mês
+          <input value={free} onChange={e => setFree(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="block mt-1 h-10 w-24 px-3 rounded-xl border border-gray-300 text-sm font-bold text-[#1a1a1a] outline-none focus:border-[#d90b12]" />
+        </label>
+        <label className="text-[12px] text-[#666]">Taxa por pedido (R$)
+          <input value={fee} onChange={e => setFee(e.target.value)} inputMode="decimal" className="block mt-1 h-10 w-24 px-3 rounded-xl border border-gray-300 text-sm font-bold text-[#1a1a1a] outline-none focus:border-[#d90b12]" />
+        </label>
+        <button onClick={() => void save()} disabled={busy || !changed} className="h-10 px-4 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:bg-gray-200 disabled:text-gray-500">Salvar</button>
+      </div>
+    </div>
+  );
+}

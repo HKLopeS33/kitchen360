@@ -72,7 +72,8 @@ export function AdminOrderSources() {
                 </div>
               ))}
             </div>
-            <Bar app={tot.app} whatsapp={tot.whatsapp} counter={tot.counter} className="mt-3 h-2.5" />
+            <p className="mt-3 text-sm text-[#1a1a1a]">Total: <b className="tabular-nums">{all} pedido{all === 1 ? '' : 's'}</b> · <b className="tabular-nums">{brl(sum('app_total') + sum('whatsapp_total') + sum('counter_total'))}</b></p>
+            <Bar app={tot.app} whatsapp={tot.whatsapp} counter={tot.counter} className="mt-2 h-2.5" />
 
             {!rows.length ? <p className="text-sm text-[#888] mt-4">Nenhum pedido no período.</p> : (
               <div className="mt-4 overflow-x-auto">
@@ -101,6 +102,7 @@ export function AdminOrderSources() {
                           ))}
                           <td className="py-2 pl-2 text-right tabular-nums whitespace-nowrap">
                             <span className="font-bold text-[#1a1a1a]">{t}</span>
+                            <span className="block text-[11px] text-[#666] font-semibold">{brl(Number(r.app_total) + Number(r.whatsapp_total) + Number(r.counter_total))}</span>
                             {r.cancelled > 0 && <span className="block text-[11px] text-[#b4432d]">{r.cancelled} cancelado{r.cancelled > 1 ? 's' : ''}</span>}
                           </td>
                         </tr>

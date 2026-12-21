@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { brl } from '../helpers/orderKind';
 
-export interface Charge { id: string; amount: number; reason: string; created_at: string; cash_order_id?: string | null; cash_base?: number | null }
+export interface Charge { id: string; amount: number; reason: string; created_at: string; cash_order_id?: string | null; cash_base?: number | null; kind?: string | null }
 
 const isCashCharge = (c: Charge) => c.cash_base != null;
 /** O que será cobrado: igual à conta da função create-subscription-payment (mínimo de R$ 1,00). */
@@ -36,11 +36,13 @@ function Group({ title, hint, list }: { title: string; hint?: string; list: Char
   );
 }
 
-/** Próximo pagamento, com cada parte separada: mensalidade, pedidos em dinheiro, taxas e créditos. */
+/** Próximo pagamento, com cada parte separada: mensalidade, chatbot, pedidos em dinheiro, balcão, taxas e créditos. */
 export function BillSummary({ fee, charges }: { fee: number; charges: Charge[] }) {
   const cash = charges.filter(isCashCharge);
   const sold = cash.reduce((t, c) => t + Number(c.cash_base), 0);
-  const rest = charges.filter(c => !isCashCharge(c));
+  const bot = charges.filter(c => !isCashCharge(c) && c.kind === 'chatbot');
+  const counter = charges.filter(c => !isCashCharge(c) && c.kind === 'counter');
+  const rest = charges.filter(c => !isCashCharge(c) && c.kind !== 'chatbot' && c.kind !== 'counter');
   const total = billTotal(fee, charges);
   const raw = Math.round((Number(fee) + charges.reduce((t, c) => t + c.amount, 0)) * 100) / 100;
   return (
@@ -50,7 +52,14 @@ export function BillSummary({ fee, charges }: { fee: number; charges: Charge[] }
           <span><span className="block font-semibold text-[#1a1a1a]">Mensalidade</span><span className="block text-[13px] text-[#666]">30 dias de acesso</span></span>
           <b className="tabular-nums text-[#1a1a1a]">{brl(Number(fee))}</b>
         </div>
+        {bot.length > 0 && (
+          <div className="py-3 flex items-start justify-between gap-3">
+            <span><span className="block font-semibold text-[#1a1a1a]">Chatbot WhatsApp</span><span className="block text-[13px] text-[#666]">Robô de atendimento · 30 dias</span></span>
+            <b className="tabular-nums text-[#1a1a1a]">{brl(bot.reduce((t, c) => t + c.amount, 0))}</b>
+          </div>
+        )}
         <Group title="Comissão dos pedidos em dinheiro" hint={`${cash.length} ${cash.length === 1 ? 'pedido entregue' : 'pedidos entregues'}, ${brl(sold)} em vendas`} list={cash} />
+        <Group title="Pedidos lançados no balcão" hint={`${counter.length} ${counter.length === 1 ? 'pedido' : 'pedidos'} acima dos grátis do mês`} list={counter} />
         <Group title="Outras taxas" list={rest.filter(c => c.amount >= 0)} />
         <Group title="Créditos" list={rest.filter(c => c.amount < 0)} />
       </div>
