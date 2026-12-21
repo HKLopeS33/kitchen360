@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Wallet, Bot, Receipt, Gift, CalendarClock, Moon, MessageCircle, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { AdminOrderSources } from './AdminOrderSources';
 
 const brl = (n: number) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -73,6 +74,8 @@ export function AdminRevenue() {
         </div>
         <p className="text-[11px] text-[#999] mt-3">Créditos = cupons e 1ª compra devolvidos às lojas (descontam da receita). Mensalidades anteriores ao painel têm data estimada.</p>
       </Card>
+
+      <AdminOrderSources />
 
       <Card title="Vencendo ou vencidas" icon={<CalendarClock size={18} className="text-[#e8590c]" />}
         right={<span className="text-xs text-[#888]">{due.length} loja{due.length !== 1 ? 's' : ''}</span>}>
