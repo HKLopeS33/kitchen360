@@ -12,6 +12,7 @@ import { useUnreadChats } from '../helpers/useOrderChat';
 import { useAuth } from '../helpers/useAuth';
 import { CourierTracking } from '../components/CourierTracking';
 import { CashBox } from '../components/Cash';
+import { cancelReasonText } from '../components/CancelReasonDialog';
 
 const STEPS: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
   { key: 'pending',   label: 'Pedido recebido',   desc: 'O estabelecimento recebeu seu pedido e vai confirmá-lo em instantes.', icon: <CheckCircle2 size={20} /> },
@@ -122,6 +123,7 @@ export function OrderTracking() {
             </div>
             <div>
               <p className="font-bold text-[#1a1a1a]">Pedido cancelado</p>
+              {order.cancel_reason && <p className="text-sm text-[#1a1a1a] mt-1"><b>Motivo:</b> {cancelReasonText(order.cancel_reason)}</p>}
               <p className="text-sm text-[#888] mt-0.5">
                 {order.payment_method === 'cash'
                   ? 'Esse pedido foi cancelado. Como era em dinheiro, você não pagou nada.'

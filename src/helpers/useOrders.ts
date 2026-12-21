@@ -138,13 +138,14 @@ export function useRestaurantOrders(restaurantId: string | null) {
     return () => clearInterval(interval);
   }, [restaurantId, fetch]);
 
-  const updateStatus = async (orderId: string, status: OrderStatus) => {
+  const updateStatus = async (orderId: string, status: OrderStatus, reason?: string) => {
     // Atualização otimista: muda o status na tela imediatamente,
     // sem esperar o roundtrip do servidor/realtime/polling
-    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
+    const extra = status === 'cancelled' && reason ? { cancel_reason: reason } : {};
+    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status, ...extra } : o));
     const { error } = await supabase
       .from('orders')
-      .update({ status })
+      .update({ status, ...extra })
       .eq('id', orderId);
     if (error) {
       // Reverte em caso de falha

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import type { Order, OrderStatus } from '../helpers/useOrders';
 import type { Delivery } from '../helpers/couriers';
 import { useOwnCouriers } from './OwnCouriers';
+import { askCancelReason } from './CancelReasonDialog';
 import { isCash, isCounter, isPickup } from '../helpers/orderKind';
 
 /** Esgota (ou volta a vender) um item do cardápio direto do pedido. */
@@ -92,7 +93,7 @@ export const nextLabel = (o: Order) => (isPickup(o) && o.status !== 'pending' ? 
 export function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 
 /** Avançar/cancelar o pedido (mesma regra no card do celular e no painel do computador). */
-export function useOrderActions(order: Order, delivery: Delivery | undefined, onUpdateStatus: (id: string, s: OrderStatus) => Promise<void>) {
+export function useOrderActions(order: Order, delivery: Delivery | undefined, onUpdateStatus: (id: string, s: OrderStatus, reason?: string) => Promise<void>) {
   const [updating, setUpdating] = useState(false);
   const own = useOwnCouriers();
   // Com entregador PaPum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
@@ -122,10 +123,11 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
         late = `\n\nO prazo de ${minutes} minutos para aceitar já passou.${paidOnline ? ' O cliente será reembolsado.' : ''}${fee > 0 ? ` A taxa de ${formatPrice(fee)} entra na sua próxima mensalidade.` : ''}`;
       }
     }
-    if (!confirm(`Cancelar pedido #${order.order_number}?${late}`)) return;
+    const reason = await askCancelReason(`Cancelar pedido #${order.order_number}`, late.trim());
+    if (reason === null) return;
     setUpdating(true);
     try {
-      await onUpdateStatus(order.id, 'cancelled');
+      await onUpdateStatus(order.id, 'cancelled', reason);
       toast.success(`Pedido #${order.order_number} cancelado.`);
     } catch { toast.error('Erro ao cancelar pedido'); }
     finally { setUpdating(false); }

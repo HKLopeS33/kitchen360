@@ -487,7 +487,8 @@ function noticeText(kind: string, o: Order, store: any): string {
   if (kind === 'saiu') return `🛵 Seu pedido ${n} está pronto e vai sair para entrega.${cash ? ` Separe ${brl(change > 0 ? o.change_for : o.total)} em dinheiro${change > 0 ? `: o entregador leva ${brl(change)} de troco` : ''}.` : ''}`;
   if (kind === 'entregue') return `Pedido ${n} entregue. Obrigado pela preferência e bom apetite! 😋`;
   if (kind === 'pix_venceu') return `O Pix do pedido ${n} venceu sem pagamento e o pedido foi cancelado. Se ainda quiser, é só me dizer que eu monto de novo.`;
-  return `Seu pedido ${n} foi cancelado${o.cancel_reason === 'auto_timeout' ? ' porque a loja não confirmou a tempo' : ' pela loja'}. ${o.payment_id ? `O valor de ${brl(o.total)} será devolvido para você no Pix.` : 'Você não pagou nada.'}`;
+  const why = o.cancel_reason && !['auto_timeout', 'cliente_trocou', 'pix_venceu'].includes(o.cancel_reason) ? ` Motivo: ${o.cancel_reason}.` : '';
+  return `Seu pedido ${n} foi cancelado${o.cancel_reason === 'auto_timeout' ? ' porque a loja não confirmou a tempo' : ' pela loja'}.${why} ${o.payment_id ? `O valor de ${brl(o.total)} será devolvido para você no Pix.` : 'Você não pagou nada.'}`;
 }
 
 /** Avisos do andamento do pedido (pago, aceito, saiu, entregue, cancelado). */

@@ -15,6 +15,7 @@ import { OrdersBoard } from './OrdersBoard';
 import { OrdersHistoryFilter, useOrdersHistory } from './OrdersHistory';
 import { DesktopPrintStatus } from './DesktopPrinting';
 import { OwnCourierButton, OwnCouriersCard, OwnCouriersProvider } from './OwnCouriers';
+import { cancelReasonText } from './CancelReasonDialog';
 
 /** Computador (tela larga): painel lista + detalhe. Celular/tablet: cards. */
 function useIsDesktop() {
@@ -43,9 +44,9 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden card-hover animate-fade-in-up">
       {order.status === 'pending' && <AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} cash={isCash(order)} />}
-      {order.status === 'cancelled' && order.cancel_reason === 'auto_timeout' && (
+      {order.status === 'cancelled' && order.cancel_reason && (
         <div className="px-4 py-2 text-xs font-semibold bg-gray-100 text-[#555]">
-          Cancelado automaticamente: não foi aceito a tempo{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}.
+          {order.cancel_reason === 'auto_timeout' ? 'Cancelado automaticamente: não foi aceito a tempo' : `Motivo do cancelamento: ${cancelReasonText(order.cancel_reason)}`}{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}.
         </div>
       )}
       {/* Header do card */}
