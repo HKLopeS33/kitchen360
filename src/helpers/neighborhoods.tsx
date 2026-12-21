@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
    a mesma que o robô do WhatsApp usa. Esta aqui só vale se o banco não responder. */
 const FALLBACK = [
   'Alto da Ermida', 'Bela Floresta', 'Bela Vista', 'Caetano I', 'Caetano II', 'Caraibeiras', 'Centro', 'COHAB',
-  'Matadouro', 'Morada Nobre', 'Né Maniçoba (AABB)', 'Parque das Acácias', 'Pedras de Josina', 'Santa Rosa',
+  'Matadouro', 'Morada Nobre', 'Né Maniçoba (AABB)', 'Parque das Caraibeiras', 'Pedras de Josina', 'Santa Rosa',
   'São Francisco de Assis (DNER)', 'Três Marias', 'Zona rural (sítio ou povoado)',
 ];
 let cache: string[] | null = null;
