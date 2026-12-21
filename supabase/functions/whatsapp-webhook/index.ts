@@ -98,8 +98,22 @@ function storeInfo(c: any): string {
     `Link para pedir: ${APP_URL}/restaurantes/${l.id}`,
     c.extra && `\nInformações escritas pela loja:\n${c.extra}`,
     promos.length > 0 && `\nPromoções de agora:\n${promos.join('\n')}`,
+    (c.descontos_app ?? []).length > 0 && `\nDescontos que só valem pedindo pelo app (link), não em pedido feito aqui na conversa:\n${c.descontos_app.map((d: string) => `- ${d}`).join('\n')}\nAo convidar o cliente a pedir pelo link, conte esses descontos uma vez, de forma curta. Se ele perguntar por desconto ou promoção, conte também. Não prometa desconto em pedido fechado aqui na conversa.`,
     `\nCardápio disponível agora:${menu.length ? menu.join('\n') : ' nenhum item disponível no momento.'}`,
   ].filter(Boolean).join('\n');
+}
+
+// Descontos que só valem pedindo pelo app/link: primeiro pedido e cupons ativos.
+// deno-lint-ignore no-explicit-any
+function appDiscounts(settings: any[], codes: any[]): string[] {
+  const get = (k: string) => Number(settings.find(x => x.key === k)?.value ?? 0);
+  const out: string[] = [];
+  const pct = get('first_order_percent'), max = get('first_order_max');
+  if (pct > 0) out.push(`Primeiro pedido pelo app: ${String(pct).replace('.', ',')}% de desconto automático no carrinho${max > 0 ? `, até ${brl(max)}` : ''}.`);
+  for (const c of codes.filter(c => !c.ends_at || new Date(c.ends_at).getTime() > Date.now()).slice(0, 5)) {
+    out.push(`Cupom ${c.code}: ${String(Number(c.percent)).replace('.', ',')}% de desconto, até ${brl(c.max_discount)}${Number(c.min_order) > 0 ? `, em pedidos a partir de ${brl(c.min_order)}` : ''}${c.first_order_only ? ', só no primeiro pedido' : ''}${c.ends_at ? `, até ${new Date(c.ends_at).toLocaleDateString('pt-BR', { timeZone: 'America/Recife' })}` : ''}. Digita o cupom no carrinho.`);
+  }
+  return out;
 }
 
 // Aberta agora? Mesma regra do site, no horário de Recife.
@@ -667,18 +681,22 @@ async function reply(db: SupabaseClient, restaurantId: string, conversation: str
     }
     return;
   }
-  const [{ data: ctx }, { data: bot }, { data: secret }, { data: conv }, foto, { data: hoods }] = await Promise.all([
+  const [{ data: ctx }, { data: bot }, { data: secret }, { data: conv }, foto, { data: hoods }, { data: first }, { data: codes }] = await Promise.all([
     db.rpc('wa_bot_context', { p_conversation: conversation }),
     db.from('whatsapp_bots').select('phone_number_id').eq('restaurant_id', restaurantId).maybeSingle(),
     db.from('whatsapp_bot_secrets').select('access_token').eq('restaurant_id', restaurantId).maybeSingle(),
     db.from('wa_conversations').select('customer').eq('id', conversation).maybeSingle(),
     menuPhoto(db, restaurantId),
     db.from('app_settings').select('value').eq('key', 'bairros').maybeSingle(),
+    db.from('app_settings').select('key, value').in('key', ['first_order_percent', 'first_order_max']),
+    db.from('discount_codes').select('code, percent, max_discount, min_order, first_order_only, ends_at')
+      .eq('active', true).or(`restaurant_id.is.null,restaurant_id.eq.${restaurantId}`).limit(20),
   ]);
   if (!ctx || !bot?.phone_number_id || !secret?.access_token || !conv) { console.error('faltam dados para responder', conversation); return; }
 
   ctx.foto = foto;
   ctx.bairros = hoods?.value ?? '';
+  ctx.descontos_app = appDiscounts(first ?? [], codes ?? []);
   ctx.retomada = resumed;
   const to: Target = { restaurantId, customer: conv.customer, phoneId: bot.phone_number_id, token: secret.access_token };
   let out: Answer;
