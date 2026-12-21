@@ -27,6 +27,7 @@ export function AdminCommissionCard() {
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [oldSql, setOldSql] = useState(false);
 
   useEffect(() => {
     supabase.from('app_settings').select('value').eq('key', 'commission_percent').maybeSingle()
@@ -37,6 +38,7 @@ export function AdminCommissionCard() {
     void supabase.rpc('admin_commissions_by_source', { p_from: from, p_to: to }).then(async ({ data, error }) => {
       if (!error) { setRows((data ?? []) as Row[]); return; }
       // SQL novo ainda não rodou: mostra só a comissão do app, como antes.
+      setOldSql(true);
       const old = await supabase.rpc('admin_commission_summary', { p_from: from, p_to: to });
       setRows(((old.data ?? []) as OldRow[]).map(r => ({
         restaurant_id: r.restaurant_id, restaurant_name: r.restaurant_name,
@@ -94,7 +96,8 @@ export function AdminCommissionCard() {
         <p className="text-xs text-[#5e5e5e]">Comissões em {month}</p>
         <p className="text-2xl font-black text-[#d90b12]">{rows == null ? '…' : brl(total)}</p>
         <p className="text-[11px] text-[#6b6b6b]">{orders} pedido{orders === 1 ? '' : 's'} com comissão · Pix e cartão caem direto na sua conta Mercado Pago; dinheiro e balcão vêm com a mensalidade</p>
-        {rows && rows.length > 0 && (
+        {oldSql && <p className="mt-3 text-xs font-semibold text-[#b4432d]">Dinheiro e balcão ainda não aparecem aqui: rode no Supabase, nesta ordem, supabase-taxa-balcao-chatbot-fatura.sql, supabase-taxa-balcao-percentual.sql e supabase-comissoes-por-origem.sql.</p>}
+        {rows && rows.length > 0 && !oldSql && (
           <div className="grid grid-cols-3 gap-2 mt-3">
             {PARTS.map(p => (
               <div key={p.key} className="bg-white rounded-lg px-2.5 py-2 border border-[#f0e6cf]">
