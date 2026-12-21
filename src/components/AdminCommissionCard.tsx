@@ -3,7 +3,20 @@ import { Percent, Pencil, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '../lib/supabase';
 
-type Row = { restaurant_id: string; restaurant_name: string; orders_count: number; gross: number; commission: number };
+type Row = {
+  restaurant_id: string; restaurant_name: string;
+  app_orders: number; app_gross: number; app_fee: number;
+  cash_orders: number; cash_gross: number; cash_fee: number;
+  counter_orders: number; counter_gross: number; counter_fee: number;
+};
+type OldRow = { restaurant_id: string; restaurant_name: string; orders_count: number; gross: number; commission: number };
+const PARTS = [
+  { key: 'app', label: 'App (Pix e cartão)' },
+  { key: 'cash', label: 'Dinheiro' },
+  { key: 'counter', label: 'Balcão' },
+] as const;
+const num = (r: Row, k: string) => Number((r as unknown as Record<string, number>)[k] ?? 0);
+const rowFee = (r: Row) => num(r, 'app_fee') + num(r, 'cash_fee') + num(r, 'counter_fee');
 
 const brl = (v: number) => `R$ ${Number(v || 0).toFixed(2).replace('.', ',')}`;
 
@@ -21,8 +34,16 @@ export function AdminCommissionCard() {
     const now = new Date();
     const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const to = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString();
-    supabase.rpc('admin_commission_summary', { p_from: from, p_to: to })
-      .then(({ data, error }) => setRows(error ? [] : ((data ?? []) as Row[])));
+    void supabase.rpc('admin_commissions_by_source', { p_from: from, p_to: to }).then(async ({ data, error }) => {
+      if (!error) { setRows((data ?? []) as Row[]); return; }
+      // SQL novo ainda não rodou: mostra só a comissão do app, como antes.
+      const old = await supabase.rpc('admin_commission_summary', { p_from: from, p_to: to });
+      setRows(((old.data ?? []) as OldRow[]).map(r => ({
+        restaurant_id: r.restaurant_id, restaurant_name: r.restaurant_name,
+        app_orders: r.orders_count, app_gross: r.gross, app_fee: r.commission,
+        cash_orders: 0, cash_gross: 0, cash_fee: 0, counter_orders: 0, counter_gross: 0, counter_fee: 0,
+      })));
+    });
   }, []);
 
   async function save() {
@@ -37,8 +58,9 @@ export function AdminCommissionCard() {
     toast.success('Comissão atualizada! Vale para os próximos pagamentos.');
   }
 
-  const total = (rows ?? []).reduce((s, r) => s + Number(r.commission), 0);
-  const orders = (rows ?? []).reduce((s, r) => s + Number(r.orders_count), 0);
+  const sumOf = (k: string) => (rows ?? []).reduce((s, r) => s + num(r, k), 0);
+  const total = (rows ?? []).reduce((s, r) => s + rowFee(r), 0);
+  const orders = sumOf('app_orders') + sumOf('cash_orders') + sumOf('counter_orders');
   const month = new Date().toLocaleDateString('pt-BR', { month: 'long' });
 
   return (
@@ -71,13 +93,30 @@ export function AdminCommissionCard() {
       <div className="rounded-xl bg-[#fffbef] border border-[#f0e6cf] p-3">
         <p className="text-xs text-[#5e5e5e]">Comissões em {month}</p>
         <p className="text-2xl font-black text-[#d90b12]">{rows == null ? '…' : brl(total)}</p>
-        <p className="text-[11px] text-[#6b6b6b]">{orders} pedido{orders === 1 ? '' : 's'} pago{orders === 1 ? '' : 's'} com comissão · Pix e cartão caem direto na sua conta Mercado Pago; dinheiro vem com a mensalidade</p>
+        <p className="text-[11px] text-[#6b6b6b]">{orders} pedido{orders === 1 ? '' : 's'} com comissão · Pix e cartão caem direto na sua conta Mercado Pago; dinheiro e balcão vêm com a mensalidade</p>
+        {rows && rows.length > 0 && (
+          <div className="grid grid-cols-3 gap-2 mt-3">
+            {PARTS.map(p => (
+              <div key={p.key} className="bg-white rounded-lg px-2.5 py-2 border border-[#f0e6cf]">
+                <p className="text-[11px] text-[#6b6b6b]">{p.label}</p>
+                <p className="font-bold text-[#1a1a1a] tabular-nums">{brl(sumOf(`${p.key}_fee`))}</p>
+                <p className="text-[11px] text-[#888] tabular-nums">{sumOf(`${p.key}_orders`)} pedidos · {brl(sumOf(`${p.key}_gross`))}</p>
+              </div>
+            ))}
+          </div>
+        )}
         {rows && rows.length > 0 && (
           <ul className="mt-3 space-y-1.5">
             {rows.map(r => (
-              <li key={r.restaurant_id} className="flex items-center justify-between gap-3 text-xs">
-                <span className="truncate text-[#3d3d3d]">{r.restaurant_name} <span className="text-[#6b6b6b]">· {r.orders_count} pedidos · {brl(Number(r.gross))}</span></span>
-                <span className="font-bold text-[#1a1a1a] shrink-0">{brl(Number(r.commission))}</span>
+              <li key={r.restaurant_id} className="flex items-start justify-between gap-3 text-xs">
+                <span className="min-w-0 text-[#3d3d3d]">
+                  <span className="block truncate font-semibold">{r.restaurant_name}</span>
+                  <span className="block text-[#6b6b6b]">
+                    {PARTS.filter(p => num(r, `${p.key}_orders`) > 0).map(p =>
+                      `${p.label.split(' ')[0]}: ${num(r, `${p.key}_orders`)} pedidos · ${brl(num(r, `${p.key}_gross`))} → ${brl(num(r, `${p.key}_fee`))}`).join('  |  ')}
+                  </span>
+                </span>
+                <span className="font-bold text-[#1a1a1a] shrink-0">{brl(rowFee(r))}</span>
               </li>
             ))}
           </ul>
