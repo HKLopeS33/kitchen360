@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { brl } from '../helpers/orderKind';
 
-export interface Charge { id: string; amount: number; reason: string; created_at: string; cash_order_id?: string | null; cash_base?: number | null; kind?: string | null }
+export interface Charge { id: string; amount: number; reason: string; created_at: string; cash_order_id?: string | null; cash_base?: number | null; kind?: string | null; counter_base?: number | null }
 
 const isCashCharge = (c: Charge) => c.cash_base != null;
 /** O que será cobrado: igual à conta da função create-subscription-payment (mínimo de R$ 1,00). */
@@ -59,7 +59,7 @@ export function BillSummary({ fee, charges }: { fee: number; charges: Charge[] }
           </div>
         )}
         <Group title="Comissão dos pedidos em dinheiro" hint={`${cash.length} ${cash.length === 1 ? 'pedido entregue' : 'pedidos entregues'}, ${brl(sold)} em vendas`} list={cash} />
-        <Group title="Pedidos lançados no balcão" hint={`${counter.length} ${counter.length === 1 ? 'pedido' : 'pedidos'} acima dos grátis do mês`} list={counter} />
+        <Group title="Pedidos lançados no balcão" hint={`${counter.length} ${counter.length === 1 ? 'pedido' : 'pedidos'}, ${brl(counter.reduce((t, c) => t + Number(c.counter_base ?? 0), 0))} em vendas`} list={counter} />
         <Group title="Outras taxas" list={rest.filter(c => c.amount >= 0)} />
         <Group title="Créditos" list={rest.filter(c => c.amount < 0)} />
       </div>
