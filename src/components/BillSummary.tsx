@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import { ChevronDown } from 'lucide-react';
 import { brl } from '../helpers/orderKind';
 
@@ -42,6 +43,13 @@ export function BillSummary({ fee, charges }: { fee: number; charges: Charge[] }
   const sold = cash.reduce((t, c) => t + Number(c.cash_base), 0);
   const bot = charges.filter(c => !isCashCharge(c) && c.kind === 'chatbot');
   const counter = charges.filter(c => !isCashCharge(c) && c.kind === 'counter');
+  const [free, setFree] = useState(0);
+  useEffect(() => {
+    void supabase.from('app_settings').select('value').eq('key', 'counter_free_orders').maybeSingle()
+      .then(({ data }) => setFree(Number(data?.value) > 0 ? Number(data?.value) : 0));
+  }, []);
+  const counterSold = brl(counter.reduce((t, c) => t + Number(c.counter_base ?? 0), 0));
+  const counterHint = `${counter.length} ${counter.length === 1 ? 'pedido' : 'pedidos'}${free > 0 ? ` acima dos ${free} grátis do mês` : ''}, ${counterSold} em vendas`;
   const rest = charges.filter(c => !isCashCharge(c) && c.kind !== 'chatbot' && c.kind !== 'counter');
   const total = billTotal(fee, charges);
   const raw = Math.round((Number(fee) + charges.reduce((t, c) => t + c.amount, 0)) * 100) / 100;
@@ -59,7 +67,7 @@ export function BillSummary({ fee, charges }: { fee: number; charges: Charge[] }
           </div>
         )}
         <Group title="Comissão dos pedidos em dinheiro" hint={`${cash.length} ${cash.length === 1 ? 'pedido entregue' : 'pedidos entregues'}, ${brl(sold)} em vendas`} list={cash} />
-        <Group title="Pedidos lançados no balcão" hint={`${counter.length} ${counter.length === 1 ? 'pedido' : 'pedidos'}, ${brl(counter.reduce((t, c) => t + Number(c.counter_base ?? 0), 0))} em vendas`} list={counter} />
+        <Group title="Pedidos lançados no balcão" hint={counterHint} list={counter} />
         <Group title="Outras taxas" list={rest.filter(c => c.amount >= 0)} />
         <Group title="Créditos" list={rest.filter(c => c.amount < 0)} />
       </div>
