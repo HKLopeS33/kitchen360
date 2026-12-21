@@ -20,11 +20,13 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 
 body {
   overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-color: var(--bg);
@@ -43,6 +45,8 @@ a { text-decoration: none; color: inherit; }
   min-height: 100vh;
   max-width: 100%;
   overflow-x: hidden;
+  /* clip corta igual, mas não vira área de rolagem: mantém as barras "sticky" (abas da loja) funcionando. */
+  overflow-x: clip;
 }
 
 /* Scrollbar mais discreta e elegante */

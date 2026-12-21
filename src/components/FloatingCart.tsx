@@ -11,7 +11,7 @@ function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.',
  * Botão compacto de carrinho (canto inferior esquerdo) que mostra itens e total.
  * Ao tocar, abre uma gaveta com os itens, ajuste de quantidade e "Finalizar pedido".
  */
-export function FloatingCart() {
+export function FloatingCart({ variant = 'pill' }: { variant?: 'pill' | 'bar' } = {}) {
   const { items, updateQty, clearCart, totalItems, totalPrice, restaurantId } = useCart();
   const shippingRule = useShippingRule(restaurantId);
   const [open, setOpen] = useState(false);
@@ -31,8 +31,25 @@ export function FloatingCart() {
 
   return (
     <>
+      {/* Barra larga (página da loja): quantidade, total e "Ver sacola" */}
+      {!sheetOpen && variant === 'bar' && (
+        <div className="fixed z-40 inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] px-3 animate-fade-in-up">
+          <button
+            onClick={() => setOpen(true)}
+            aria-label={`Ver sacola: ${totalItems} ${totalItems === 1 ? 'item' : 'itens'}, ${formatPrice(totalPrice)}`}
+            className="mx-auto max-w-2xl w-full h-[60px] rounded-[18px] bg-[#1a1a1a] text-white flex items-center gap-3 pl-4 pr-2 shadow-[0_10px_24px_rgba(0,0,0,0.25)] active:scale-[0.99] transition-transform"
+          >
+            <span className="min-w-[28px] h-7 px-1.5 rounded-full bg-[#ffd000] text-[#1a1a1a] text-[13px] font-black flex items-center justify-center tabular-nums">{totalItems}</span>
+            <span className="flex-1 text-left text-[15px] font-black tabular-nums">{formatPrice(totalPrice)}</span>
+            <span className="h-11 px-4 rounded-[13px] bg-[#d90b12] text-[14px] font-black flex items-center gap-1">
+              <ShoppingBag size={16} /> Ver sacola
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Botão compacto */}
-      {!sheetOpen && (
+      {!sheetOpen && variant === 'pill' && (
         <button
           onClick={() => setOpen(true)}
           aria-label={`Abrir carrinho: ${totalItems} ${totalItems === 1 ? 'item' : 'itens'}, ${formatPrice(totalPrice)}`}
