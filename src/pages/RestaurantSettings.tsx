@@ -7,6 +7,7 @@ import {
   BarChart3, Lightbulb, Tag,
 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
+import { AppLoading } from '../components/AppLoading';
 import { useMyRestaurant } from '../helpers/useRestaurants';
 import { NotificationBell } from '../components/NotificationBell';
 import { OwnerMenu } from '../components/OwnerMenu';
@@ -82,7 +83,7 @@ export function RestaurantSettings() {
     window.addEventListener('focus', onVisible);
     return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', onVisible); };
   }, [refetch]);
-  if (authLoading || !user) return null;
+  if (authLoading || !user) return <AppLoading />;
 
   return (
     <div className="xl:pl-[88px] 2xl:pl-[348px] min-h-screen bg-[#f7f5f0]">

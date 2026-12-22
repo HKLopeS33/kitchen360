@@ -6,6 +6,7 @@ import { AdminRequests } from '../components/StoreRequests';
 import { ChatbotAdmin } from '../components/admin/ChatbotAdmin';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
+import { AppLoading } from '../components/AppLoading';
 import { AdminCashCommission, AdminCommissionCard, AdminCounterFee } from '../components/AdminCommissionCard';
 import { AdminSocialToggle } from '../components/AdminSocialToggle';
 import { useAdminSubscriptions, useMonthlyFee } from '../helpers/useRestaurants';
@@ -229,7 +230,7 @@ export function AdminDashboard() {
     finally { setBusyId(null); }
   }
 
-  if (authLoading || !user || user.role !== 'admin') return null;
+  if (authLoading || !user || user.role !== 'admin') return <AppLoading />;
 
   // Visão geral usa a tela toda no computador; as outras abas ficam numa coluna confortável.
   const wide = tab === 'visao' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-5xl xl:px-8';

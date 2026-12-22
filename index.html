@@ -22,7 +22,46 @@
     <meta property="og:image" content="https://papumdelivery.com.br/og-image.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Aparece antes de o app baixar; o React troca este conteúdo ao iniciar. -->
+    <div id="root">
+      <div id="boot" role="status" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:0 24px;box-sizing:border-box;text-align:center;background:#f7f5f0;font-family:Inter,system-ui,sans-serif;color:#5e5e5e;font-size:14px">
+        <style>@keyframes boot-spin{to{transform:rotate(360deg)}}</style>
+        <img src="/icons/icon-192.png" alt="PaPum" width="96" height="96" style="border-radius:24px" />
+        <div style="width:28px;height:28px;box-sizing:border-box;border:3px solid #d90b12;border-top-color:transparent;border-radius:50%;animation:boot-spin 1s linear infinite"></div>
+        <p id="boot-msg" style="margin:0;max-width:320px">Carregando…</p>
+        <button id="boot-btn" type="button" onclick="location.reload()" style="display:none;height:44px;padding:0 24px;border:0;border-radius:16px;background:#d90b12;color:#fff;font:inherit;font-weight:700">Atualizar</button>
+      </div>
+    </div>
+    <script>
+      // O app não chegou a iniciar (internet ainda conectando ou arquivo que não baixou):
+      // avisa e recarrega sozinho, no máximo uma vez por minuto.
+      (function () {
+        var KEY = 'reloaded-blank';
+        function booting() { return document.getElementById('boot'); }
+        function warn() {
+          if (!booting()) return;
+          document.getElementById('boot-msg').textContent = navigator.onLine
+            ? 'A conexão está lenta. Ainda tentando…' : 'Sem internet. O PaPum abre sozinho quando a conexão voltar.';
+          document.getElementById('boot-btn').style.display = 'block';
+        }
+        function retry() {
+          if (!booting()) return;
+          warn();
+          if (!navigator.onLine) { window.addEventListener('online', retry, { once: true }); return; }
+          var last = 0;
+          try { last = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) {}
+          var wait = 60000 - (Date.now() - last);
+          if (wait > 0) { setTimeout(retry, wait); return; }
+          try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+          location.reload();
+        }
+        setTimeout(warn, 8000);
+        setTimeout(retry, 25000);
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT') setTimeout(retry, 3000);
+        }, true);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

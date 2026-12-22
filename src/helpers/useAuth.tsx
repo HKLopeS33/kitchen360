@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
-import { isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { supabase, type Profile, type UserRole } from '../lib/supabase';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
+import { supabase, hasStoredSession, type Profile, type UserRole } from '../lib/supabase';
 import { forgetAutoLogin, offerSaveLogin } from './savedLogin';
 import { detachPushFromUser, syncPushSubscription } from './webPush';
 
@@ -82,40 +82,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     mounted.current = true;
 
-    // Verifica sessão inicial
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (session?.user && mounted.current) {
-        // Mostra o app na hora com o perfil guardado; atualiza em seguida.
-        const cached = cachedProfile(session.user.id);
-        if (cached) { setUser(cached); setIsLoading(false); }
-        const profile = await fetchProfile(session.user.id);
-        if (mounted.current && profile) setUser(profile);
-      }
-      if (mounted.current) setIsLoading(false);
-    });
+    let alive = true;
+    let turn = 0; // só a mudança mais recente vale (ex.: saiu enquanto o perfil carregava)
 
-    // Ouve mudanças de autenticação (login, cadastro, logout)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!mounted.current) return;
-
-      if (session?.user) {
-        const cached = cachedProfile(session.user.id);
-        if (cached) setUser(prev => prev?.id === cached.id ? prev : cached);
-        else setIsLoading(true);
-        const profile = await fetchProfile(session.user.id);
-        if (mounted.current) {
-          if (profile) setUser(profile);
-          else if (!cached) setUser(null);
-          setIsLoading(false);
-        }
-      } else {
+    const apply = async (session: Session | null) => {
+      const mine = ++turn;
+      if (!session?.user) {
         saveProfileCache(null);
         setUser(null);
         setIsLoading(false);
+        return;
       }
+      // Mostra o app na hora com o perfil guardado; atualiza em seguida.
+      const cached = cachedProfile(session.user.id);
+      if (cached) { setUser(prev => prev?.id === cached.id ? prev : cached); setIsLoading(false); }
+      else setIsLoading(true);
+      const profile = await fetchProfile(session.user.id);
+      if (!alive || mine !== turn) return;
+      if (profile) setUser(profile);
+      else if (!cached) setUser(null);
+      setIsLoading(false);
+    };
+
+    // Ouve mudanças de autenticação (abertura, login, cadastro, logout).
+    // Não espera o perfil aqui dentro: o Supabase só termina de renovar o login depois que esta função volta.
+    let ready = false;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!alive) return;
+      // Sem internet para renovar o login guardado: a pessoa continua conectada. Tenta de novo abaixo.
+      if (!session && event !== 'SIGNED_OUT' && hasStoredSession()) return;
+      ready = true;
+      void apply(session);
     });
 
+    // Enquanto o login guardado não for renovado, continua tentando.
+    void (async () => {
+      while (alive && !ready) {
+        await supabase.auth.getSession().catch(() => null);
+        await new Promise(r => setTimeout(r, 2000));
+        if (!alive || ready) return;
+        const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+        if (!alive || ready) return;
+        if (data.session || !hasStoredSession()) { ready = true; void apply(data.session); }
+      }
+    })();
+
     return () => {
+      alive = false;
       mounted.current = false;
       subscription.unsubscribe();
     };

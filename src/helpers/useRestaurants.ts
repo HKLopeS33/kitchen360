@@ -31,6 +31,7 @@ export function useMyRestaurant(ownerId: string | null) {
   const [isLoading, setIsLoading] = useState(true);
 
   const loadedOnce = useRef(false);
+  const [retry, setRetry] = useState(0);
   const fetch = useCallback(async () => {
     if (!ownerId) { setIsLoading(false); return; }
     // Atualizações em segundo plano não mostram o "carregando" de novo.
@@ -40,12 +41,15 @@ export function useMyRestaurant(ownerId: string | null) {
       .select('*')
       .eq('owner_id', ownerId)
       .maybeSingle();
-    if (!error || !loadedOnce.current) setRestaurant(data ?? null);
+    // Falha de conexão na abertura: segue "carregando" e tenta de novo,
+    // em vez de mostrar "Cadastre seu estabelecimento" para quem já tem loja.
+    if (error && !loadedOnce.current) { setTimeout(() => setRetry(n => n + 1), 3000); return; }
+    if (!error) setRestaurant(data ?? null);
     loadedOnce.current = true;
     setIsLoading(false);
   }, [ownerId]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => { fetch(); }, [fetch, retry]);
 
   const createRestaurant = async (values: Omit<Restaurant, 'id' | 'owner_id' | 'created_at' | 'city' | 'state'> & { city?: string; state?: string }) => {
     if (!ownerId) throw new Error('Usuário não autenticado');

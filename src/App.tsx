@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { desktop } from './helpers/desktop';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { AppLoading } from './components/AppLoading';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './helpers/useAuth';
@@ -50,7 +51,7 @@ export default function App() {
           {!DRIVE && <Suspense fallback={null}><WaDock /></Suspense>}
           {desktop() && <Suspense fallback={null}><DesktopAutoPrint /></Suspense>}
           <AppErrorBoundary>
-          <Suspense fallback={<div className="min-h-screen bg-[#f7f5f0]" />}>
+          <Suspense fallback={<AppLoading />}>
           <Routes>
             <Route path="/" element={DRIVE ? <CourierApp /> : <Navigate to="/restaurantes" replace />} />
             <Route path="/entregador" element={<CourierApp />} />

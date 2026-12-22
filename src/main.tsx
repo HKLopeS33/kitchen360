@@ -7,6 +7,7 @@ import App from './App.tsx'
 import { installErrorTranslation } from './lib/errorMessages'
 import { desktop } from './helpers/desktop'
 import { keepDesktopUpdated } from './helpers/desktopUpdate'
+import { reloadNow, reloadWait } from './helpers/reloadOnce'
 
 // Todas as mensagens de erro (toast) em português.
 installErrorTranslation()
@@ -59,11 +60,9 @@ function reloadIfBlank(wait: number) {
     const blank = !root || (root.innerText.trim() === '' && !root.querySelector('img, svg, canvas, video, input, button'));
     if (!blank) return;
     if (document.visibilityState !== 'visible') { reloadIfBlank(3000); return; } // janela escondida: espera aparecer
-    let last = 0;
-    try { last = Number(sessionStorage.getItem('reloaded-blank')) || 0; } catch { /* ignore */ }
-    if (Date.now() - last < 60_000) { reloadIfBlank(60_000 - (Date.now() - last)); return; }
-    try { sessionStorage.setItem('reloaded-blank', String(Date.now())); } catch { /* ignore */ }
-    window.location.reload();
+    const left = reloadWait();
+    if (left > 0) { reloadIfBlank(left); return; }
+    reloadNow();
   }, wait);
 }
 reloadIfBlank(12_000);

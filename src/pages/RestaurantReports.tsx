@@ -6,6 +6,7 @@ import {
   Lightbulb, Download, CalendarDays, CreditCard, XCircle, ChevronRight, Repeat,
 } from 'lucide-react';
 import { useAuth } from '../helpers/useAuth';
+import { AppLoading } from '../components/AppLoading';
 import { useMyRestaurant } from '../helpers/useRestaurants';
 import { useMenuItems } from '../helpers/useMenuItems';
 import { useMyPromotions } from '../helpers/usePromotions';
@@ -179,7 +180,7 @@ export function RestaurantReports() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
-  if (authLoading || !user) return null;
+  if (authLoading || !user) return <AppLoading />;
 
   const dayFmt = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 

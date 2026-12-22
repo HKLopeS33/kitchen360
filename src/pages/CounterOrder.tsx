@@ -7,6 +7,7 @@ import type { MenuItem } from '../lib/supabase';
 import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 import { useAuth } from '../helpers/useAuth';
+import { AppLoading } from '../components/AppLoading';
 import { useMyRestaurant } from '../helpers/useRestaurants';
 import { useMenuItems } from '../helpers/useMenuItems';
 import { useMenuOptions } from '../helpers/useMenuOptions';
@@ -121,7 +122,7 @@ export function CounterOrder() {
     searchRef.current?.focus();
   }
 
-  if (authLoading || !user) return null;
+  if (authLoading || !user) return <AppLoading />;
   const chip = (on: boolean) => `h-10 px-3.5 rounded-xl text-sm font-bold whitespace-nowrap ${on ? 'bg-[#1a1a1a] text-white' : 'bg-white border border-[#e0dacd] text-[#444]'}`;
 
   return (

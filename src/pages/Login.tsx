@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Zap, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
+import { AppLoading } from '../components/AppLoading';
 import { savedLogin } from '../helpers/savedLogin';
 import { Button } from '../components/Button';
 import logo from '../assets/logo.webp';
@@ -52,7 +53,7 @@ export function Login() {
     }
   };
 
-  if (isLoading) return null;
+  if (isLoading) return <AppLoading />;
 
   return (
     <div className="min-h-screen relative flex items-center justify-center px-6 py-8 overflow-hidden bg-gradient-to-br from-[#6e0408] via-[#d90b12] to-[#e30613]">

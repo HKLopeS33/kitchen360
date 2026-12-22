@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../helpers/useAuth';
+import { AppLoading } from '../components/AppLoading';
 import { useKeepAwake } from '../helpers/useKeepAwake';
 import { useMonthlyFee, useMyRestaurant } from '../helpers/useRestaurants';
 import { useMenuItems } from '../helpers/useMenuItems';
@@ -201,7 +202,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
 
   // Só bloqueia a renderização pela autenticação (rápida, já em cache de contexto).
   // O carregamento do restaurante exibe seu próprio skeleton, evitando tela em branco.
-  if (authLoading || !user) return null;
+  if (authLoading || !user) return <AppLoading />;
 
   // Formulário do item: aparece logo abaixo do item em edição (ou no topo, para item novo).
   const editingInList = !!editingItem && menuItems.some(i => i.id === editingItem.id);

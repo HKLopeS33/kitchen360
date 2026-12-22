@@ -23,7 +23,35 @@ try {
   if (err && location.pathname === '/redefinir-senha') sessionStorage.setItem(RECOVERY_ERROR, err);
 } catch { /* sem sessionStorage */ }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+/* Renovação do login ao abrir o app depois de horas: o computador acabou de ligar e
+   o Wi-Fi ainda está conectando. Espera a internet voltar e nunca fica preso
+   numa conexão que não responde (sem isto, a tela ficava parada). */
+const AUTH_TIMEOUT_MS = 10_000;
+const authFetch: typeof fetch = async (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (!url.includes('/auth/v1/token?grant_type=refresh_token')) return fetch(input, init);
+  if (!navigator.onLine) {
+    await new Promise<void>(resolve => {
+      const done = () => { clearTimeout(t); window.removeEventListener('online', done); resolve(); };
+      const t = setTimeout(done, AUTH_TIMEOUT_MS);
+      window.addEventListener('online', done);
+    });
+  }
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), AUTH_TIMEOUT_MS);
+  try { return await fetch(input, { ...init, signal: ctrl.signal }); } finally { clearTimeout(t); }
+};
+
+const AUTH_KEY = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { storageKey: AUTH_KEY }, // o mesmo nome padrão: ninguém é desconectado
+  global: { fetch: authFetch },
+});
+
+/** Há um login guardado neste aparelho, mesmo que ainda não tenha sido renovado. */
+export function hasStoredSession() {
+  try { return !!JSON.parse(localStorage.getItem(AUTH_KEY) || 'null')?.refresh_token; } catch { return false; }
+}
 
 supabase.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') {
