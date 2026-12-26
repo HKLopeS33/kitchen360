@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Bot, Hand, Loader2, MapPin, MessageCircle, Phone, Search, Send, ShoppingBag, User, X } from 'lucide-react';
+import { ArrowLeft, Bot, Hand, ImageIcon, Loader2, MapPin, MessageCircle, Phone, Search, Send, ShoppingBag, User, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase, invokeFunction } from '../lib/supabase';
+import { todayMenuPhoto } from './MenuPhotos';
 import { translateError } from '../lib/errorMessages';
 import { isPaused, isWaiting, type Conversation, type WaInbox } from '../helpers/waInbox';
 
@@ -112,6 +113,8 @@ export function WaThread({ c, storeId, botOn, floating, onBack, onChanged }: {
   const [msgs, setMsgs] = useState<Message[] | null>(null);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [menuPhoto, setMenuPhoto] = useState<string | null>(null); // prévia da foto do cardápio, antes de enviar
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [info, setInfo] = useState<Customer | null>(null);
   const [showInfo, setShowInfo] = useState(false); // em tela larga fica sempre ao lado
   const box = useRef<HTMLDivElement>(null);
@@ -163,6 +166,30 @@ export function WaThread({ c, storeId, botOn, floating, onBack, onChanged }: {
     setText(''); await Promise.all([load(), onChanged()]);
   }
 
+  // Mostra a foto antes de enviar: evita mandar sem querer ou com o cardápio de outro dia.
+  async function openMenuPhoto() {
+    if (loadingPhoto) return;
+    setLoadingPhoto(true);
+    try {
+      const url = await todayMenuPhoto(storeId);
+      if (url) setMenuPhoto(url);
+      else toast.error('Não há foto do cardápio de hoje. Coloque em Configurações, no cartão do chatbot.');
+    } catch (e) { toast.error(translateError(e, 'Não foi possível abrir a foto do cardápio.')); }
+    setLoadingPhoto(false);
+  }
+  async function sendMenuPhoto() {
+    if (sending) return;
+    setSending(true);
+    const { data, error } = await invokeFunction('whatsapp-connect', { body: { action: 'send_menu', conversationId: c.id } });
+    setSending(false);
+    if (error || data?.error) {
+      toast.error(data?.error === 'Ação inválida.' ? 'O envio da foto ainda não foi ativado no servidor.' : data?.error ?? 'Não foi possível enviar. Tente de novo.');
+      return;
+    }
+    setMenuPhoto(null); toast.success('Foto do cardápio enviada.');
+    await Promise.all([load(), onChanged()]);
+  }
+
   const wideHide = floating ? '' : 'xl:hidden';
   return (
     <div className={`h-full min-h-0 ${floating ? '' : 'xl:grid xl:grid-cols-[1fr_280px] xl:gap-4'}`}>
@@ -200,7 +227,25 @@ export function WaThread({ c, storeId, botOn, floating, onBack, onChanged }: {
         </div>
         {expired ? <p className="shrink-0 px-4 py-4 text-xs text-center text-[#666] border-t border-gray-100">Faz mais de 24 horas que o cliente escreveu. A Meta só deixa responder por aqui quando ele mandar outra mensagem.</p> : (
           <div className="shrink-0 border-t border-gray-100 safe-pb">
+            {menuPhoto && (
+              <div className="mx-3 mt-2.5 p-2.5 rounded-2xl bg-[#f7f5f0] flex gap-3" role="group" aria-label="Enviar foto do cardápio">
+                <a href={menuPhoto} target="_blank" rel="noreferrer" aria-label="Ver a foto inteira" className="shrink-0"><img src={menuPhoto} alt="Cardápio de hoje" className="w-20 h-28 object-cover rounded-xl" /></a>
+                <div className="flex-1 min-w-0 flex flex-col">
+                  <p className="text-sm font-bold text-[#1a1a1a]">Enviar o cardápio de hoje?</p>
+                  <p className="text-xs text-[#666] mt-0.5">Vai a foto com o link para o cliente fazer o pedido.</p>
+                  <div className="mt-auto pt-2 flex gap-2">
+                    <button onClick={() => void sendMenuPhoto()} disabled={sending} className="h-10 px-4 rounded-xl bg-[#d90b12] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50">
+                      {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} Enviar foto
+                    </button>
+                    <button onClick={() => setMenuPhoto(null)} disabled={sending} className="h-10 px-3 rounded-xl text-xs font-bold text-[#444]">Cancelar</button>
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]" role="group" aria-label="Respostas prontas">
+              <button onClick={() => void openMenuPhoto()} disabled={loadingPhoto} className="shrink-0 h-9 px-3 rounded-full bg-[#fff3cc] text-xs font-semibold text-[#3d2900] hover:bg-[#ffe99c] flex items-center gap-1.5 disabled:opacity-60">
+                {loadingPhoto ? <Loader2 size={14} className="animate-spin" /> : <ImageIcon size={14} />} Foto do cardápio
+              </button>
               {quick.map(q => (
                 <button key={q.label} onClick={() => { setText(q.text); input.current?.focus(); }} className="shrink-0 h-9 px-3 rounded-full bg-[#f3f1ec] text-xs font-semibold text-[#333] hover:bg-[#e9e5db]">{q.label}</button>
               ))}

@@ -7,6 +7,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   POST { action: 'connect', code, wabaId, phoneNumberId, usesApp } → conclui a conexão
   POST { action: 'disconnect' }                         → desfaz a conexão
   POST { action: 'send', conversationId, text }         → a loja responde pelo painel
+  POST { action: 'send_menu', conversationId }          → a loja manda a foto do cardápio de hoje, com o link para pedir na legenda
   POST { action: 'profile_get' | 'profile_save' | 'profile_photo', restaurantId? } → perfil do WhatsApp (foto, recado, descrição, endereço, e-mail, sites).
        A loja mexe no dela; o admin passa restaurantId.
   POST { action: 'admin_test', restaurantId, phoneNumberId, wabaId } → só admin: liga um número da conta do PaPum (real ou de teste)
@@ -32,6 +33,7 @@ const ok = (body: unknown) => new Response(JSON.stringify(body), { headers: { ..
 const onlyDigits = (s: unknown) => String(s ?? '').replace(/\D/g, '');
 const isId = (s: unknown): s is string => typeof s === 'string' && /^\d{5,30}$/.test(s);
 
+const APP_URL = 'https://papumdelivery.com.br';
 const VERSION = Deno.env.get('META_GRAPH_VERSION') || 'v27.0';
 // deno-lint-ignore no-explicit-any
 async function graph(path: string, token: string, body?: unknown, method?: string): Promise<{ ok: boolean; data: any; message: string }> {
@@ -294,8 +296,10 @@ Deno.serve(async (req) => {
       return ok({ connected: false });
     }
 
-    if (action === 'send') {
-      const text = typeof body.text === 'string' ? body.text.trim().slice(0, 4000) : '';
+    if (action === 'send' || action === 'send_menu') {
+      const menu = action === 'send_menu';
+      const text = menu ? `😋 Cardápio de hoje!\n\n👉 Faça seu pedido por aqui:\n${APP_URL}/restaurantes/${store.id}`
+        : typeof body.text === 'string' ? body.text.trim().slice(0, 4000) : '';
       if (!text) return ok({ error: 'Escreva a mensagem.' });
       if (!allowed) return ok({ error: 'Renove a mensalidade para responder por aqui.' });
       if (!bot?.phone_number_id || !secret?.access_token) return ok({ error: 'O WhatsApp não está conectado.' });
@@ -305,13 +309,22 @@ Deno.serve(async (req) => {
       if (!c.last_customer_at || Date.now() - new Date(c.last_customer_at).getTime() > 24 * 3600 * 1000) {
         return ok({ error: 'Já faz mais de 24 horas que o cliente escreveu. A Meta só deixa responder por aqui quando ele mandar outra mensagem.' });
       }
+      // Foto de hoje (horário de Recife): a do dia da semana ou a de "Todo dia". Vem do cadastro da loja, nunca da tela.
+      let photo = '';
+      if (menu) {
+        const { data: p } = await db.from('whatsapp_bots').select('menu_photos').eq('restaurant_id', store.id).maybeSingle();
+        const all = (p?.menu_photos ?? {}) as Record<string, string>;
+        photo = all[String(new Date(Date.now() - 3 * 3600 * 1000).getUTCDay())] ?? all.all ?? '';
+        if (!photo) return ok({ error: 'Não há foto do cardápio de hoje. Coloque em Configurações, no cartão do chatbot.' });
+      }
       const sent = await graph(`${bot.phone_number_id}/messages`, secret.access_token, {
-        messaging_product: 'whatsapp', recipient_type: 'individual', to: c.customer, type: 'text', text: { body: text, preview_url: true },
+        messaging_product: 'whatsapp', recipient_type: 'individual', to: c.customer, 
+        ...(menu ? { type: 'image', image: { link: photo, caption: text } } : { type: 'text', text: { body: text, preview_url: true } }),
       });
       if (!sent.ok) return ok({ error: `A Meta não enviou: ${sent.message || 'tente de novo'}` });
       const { error } = await db.rpc('wa_log_message', {
         p_restaurant: store.id, p_customer: c.customer, p_name: null, p_wa_id: sent.data?.messages?.[0]?.id ?? null,
-        p_author: 'store', p_kind: 'text', p_body: text,
+        p_author: 'store', p_kind: menu ? 'image' : 'text', p_body: menu ? `📷 Foto do cardápio de hoje\n${text}` : text,
       });
       if (error) console.error('mensagem enviada, mas não guardada:', error);
       return ok({ sent: true });

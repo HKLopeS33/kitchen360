@@ -9,6 +9,14 @@ const DAYS = [['all', 'Todo dia'], ['0', 'Dom'], ['1', 'Seg'], ['2', 'Ter'], ['3
 const FULL: Record<string, string> = { '0': 'domingo', '1': 'segunda', '2': 'terça', '3': 'quarta', '4': 'quinta', '5': 'sexta', '6': 'sábado' };
 const today = () => String(new Date(Date.now() - 3 * 3600 * 1000).getUTCDay()); // horário de Recife
 
+/** Foto que vale hoje: a do dia da semana ou a de "Todo dia" (null = nenhuma). */
+export async function todayMenuPhoto(restaurantId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('chatbot_menu_photos', { p_restaurant: restaurantId });
+  if (error) throw error;
+  const p = (data ?? {}) as Record<string, string>;
+  return p[today()] ?? p.all ?? null;
+}
+
 /** Foto do cardápio, por dia da semana, que o robô manda quando o cliente pede. */
 export function MenuPhotos({ restaurantId }: { restaurantId: string }) {
   const [photos, setPhotos] = useState<Record<string, string> | null>(null);
