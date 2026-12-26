@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X, Minus, Plus, Check, Flame } from 'lucide-react';
 import type { MenuItem } from '../lib/supabase';
 import type { ChosenOption } from '../helpers/useCart';
-import { groupRule, type MenuOptionGroup } from '../helpers/useMenuOptions';
+import { groupRule, sizeGroupOf, type MenuOptionGroup } from '../helpers/useMenuOptions';
 import { categoryEmoji } from '../helpers/useStorePage';
 
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
@@ -11,16 +11,21 @@ const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
  * "Monte o seu prato": foto, descrição, grupos de complementos (obrigatórios
  * e opcionais, com preço), observação e quantidade.
  */
-export function ItemSheet({ item, groups, disabled, disabledText, hot, onClose, onAdd }: {
+export function ItemSheet({ item, groups, preset, disabled, disabledText, hot, onClose, onAdd }: {
   item: MenuItem;
   groups: MenuOptionGroup[];
+  /** Tamanho já escolhido na página (id da opção). */
+  preset?: string;
   disabled?: boolean;
   disabledText?: string;
   hot?: boolean;
   onClose: () => void;
   onAdd: (p: { options: ChosenOption[]; note: string; quantity: number }) => void;
 }) {
-  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  const [picked, setPicked] = useState<Record<string, string[]>>(() => {
+    const g = preset ? groups.find(x => x.options.some(o => o.id === preset)) : undefined;
+    return g ? { [g.id]: [preset!] } : {};
+  });
   const [note, setNote] = useState('');
   const [qty, setQty] = useState(1);
   const [tried, setTried] = useState(false);
@@ -34,6 +39,9 @@ export function ItemSheet({ item, groups, disabled, disabledText, hot, onClose, 
   }, [onClose]);
 
   const visibleGroups = groups.filter(g => g.options.some(o => o.available));
+
+  const sizes = sizeGroupOf(visibleGroups);
+  const sizeExtra = sizes?.options.find(o => o.id === picked[sizes.id]?.[0])?.price ?? 0;
 
   const toggle = (g: MenuOptionGroup, optId: string) => {
     setPicked(p => {
@@ -80,8 +88,9 @@ export function ItemSheet({ item, groups, disabled, disabledText, hot, onClose, 
             <h2 className="text-xl font-black text-[#1a1a1a] leading-tight">{item.name}</h2>
             {item.description && <p className="text-sm text-[#6b6b6b] mt-1">{item.description}</p>}
             <p className="mt-2 flex items-baseline gap-2">
-              <b className="text-lg text-[#d90b12]">{brl(Number(item.price))}</b>
-              {item.original_price && <span className="text-sm text-[#9a9a9a] line-through">{brl(item.original_price)}</span>}
+              {sizes && !picked[sizes.id]?.length && <span className="text-sm text-[#6b6b6b]">A partir de</span>}
+              <b className="text-lg text-[#d90b12]">{brl(Number(item.price) + sizeExtra)}</b>
+              {item.original_price && <span className="text-sm text-[#9a9a9a] line-through">{brl(Number(item.original_price) + sizeExtra)}</span>}
             </p>
           </div>
 
@@ -116,7 +125,9 @@ export function ItemSheet({ item, groups, disabled, disabledText, hot, onClose, 
                           className="w-full px-5 py-3.5 flex items-center gap-3 text-left disabled:opacity-40">
                           <span className="flex-1 min-w-0">
                             <span className="block text-sm font-semibold text-[#1a1a1a]">{o.name}</span>
-                            {o.price > 0 && <span className="text-xs font-semibold text-[#d90b12]">+ {brl(o.price)}</span>}
+                            {g === sizes
+                              ? <span className="text-xs font-semibold text-[#d90b12]">{brl(Number(item.price) + o.price)}</span>
+                              : o.price > 0 && <span className="text-xs font-semibold text-[#d90b12]">+ {brl(o.price)}</span>}
                           </span>
                           <span className={`shrink-0 w-6 h-6 flex items-center justify-center border-2 transition-colors ${
                             g.max_select === 1 ? 'rounded-full' : 'rounded-md'

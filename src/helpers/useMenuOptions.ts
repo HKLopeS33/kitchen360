@@ -20,6 +20,12 @@ export interface MenuOptionGroup {
   options: MenuOption[];
 }
 
+/** Grupo "Tamanho" (obrigatório, escolha 1, com 2 ou mais opções): o tamanho fica dentro do item. */
+export function sizeGroupOf(groups?: MenuOptionGroup[]) {
+  return groups?.find(g => /^tamanhos?$/i.test(g.name.trim()) && g.min_select === 1 && g.max_select === 1
+    && g.options.filter(o => o.available).length >= 2);
+}
+
 const missing = (m: string) => /menu_option|schema cache|does not exist|Could not find/i.test(m);
 
 /** Grupos de complementos de todos os itens da loja (por item). */

@@ -15,7 +15,7 @@ import { getPushState, enablePush } from '../helpers/webPush';
 import { RatingBadge, Stars } from '../components/Stars';
 import { useRestaurantReviews, isFeatured } from '../helpers/useReviews';
 import { useCity, sameCity, cityLabel } from '../helpers/useCity';
-import { useMenuOptions } from '../helpers/useMenuOptions';
+import { sizeGroupOf, useMenuOptions } from '../helpers/useMenuOptions';
 import { ItemSheet } from '../components/ItemSheet';
 import { openLabel, useNow } from '../helpers/storeHours';
 import { storeUrl } from '../helpers/siteUrl';
@@ -80,7 +80,9 @@ export function RestaurantMenu() {
   const { city: myCity, setCity } = useCity();
   const now = useNow();
   const { byItem: optionGroups } = useMenuOptions(id ?? null);
-  const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
+  const [sheet, setSheet] = useState<{ item: MenuItem; preset?: string } | null>(null);
+  const sheetItem = sheet?.item ?? null;
+  const setSheetItem = (item: MenuItem | null, preset?: string) => setSheet(item && { item, preset });
   const hasOptions = (itemId: string) => !!optionGroups[itemId]?.some(g => g.options.some(o => o.available));
   const openAlert = useStoreOpenAlert(id ?? null, user?.role === 'client' ? user.id : null);
   // Desconto de 1º pedido (só aparece para quem ainda tem direito).
@@ -112,6 +114,8 @@ export function RestaurantMenu() {
 
   // Total do item no carrinho (todas as combinações) e da linha simples (sem complementos).
   const getQty = (itemId: string) => cartItems.filter(c => c.item.id === itemId).reduce((t, c) => t + c.quantity, 0);
+  const sizeQty = (itemId: string, optionId: string) => cartItems
+    .filter(c => c.item.id === itemId && c.options?.some(o => o.id === optionId)).reduce((t, c) => t + c.quantity, 0);
   const plainQty = (itemId: string) => cartItems.find(c => c.key === itemId)?.quantity ?? 0;
 
   // Loja de outra cidade: o cliente não pode pedir (o banco também recusa).
@@ -189,10 +193,12 @@ export function RestaurantMenu() {
 
   // Destaque do topo (só em "Todos", sem busca):
   // 1) itens do mesmo prato em tamanhos (ex.: "Marmita M" e "Marmita G") viram um card com um botão por tamanho;
+  //    o mesmo vale para o único item do dia com o grupo "Tamanho" dentro dele;
   // 2) sem tamanhos, o mais pedido (ou em promoção) com foto.
+  type Size = { size: string; item: MenuItem; optionId?: string };
   const featured = (() => {
     if (searching || activeCat >= 0) return null;
-    const bySize = new Map<string, { base: string; sizes: { size: string; item: MenuItem }[] }>();
+    const bySize = new Map<string, { base: string; sizes: Size[] }>();
     for (const i of available) {
       const s = sizeOf(i.name);
       if (!s) continue;
@@ -207,9 +213,20 @@ export function RestaurantMenu() {
       const photo = sizes.find(s => s.item.image_url)?.item;
       return { title: group.base, sizes, photo, single: null as MenuItem | null };
     }
+    const sized = available.filter(i => sizeGroupOf(optionGroups[i.id]));
+    if (sized.length === 1) {
+      const item = sized[0];
+      const sizes: Size[] = sizeGroupOf(optionGroups[item.id])!.options.filter(o => o.available)
+        .map(o => ({
+          size: sizeOf(o.name)?.size ?? o.name, optionId: o.id,
+          item: { ...item, price: Number(item.price) + o.price, original_price: item.original_price ? Number(item.original_price) + o.price : item.original_price },
+        }))
+        .sort((a, b) => a.item.price - b.item.price);
+      if (sizes.length <= 3) return { title: item.name, sizes, photo: item.image_url ? item : undefined, single: null as MenuItem | null };
+    }
     const single = [...available.filter(i => bestIds.has(i.id)).sort((a, b) => (bestCounts.get(b.id) ?? 0) - (bestCounts.get(a.id) ?? 0)), ...onSale]
       .find(i => i.image_url);
-    return single ? { title: single.name, sizes: [], photo: single, single } : null;
+    return single ? { title: single.name, sizes: [] as Size[], photo: single, single } : null;
   })();
   const featuredIds = new Set(featured ? (featured.single ? [featured.single.id] : featured.sizes.map(s => s.item.id)) : []);
   const listFor = (cat: string) => (grouped[cat] ?? []).filter(i => !featuredIds.has(i.id));
@@ -288,7 +305,10 @@ export function RestaurantMenu() {
     .map(t => String(t).charAt(0).toUpperCase() + String(t).slice(1)).join(' · ');
   const headBtn = 'w-10 h-10 rounded-full bg-white/[0.18] text-white flex items-center justify-center active:scale-95 hover:bg-white/25';
   const sectionLabel = 'text-[12px] font-bold tracking-[0.08em] uppercase text-[#8a6d00]';
-  const pickSize = (item: MenuItem) => { if (hasOptions(item.id)) setSheetItem(item); else handleAdd(item); };
+  const pickSize = ({ item, optionId }: Size) => {
+    // Com o tamanho dentro do item, a janela usa o item do cardápio (o preço do tamanho vem da opção).
+    if (optionId) setSheetItem(menuItems.find(i => i.id === item.id) ?? null, optionId);
+    else if (hasOptions(item.id)) setSheetItem(item); else handleAdd(item); };
 
   return (
     <div className="min-h-screen bg-[#f7f4ee] pb-28">
@@ -469,7 +489,7 @@ export function RestaurantMenu() {
             <p className={sectionLabel}>{featured.sizes.length ? 'Destaque de hoje' : 'Mais pedido'}</p>
             <div className="mt-3 bg-white rounded-[20px] overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.06)]">
               {featured.photo?.image_url && (
-                <button onClick={() => setSheetItem(featured.single ?? featured.sizes[featured.sizes.length - 1].item)} aria-label={`Ver detalhes de ${featured.title}`} className="block w-full">
+                <button onClick={() => { const last = featured.sizes[featured.sizes.length - 1]; if (featured.single) setSheetItem(featured.single); else if (last.optionId) setSheetItem(featured.photo!); else setSheetItem(last.item); }} aria-label={`Ver detalhes de ${featured.title}`} className="block w-full">
                   <img src={featured.photo.image_url} alt={featured.title} decoding="async" className="w-full h-[170px] sm:h-[220px] object-cover" />
                 </button>
               )}
@@ -485,11 +505,11 @@ export function RestaurantMenu() {
                 )}
                 {!isOwner && (
                   <div className="flex gap-2 mt-1.5">
-                    {(featured.single ? [{ size: '', item: featured.single }] : featured.sizes).map((s, n, all) => {
-                      const qty = getQty(s.item.id);
+                    {(featured.single ? [{ size: '', item: featured.single } as Size] : featured.sizes).map((s, n, all) => {
+                      const qty = s.optionId ? sizeQty(s.item.id, s.optionId) : getQty(s.item.id);
                       const main = n === all.length - 1;
                       return (
-                        <button key={s.item.id} onClick={() => pickSize(s.item)} disabled={!open || otherCity}
+                        <button key={s.optionId ?? s.item.id} onClick={() => pickSize(s)} disabled={!open || otherCity}
                           aria-label={`${s.size ? `Tamanho ${s.size}` : 'Adicionar'}: ${s.item.name}, ${formatPrice(s.item.price)}`}
                           className={`relative flex-1 h-12 rounded-[14px] text-[14px] font-bold tabular-nums active:scale-[0.98] transition-transform disabled:opacity-50 ${
                             main ? 'bg-[#d90b12] text-white hover:bg-[#b8070d]' : 'bg-white text-[#1a1a1a] border-2 border-[#ece7dc] hover:border-[#d9d2c3]'
@@ -534,6 +554,7 @@ export function RestaurantMenu() {
                       {item.description && <p className="mt-0.5 text-[12.5px] leading-snug text-[#666] line-clamp-2">{item.description}</p>}
                       {hasOptions(item.id) && <p className="mt-0.5 text-[11px] font-semibold text-[#8a6d00]">Monte o seu</p>}
                       <p className="mt-auto pt-1.5 flex items-baseline gap-1.5 flex-wrap">
+                        {sizeGroupOf(optionGroups[item.id]) && <span className="text-[11px] text-[#666]">a partir de</span>}
                         <b className="text-[15px] font-black text-[#1a1a1a]">{formatPrice(item.price)}</b>
                         {item.original_price && <span className="text-[11px] text-[#9a9a9a] line-through">{formatPrice(item.original_price)}</span>}
                       </p>
@@ -622,6 +643,7 @@ export function RestaurantMenu() {
         <ItemSheet
           item={sheetItem}
           groups={optionGroups[sheetItem.id] ?? []}
+          preset={sheet?.preset}
           hot={bestIds.has(sheetItem.id)}
           disabled={isOwner || !open || otherCity}
           disabledText={isOwner ? 'Conta de estabelecimento' : otherCity ? 'Loja de outra cidade' : 'Loja fechada'}
