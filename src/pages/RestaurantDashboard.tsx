@@ -68,7 +68,9 @@ export function RestaurantDashboard() {
   const [menuLoaded, setMenuLoaded] = useState(false);
   useEffect(() => { if (tab === 'cardapio' || tab === 'promocoes') setMenuLoaded(true); }, [tab]);
   const { promotions, create: createPromo, update: updatePromo, toggle: togglePromo, remove: removePromo } = useMyPromotions(restaurant?.id ?? null);
-  const { items: menuItems, isLoading: loadingMenu, createItem, updateItem, deleteItem, reorder, refetch: refetchMenu } = useMenuItems(menuLoaded ? (restaurant?.id ?? null) : null);
+  const { items: menuItems, isLoading: loadingMenu, createItem, updateItem, deleteItem, reorder, refetch: refetchMenu, refresh: refreshMenu } = useMenuItems(menuLoaded ? (restaurant?.id ?? null) : null);
+  // Voltou para o cardápio: atualiza a quantidade restante dos itens.
+  useEffect(() => { if (tab === 'cardapio' && menuLoaded) void refreshMenu(); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const [toggling, setToggling] = useState(false);
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -85,10 +87,13 @@ export function RestaurantDashboard() {
   const [showItemForm, setShowItemForm] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [savingItem, setSavingItem] = useState(false);
-const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_url: '', available: true, weekdays: null as number[] | null, time_from: '', time_until: '' };
+const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_url: '', available: true, weekdays: null as number[] | null, time_from: '', time_until: '', stock_left: '', stock_daily: '' };
   const [itemForm, setItemForm] = useState(EMPTY_ITEM);
   const [showBulk, setShowBulk] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
+
+  // A quantidade por item só aparece depois que o banco tem a coluna (supabase-estoque-itens.sql).
+  const hasStock = menuItems.some(i => 'stock_left' in i) || (!!editingItem && 'stock_left' in editingItem);
 
   function openNewItem() {
     setEditingItem(null);
@@ -97,7 +102,8 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
   }
   function openEditItem(item: MenuItem) {
     setEditingItem(item);
-    setItemForm({ name: item.name, description: item.description, price: String(item.price), category: item.category, image_url: item.image_url ?? '', available: item.available,
+    setItemForm({ name: item.name, description: item.description, price: String(item.price), category: item.category, image_url: item.image_url ?? '', available: item.available || !!item.sold_out,
+      stock_left: item.stock_left != null ? String(item.stock_left) : '', stock_daily: item.stock_daily != null ? String(item.stock_daily) : '',
       weekdays: item.weekdays?.length ? item.weekdays : null, time_from: hhmm(item.time_from), time_until: hhmm(item.time_until) });
     setShowItemForm(true);    scrollToForm();
   }
@@ -108,9 +114,20 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
     e.preventDefault();
     if (!itemForm.name.trim()) { toast.error('Nome obrigatório'); return; }
     if (!itemForm.price || isNaN(Number(itemForm.price))) { toast.error('Preço inválido'); return; }
+    const daily = itemForm.stock_daily.trim() ? Number(itemForm.stock_daily) : null;
+    // Só a quantidade diária preenchida: hoje começa com ela.
+    const left = itemForm.stock_left.trim() ? Number(itemForm.stock_left) : daily;
+    if (left != null && (!Number.isInteger(left) || left < 0 || left > 9999)) { toast.error('A quantidade precisa ser um número inteiro, de 0 a 9999.'); return; }
+    if (daily != null && (!Number.isInteger(daily) || daily < 1 || daily > 9999)) { toast.error('A quantidade diária precisa ser um número inteiro, de 1 a 9999.'); return; }
     setSavingItem(true);
     try {
       const hasCol = (k: string) => menuItems.some(i => k in i);
+      // Só manda a quantidade que a loja mudou: um pedido pode ter entrado com o formulário aberto.
+      const stock = !hasStock ? {} : {
+        sold_out: false,
+        ...(left !== (editingItem?.stock_left ?? null) ? { stock_left: left } : {}),
+        ...(daily !== (editingItem?.stock_daily ?? null) ? { stock_daily: daily } : {}),
+      };
       const today = new Date().getDay();
       const sched = {
         ...(hasCol('weekdays') || itemForm.weekdays ? { weekdays: itemForm.weekdays } : {}),
@@ -118,7 +135,7 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
       };
       // Com dias marcados, a disponibilidade de hoje segue os dias (o banco ajusta todo dia à meia-noite).
       const available = itemForm.weekdays ? itemForm.available && itemForm.weekdays.includes(today) : itemForm.available;
-      const payload = { name: itemForm.name.trim(), description: itemForm.description.trim(), price: Number(itemForm.price), category: itemForm.category.trim() || 'Geral', image_url: itemForm.image_url || null, available, ...sched };
+      const payload = { name: itemForm.name.trim(), description: itemForm.description.trim(), price: Number(itemForm.price), category: itemForm.category.trim() || 'Geral', image_url: itemForm.image_url || null, available, ...sched, ...stock };
       if (editingItem) { await updateItem(editingItem.id, payload); toast.success('Item atualizado!'); }
       else {
         // Item novo: o formulário continua aberto para cadastrar os complementos.
@@ -243,6 +260,22 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
                         <input type="checkbox" id="available" checked={itemForm.available} onChange={e => setItemForm(f => ({ ...f, available: e.target.checked }))} className="w-4 h-4 accent-[#d90b12]" />
                         <label htmlFor="available" className="text-sm text-[#555]">Disponível {words.in}</label>
                       </div>
+                      {hasStock && (
+                        <div className="col-span-2 rounded-xl border border-gray-100 bg-white p-3">
+                          <p className="text-xs font-semibold text-[#333] mb-1.5 flex items-center gap-1"><Package size={13} className="text-[#e8590c]" /> Quantidade para vender (opcional)</p>
+                          <div className="grid grid-cols-2 gap-3">
+                            <label className="block text-[11px] text-[#666]">Restam agora
+                              <input type="number" inputMode="numeric" min="0" max="9999" step="1" value={itemForm.stock_left} onChange={e => setItemForm(f => ({ ...f, stock_left: e.target.value }))} placeholder="Sem limite"
+                                className="mt-1 w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#1a1a1a] outline-none focus:border-[#d90b12]" />
+                            </label>
+                            <label className="block text-[11px] text-[#666]">Todo dia volta para
+                              <input type="number" inputMode="numeric" min="1" max="9999" step="1" value={itemForm.stock_daily} onChange={e => setItemForm(f => ({ ...f, stock_daily: e.target.value }))} placeholder="Não repõe"
+                                className="mt-1 w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#1a1a1a] outline-none focus:border-[#d90b12]" />
+                            </label>
+                          </div>
+                          <p className="text-[11px] text-[#777] mt-1.5">Cada pedido desconta. Quando chega a 0, o item fica esgotado. Para vender sem limite, deixe os dois vazios.</p>
+                        </div>
+                      )}
                       <div className="col-span-2 rounded-xl border border-gray-100 bg-white p-3 space-y-3">
                         <div>
                           <p className="text-xs font-semibold text-[#333] mb-1.5 flex items-center gap-1"><Calendar size={13} className="text-[#e8590c]" /> Dias em que aparece</p>
@@ -545,6 +578,9 @@ const EMPTY_ITEM = { name: '', description: '', price: '', category: '', image_u
                               <div className="flex-1 min-w-0">
                                 <p className="font-semibold text-sm text-[#1a1a1a] truncate">{item.name}</p>
                                 <p className="text-xs text-[#e8590c]">R$ {Number(item.price).toFixed(2).replace('.', ',')}{!item.image_url && <span className="text-[#c08a2e]"> · sem foto</span>}</p>
+                                {item.stock_left != null && (
+                                  <p className={`text-[11px] font-semibold flex items-center gap-1 mt-0.5 ${item.stock_left === 0 ? 'text-[#d90b12]' : 'text-[#7a5300]'}`}><Package size={11} /> {item.stock_left === 0 ? 'Esgotado' : item.stock_left === 1 ? 'Resta 1' : `Restam ${item.stock_left}`}{item.stock_daily != null && ` · ${item.stock_daily} por dia`}</p>
+                                )}
                                 {(weekdaysLabel(item.weekdays) || timeLabel(item.time_from, item.time_until)) && (
                                   <p className="text-[11px] text-[#7a5300] flex items-center gap-1 mt-0.5"><Calendar size={11} /> {[weekdaysLabel(item.weekdays), timeLabel(item.time_from, item.time_until)].filter(Boolean).join(' · ')}</p>
                                 )}

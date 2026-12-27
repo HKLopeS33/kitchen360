@@ -34,7 +34,7 @@ export function CounterOrder() {
   const navigate = useNavigate();
   const { restaurant, isLoading: storeLoading } = useMyRestaurant(user?.id ?? null);
   const rid = restaurant?.id ?? null;
-  const { items, isLoading } = useMenuItems(rid);
+  const { items, isLoading, refresh } = useMenuItems(rid);
   const { byItem } = useMenuOptions(rid);
   const promos = useRestaurantPromotions(rid);
 
@@ -110,11 +110,13 @@ export function CounterOrder() {
     if (error || !data) {
       win?.close(); setBusy(false);
       toast.error(/store_counter_order/.test(error?.message ?? '') ? 'Falta ativar o pedido de balcão no banco. Fale com a equipe PaPum.' : translateError(error));
+      void refresh(); // a quantidade de algum item pode ter mudado
       return;
     }
     const order = (Array.isArray(data) ? data[0] : data) as Order;
     setLines([]); setName(''); setPlace('Balcão'); setTable(''); setAddress(''); setHood(''); setPaid(true); setNotes(''); setPayment(null); setChange(null); setQ(''); setLast(order);
     setBusy(false);
+    void refresh();
     if (phone) { toast.success(`Pedido #${order.order_number} enviado para a cozinha. O computador da loja imprime.`); return; }
     const r = await printOrder(order, restaurant?.name, { win, autoId: order.id });
     if (r.ok) toast.success(`Pedido #${order.order_number} enviado para a cozinha.`);
@@ -168,7 +170,7 @@ export function CounterOrder() {
                       <button key={i.id} onClick={() => pick(i)}
                         className={`relative min-h-[92px] p-3 rounded-2xl bg-white text-left flex flex-col justify-between gap-2 border-2 transition-colors ${n ? 'border-[#d90b12]' : 'border-transparent hover:border-[#e0dacd]'}`}>
                         <span className="font-bold text-[15px] leading-snug text-[#1a1a1a] line-clamp-3 pr-6">{i.name}</span>
-                        <span className="text-[15px] font-bold text-[#d90b12]">{brl(i.price)}</span>
+                        <span className="text-[15px] font-bold text-[#d90b12]">{brl(i.price)}{i.stock_left != null && <span className="ml-1.5 text-[12px] font-semibold text-[#7a5300]">{i.stock_left === 1 ? 'Resta 1' : `Restam ${i.stock_left}`}</span>}</span>
                         {n > 0 && <span className="absolute top-2 right-2 min-w-[26px] h-[26px] px-1.5 rounded-full bg-[#d90b12] text-white text-[13px] font-black flex items-center justify-center">{n}</span>}
                       </button>
                     );

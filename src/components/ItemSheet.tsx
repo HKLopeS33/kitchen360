@@ -29,6 +29,7 @@ export function ItemSheet({ item, groups, preset, disabled, disabledText, hot, o
   const [note, setNote] = useState('');
   const [qty, setQty] = useState(1);
   const [tried, setTried] = useState(false);
+  const maxQty = Math.max(1, Math.min(99, item.stock_left ?? 99));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -157,7 +158,7 @@ export function ItemSheet({ item, groups, preset, disabled, disabledText, hot, o
           <div className="flex items-center gap-1 border-[1.5px] border-[#e3e0d8] rounded-xl h-12 px-1">
             <button onClick={() => setQty(q => Math.max(1, q - 1))} aria-label="Diminuir quantidade" className="w-9 h-9 rounded-lg text-[#d90b12] flex items-center justify-center disabled:opacity-30" disabled={qty <= 1}><Minus size={16} /></button>
             <b className="w-6 text-center tabular-nums">{qty}</b>
-            <button onClick={() => setQty(q => Math.min(99, q + 1))} aria-label="Aumentar quantidade" className="w-9 h-9 rounded-lg text-[#d90b12] flex items-center justify-center"><Plus size={16} /></button>
+            <button onClick={() => setQty(q => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label="Aumentar quantidade" className="w-9 h-9 rounded-lg text-[#d90b12] flex items-center justify-center disabled:opacity-30"><Plus size={16} /></button>
           </div>
           <button onClick={add} disabled={disabled}
             className="flex-1 h-12 rounded-xl bg-[#d90b12] text-white font-bold flex items-center justify-between px-4 hover:bg-[#b8070d] disabled:bg-gray-300 disabled:text-gray-500">

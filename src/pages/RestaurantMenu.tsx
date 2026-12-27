@@ -139,11 +139,18 @@ export function RestaurantMenu() {
       });
       return;
     }
+    if (item.stock_left != null && getQty(item.id) + (extra?.quantity ?? 1) > item.stock_left) {
+      toast.error(item.stock_left === 1 ? `Só resta 1 unidade de "${item.name}".` : `Só restam ${item.stock_left} unidades de "${item.name}".`);
+      return;
+    }
     addItem(item, extra);
     toast.success(`${item.name} adicionado!`, { duration: 1500 });
   };
 
   const available = menuItems.filter(i => i.available && inTimeWindow(i));
+  // Acabou a quantidade de hoje: continua na lista, em cinza, com "Esgotado".
+  const isSoldOut = (i: MenuItem) => !i.available && !!i.sold_out && (!i.weekdays?.length || i.weekdays.includes(now.getDay()));
+  const listed = menuItems.filter(i => (i.available || isSoldOut(i)) && inTimeWindow(i));
   const onSale = available.filter(i => i.original_price);
   // Mais pedidos: até 3 itens com pelo menos 3 unidades vendidas.
   const bestIds = new Set(
@@ -160,11 +167,11 @@ export function RestaurantMenu() {
   const q = norm(query.trim());
   const searching = q.length > 0;
   const shown = searching
-    ? available.filter(i => norm(`${i.name} ${i.description ?? ''} ${i.category}`).includes(q))
-    : available;
+    ? listed.filter(i => norm(`${i.name} ${i.description ?? ''} ${i.category}`).includes(q))
+    : listed;
   const grouped = groupByCategory(shown);
   // Categorias na ordem definida pela loja (ordem dos itens).
-  const categories = Object.keys(groupByCategory(available));
+  const categories = Object.keys(groupByCategory(listed));
 
   // Filtro por categoria: -1 = Todos; tocar numa categoria mostra só os itens dela.
   const [activeCat, setActiveCat] = useState(-1);
@@ -296,7 +303,12 @@ export function RestaurantMenu() {
       </button>
     );
   };
-  const itemBadge = (item: MenuItem) => item.original_price
+  const fewLeft = (item?: MenuItem | null) => item?.available && item.stock_left != null && item.stock_left > 0 && item.stock_left <= 5
+    ? <p className="mt-0.5 text-[11px] font-bold text-[#c2410c]">{item.stock_left === 1 ? 'Última unidade!' : `Restam ${item.stock_left} unidades`}</p>
+    : null;
+  const itemBadge = (item: MenuItem) => isSoldOut(item)
+    ? <span className="text-[10px] font-black uppercase bg-[#e7e2d8] text-[#555] px-2 py-0.5 rounded-full">Esgotado</span>
+    : item.original_price
     ? <span className="text-[10px] font-black uppercase bg-[#d90b12] text-white px-2 py-0.5 rounded-full">{item.promo_badge || `${Math.round((1 - item.price / item.original_price) * 100)}% OFF`}</span>
     : bestIds.has(item.id)
       ? <span className="text-[10px] font-black uppercase bg-[#fde8e8] text-[#d90b12] px-2 py-0.5 rounded-full flex items-center gap-0.5"><Flame size={10} /> Mais pedido</span>
@@ -503,6 +515,7 @@ export function RestaurantMenu() {
                 {(featured.single ?? featured.sizes[0]?.item)?.description && (
                   <p className="text-[13px] leading-snug text-[#555]">{(featured.single ?? featured.sizes[0].item).description}</p>
                 )}
+                {(featured.single || featured.sizes[0]?.optionId) && fewLeft(featured.single ?? featured.sizes[0].item)}
                 {!isOwner && (
                   <div className="flex gap-2 mt-1.5">
                     {(featured.single ? [{ size: '', item: featured.single } as Size] : featured.sizes).map((s, n, all) => {
@@ -545,9 +558,9 @@ export function RestaurantMenu() {
               <h2 className={sectionLabel}>{cat}</h2>
               <div className="mt-3 bg-white rounded-[20px] px-3.5 py-1 shadow-[0_2px_10px_rgba(0,0,0,0.06)] divide-y divide-[#f0ebe1]">
                 {listFor(cat).map(item => (
-                  <div key={`${cat}-${item.id}`} role="button" tabIndex={0} onClick={() => setSheetItem(item)}
-                    onKeyDown={e => { if (e.key === 'Enter') setSheetItem(item); }} aria-label={`Ver detalhes de ${item.name}`}
-                    className="flex gap-3 py-3 cursor-pointer">
+                  <div key={`${cat}-${item.id}`} role="button" tabIndex={isSoldOut(item) ? -1 : 0} aria-disabled={isSoldOut(item)} onClick={() => { if (!isSoldOut(item)) setSheetItem(item); }}
+                    onKeyDown={e => { if (e.key === 'Enter' && !isSoldOut(item)) setSheetItem(item); }} aria-label={isSoldOut(item) ? `${item.name}, esgotado` : `Ver detalhes de ${item.name}`}
+                    className={`flex gap-3 py-3 ${isSoldOut(item) ? 'cursor-default' : 'cursor-pointer'}`}>
                     <div className="flex-1 min-w-0 flex flex-col">
                       {itemBadge(item) && <span className="self-start mb-1">{itemBadge(item)}</span>}
                       <h3 className="font-bold text-[15px] leading-snug text-[#1a1a1a] line-clamp-2">{item.name}</h3>
@@ -558,19 +571,20 @@ export function RestaurantMenu() {
                         <b className="text-[15px] font-black text-[#1a1a1a]">{formatPrice(item.price)}</b>
                         {item.original_price && <span className="text-[11px] text-[#9a9a9a] line-through">{formatPrice(item.original_price)}</span>}
                       </p>
-                      {coupons[item.id] && (
+                      {fewLeft(item)}
+                      {coupons[item.id] && !isSoldOut(item) && (
                         <p className="text-[11px] font-bold text-[#c2410c]">
                           {coupons[item.id].remaining === 1 ? 'Último cupom!' : `Restam ${coupons[item.id].remaining} cupons`}
                         </p>
                       )}
                     </div>
                     <div className="relative shrink-0 self-start">
-                      <div className="w-[92px] h-[92px] rounded-[14px] overflow-hidden bg-gradient-to-br from-[#fff8e3] to-[#ffefc2]">
+                      <div className={`w-[92px] h-[92px] rounded-[14px] overflow-hidden bg-gradient-to-br from-[#fff8e3] to-[#ffefc2] ${isSoldOut(item) ? 'grayscale opacity-60' : ''}`}>
                         {item.image_url
                           ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                           : <div aria-hidden className="w-full h-full flex items-center justify-center text-4xl">{categoryEmoji(item.category, item.name)}</div>}
                       </div>
-                      <span className="absolute -right-1.5 -bottom-1.5">{addControl(item)}</span>
+                      <span className="absolute -right-1.5 -bottom-1.5">{!isSoldOut(item) && addControl(item)}</span>
                     </div>
                   </div>
                 ))}

@@ -15,9 +15,10 @@ export function SoldOutButton({ itemId, name }: { itemId?: string; name: string 
   if (!itemId) return null;
   async function toggle() {
     setBusy(true);
-    const { error } = await supabase.from('menu_items').update({ available: off }).eq('id', itemId);
+    const { data, error } = await supabase.from('menu_items').update({ available: off }).eq('id', itemId).select('available').maybeSingle();
     setBusy(false);
     if (error) { toast.error('Não foi possível alterar o item.'); return; }
+    if (off && data && !data.available) { toast.error(`A quantidade de "${name}" acabou. Informe uma nova quantidade no cardápio.`); return; }
     toast.success(off ? `"${name}" voltou ao cardápio.` : `"${name}" marcado como esgotado. Não aparece mais para novos pedidos.`);
     setOff(!off);
   }

@@ -136,6 +136,12 @@ export interface MenuItem {
   weekdays?: number[] | null;
   time_from?: string | null;
   time_until?: string | null;
+  /** Unidades que ainda podem ser vendidas (null = sem limite). */
+  stock_left?: number | null;
+  /** Todo dia, à meia-noite, stock_left volta para este número (null = não repõe). */
+  stock_daily?: number | null;
+  /** O banco esgotou o item porque a quantidade acabou. */
+  sold_out?: boolean;
 }
 
 export interface Restaurant {

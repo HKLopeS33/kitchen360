@@ -5,9 +5,9 @@ export function useMenuItems(restaurantId: string | null) {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetch = useCallback(async () => {
+  const fetch = useCallback(async (silent = false) => {
     if (!restaurantId) { setIsLoading(false); return; }
-    setIsLoading(true);
+    if (!silent) setIsLoading(true);
     // Ordem definida pela loja (sort_order); depois, ordem de cadastro.
     let { data, error } = await supabase
       .from('menu_items')
@@ -19,11 +19,14 @@ export function useMenuItems(restaurantId: string | null) {
       // Banco ainda sem a coluna sort_order: ordem antiga.
       ({ data } = await supabase.from('menu_items').select('*').eq('restaurant_id', restaurantId).order('category').order('name'));
     }
-    setItems(data ?? []);
+    if (data || !silent) setItems(data ?? []);
     setIsLoading(false);
   }, [restaurantId]);
 
   useEffect(() => { fetch(); }, [fetch]);
+
+  /** Busca de novo sem mostrar o carregamento (ex.: quantidade restante). */
+  const refresh = useCallback(() => fetch(true), [fetch]);
 
   const createItem = async (values: Omit<MenuItem, 'id' | 'restaurant_id' | 'created_at'>) => {
     if (!restaurantId) throw new Error('Restaurante não encontrado');
@@ -77,5 +80,5 @@ export function useMenuItems(restaurantId: string | null) {
 
   const toggleAvailable = (id: string, available: boolean) => updateItem(id, { available });
 
-  return { items, isLoading, createItem, updateItem, deleteItem, toggleAvailable, reorder, refetch: fetch };
+  return { items, isLoading, createItem, updateItem, deleteItem, toggleAvailable, reorder, refetch: fetch, refresh };
 }
