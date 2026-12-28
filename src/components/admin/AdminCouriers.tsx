@@ -4,6 +4,8 @@ import { Bike, Check, Copy, Loader2, Ban, RotateCcw, Wallet, X, Settings, Send, 
 import { supabase } from '../../lib/supabase';
 import { translateError } from '../../lib/errorMessages';
 import { CourierAccessAdmin } from './CourierAccessAdmin';
+import { LogisticsLive } from './LogisticsLive';
+import { LogisticsReport } from './LogisticsReport';
 import { money, useSignedUrl, vehicleLabel, PIX_TYPES, type Courier } from '../../helpers/couriers';
 
 type Balance = { courier_id: string; name: string; phone: string; pix_key: string; pix_key_type?: string | null; city: string; deliveries: number; to_pay: number; sending?: number; paid_total: number };
@@ -49,6 +51,41 @@ function Doc({ path, label }: { path: string | null; label: string }) {
   );
 }
 
+/** Minutos em cada etapa até a corrida ser considerada atrasada. */
+function AlertSettings() {
+  const KEYS = [['courier_alert_search_min', 'Sem ninguém aceitar'], ['courier_alert_pickup_min', 'Até retirar na loja'], ['courier_alert_route_min', 'Da loja ao cliente']] as const;
+  const [v, setV] = useState<Record<string, string> | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    supabase.from('app_settings').select('key, value').in('key', KEYS.map(k => k[0])).then(({ data }) =>
+      setV(Object.fromEntries(((data as { key: string; value: string }[]) ?? []).map(r => [r.key, r.value]))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!v || !Object.keys(v).length) return null; // SQL da central ainda não rodado
+  async function save() {
+    if (KEYS.some(([k]) => !/^\d{1,3}$/.test(v![k] ?? ''))) { toast.error('Use minutos inteiros, de 0 a 999.'); return; }
+    setBusy(true);
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('app_settings').upsert(KEYS.map(([k]) => ({ key: k, value: v![k], updated_at: now })));
+    setBusy(false);
+    if (error) toast.error(translateError(error)); else toast.success('Avisos de atraso salvos.');
+  }
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-5">
+      <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2"><AlertTriangle size={16} className="text-[#e8590c]" /> Avisos de atraso</h3>
+      <p className="text-[13px] text-[#555] mt-1 mb-3">Depois desses minutos a corrida fica vermelha no painel e você recebe uma notificação. 0 desliga o aviso.</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {KEYS.map(([k, l]) => (
+          <label key={k} className="text-xs font-semibold text-[#555]">{l} (min)
+            <input value={v[k] ?? ''} onChange={e => setV(p => ({ ...p, [k]: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" className="mt-1 w-full h-10 px-3 rounded-xl border border-gray-300 text-sm text-[#1a1a1a]" />
+          </label>
+        ))}
+      </div>
+      <button onClick={() => void save()} disabled={busy} className="mt-3 h-10 px-4 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:opacity-50">Salvar avisos</button>
+    </div>
+  );
+}
+
 function FeeSettings() {
   const KEYS = [
     ['courier_fee_total', 'Taxa da corrida (R$)'], ['courier_fee_courier', 'Entregador recebe (R$)'],
@@ -90,8 +127,12 @@ function FeeSettings() {
   );
 }
 
-/** Admin → Entregadores: aprovar cadastros, bloquear e fazer os repasses por Pix. */
+type Section = 'vivo' | 'equipe' | 'relatorio' | 'repasses' | 'ajustes';
+const SECTIONS: [Section, string][] = [['vivo', 'Ao vivo'], ['equipe', 'Entregadores'], ['relatorio', 'Relatório'], ['repasses', 'Repasses'], ['ajustes', 'Ajustes']];
+
+/** Admin → Entregadores: central ao vivo, cadastros, relatório, repasses por Pix e ajustes. */
 export function AdminCouriers() {
+  const [sec, setSec] = useState<Section>('vivo');
   const [list, setList] = useState<Courier[] | null>(null);
   const [balances, setBalances] = useState<Balance[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -177,19 +218,30 @@ export function AdminCouriers() {
   const others = list.filter(c => c.status !== 'pending');
   const toPay = balances.filter(b => Number(b.to_pay) > 0);
   const sendingNow = balances.filter(b => Number(b.sending ?? 0) > 0);
-  const onlineNow = list.filter(c => c.online && c.location_at && Date.now() - new Date(c.location_at).getTime() < 20 * 60 * 1000).length;
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-white rounded-2xl shadow-sm p-4"><p className="text-xs text-[#888]">Para aprovar</p><p className="text-2xl font-black text-[#d90b12]">{pending.length}</p></div>
-        <div className="bg-white rounded-2xl shadow-sm p-4"><p className="text-xs text-[#888]">Disponíveis agora</p><p className="text-2xl font-black text-[#2e9e4f]">{onlineNow}</p></div>
-        <div className="bg-white rounded-2xl shadow-sm p-4"><p className="text-xs text-[#888]">A repassar</p><p className="text-2xl font-black text-[#1a1a1a]">{money(toPay.reduce((t, b) => t + Number(b.to_pay), 0))}</p></div>
-      </div>
+      <nav aria-label="Entregadores" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-[#ddd8cc]">
+        {SECTIONS.map(([k, l]) => (
+          <button key={k} onClick={() => setSec(k)} aria-current={sec === k ? 'page' : undefined}
+            className={`shrink-0 h-11 px-3.5 text-sm font-bold border-b-[3px] ${sec === k ? 'border-[#d90b12] text-[#1a1a1a]' : 'border-transparent text-[#5f5b52] hover:text-[#1a1a1a]'}`}>
+            {l}{k === 'equipe' && pending.length > 0 && <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#d90b12] text-white text-xs">{pending.length}</span>}
+          </button>
+        ))}
+      </nav>
 
-      <p className="text-xs text-[#777]">App do entregador: <b>drive.papumdelivery.com.br</b> (ou papumdelivery.com.br/entregador).</p>
+      {pending.length > 0 && sec !== 'equipe' && (
+        <button onClick={() => setSec('equipe')} className="w-full rounded-xl bg-[#fff3cc] text-[#5c3b00] text-sm font-semibold p-3 text-left">
+          {pending.length === 1 ? '1 cadastro de entregador para aprovar' : `${pending.length} cadastros de entregador para aprovar`}. <span className="underline">Ver agora</span>
+        </button>
+      )}
 
-      {pending.length > 0 && (
+      {sec === 'vivo' && <LogisticsLive />}
+      {sec === 'relatorio' && <LogisticsReport />}
+
+      {sec === 'equipe' && <p className="text-[13px] text-[#555]">App do entregador: <b>drive.papumdelivery.com.br</b> (ou papumdelivery.com.br/entregador).</p>}
+
+      {sec === 'equipe' && pending.length > 0 && (
         <div className="space-y-3">
           <h3 className="font-bold text-[#1a1a1a]">Cadastros para aprovar</h3>
           {pending.map(c => (
@@ -219,7 +271,7 @@ export function AdminCouriers() {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-sm p-5">
+      {sec === 'repasses' && <div className="bg-white rounded-2xl shadow-sm p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2"><Wallet size={16} className="text-[#e8590c]" /> Repasses por Pix</h3>
           {toPay.length > 0 && (
@@ -279,13 +331,11 @@ export function AdminCouriers() {
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
-      <CourierAccessAdmin />
+      {sec === 'ajustes' && <><FeeSettings /><AlertSettings /><CourierAccessAdmin /></>}
 
-      <FeeSettings />
-
-      <div className="bg-white rounded-2xl shadow-sm p-5">
+      {sec === 'equipe' && <div className="bg-white rounded-2xl shadow-sm p-5">
         <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2 mb-3"><Bike size={16} className="text-[#e8590c]" /> Entregadores ({others.length})</h3>
         {others.length === 0 ? <p className="text-sm text-[#888]">Nenhum entregador ainda.</p> : (
           <div className="divide-y divide-gray-100">
@@ -319,7 +369,7 @@ export function AdminCouriers() {
             })}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

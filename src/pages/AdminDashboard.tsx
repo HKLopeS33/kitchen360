@@ -233,7 +233,7 @@ export function AdminDashboard() {
   if (authLoading || !user || user.role !== 'admin') return <AppLoading />;
 
   // Visão geral usa a tela toda no computador; as outras abas ficam numa coluna confortável.
-  const wide = tab === 'visao' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-5xl xl:px-8';
+  const wide = tab === 'visao' || tab === 'entregadores' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-5xl xl:px-8';
 
   const counts = {
     trial:     restaurants.filter(r => (r.subscription_status ?? 'trial') === 'trial').length,
@@ -260,7 +260,7 @@ export function AdminDashboard() {
               if (n.data?.kind === 'low_rating') { setTab('avaliacoes'); return true; }
               if (n.data?.kind === 'coupon_request') { setTab('cupons'); return true; }
               if (n.data?.kind === 'store_request') { setTab('solicitacoes'); return true; }
-              if (n.data?.kind === 'courier_signup') { setTab('entregadores'); return true; }
+              if (n.data?.kind === 'courier_signup' || n.data?.kind === 'courier_late') { setTab('entregadores'); return true; }
               if (n.data?.kind === 'inactive_store') { setTab('receita'); return true; }
               return false;
             }} />
