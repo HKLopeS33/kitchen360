@@ -12,6 +12,7 @@ import { CashBox } from './Cash';
 import { isCash, isCounter, isPickup, isWhats, methodLabel, orderDiscount } from '../helpers/orderKind';
 import { OrdersMobile } from './OrdersMobile';
 import { OrdersBoard } from './OrdersBoard';
+import { StoreOperation } from './StoreOperation';
 import { OrdersHistoryFilter, useOrdersHistory } from './OrdersHistory';
 import { DesktopPrintStatus } from './DesktopPrinting';
 import { OwnCourierButton, OwnCouriersCard, OwnCouriersProvider } from './OwnCouriers';
@@ -264,6 +265,7 @@ export function OrdersPanel({ restaurantId }: OrdersPanelProps) {
       <DesktopPrintStatus />
       <OwnCouriersCard restaurantId={restaurantId} ordersKey={orders.slice(0, 200).map(o => o.status[0]).join('')} />
 
+      {!desktop && courierAllowed && <StoreOperation collapsible restaurantId={restaurantId} orders={activeOrders} deliveries={deliveries} onChanged={reloadDeliveries} />}
       {courierAccess && (courierAllowed
         ? <CourierStoreCard restaurantId={restaurantId} />
         : <CourierLockedCard restaurantId={restaurantId} info={courierAccess} onChanged={reloadCourierAccess} />)}

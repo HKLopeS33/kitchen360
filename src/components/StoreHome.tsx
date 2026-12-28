@@ -7,6 +7,7 @@ import type { Promotion } from '../helpers/usePromotions';
 import { isCounter, isPickup, isWhats } from '../helpers/orderKind';
 import { formatPrice, useAutoCancelMinutes, useOrderActions } from './orderShared';
 import { ago, payLabel, useNow } from './OrdersDesk';
+import { StoreOperation } from './StoreOperation';
 import type { DashTab } from './StoreSidebar';
 
 const live = (d?: Delivery) => !!d && d.status !== 'cancelled' && d.status !== 'delivered';
@@ -50,7 +51,7 @@ export function StoreHome({ restaurantId, ownerName, promotions, onTab }: {
   restaurantId: string; ownerName?: string; promotions: Promotion[]; onTab: (t: DashTab) => void;
 }) {
   const { orders, activeOrders, updateStatus } = useRestaurantOrders(restaurantId);
-  const { byOrder: deliveries } = useStoreDeliveries(restaurantId);
+  const { byOrder: deliveries, reload: reloadDeliveries } = useStoreDeliveries(restaurantId);
   const acceptMinutes = useAutoCancelMinutes();
   const now = useNow(60000);
 
@@ -144,6 +145,8 @@ export function StoreHome({ restaurantId, ownerName, promotions, onTab }: {
           <p className="mt-1 text-[28px] font-black leading-tight text-[#1a1a1a]">{stats.couriersAll}</p>
           <p className="mt-1 text-[12px] font-semibold text-[#1d5fd1]">{stats.couriersOut > 0 ? `${stats.couriersOut} levando ao cliente agora` : stats.couriersAll > 0 ? 'Entregador a caminho da loja' : 'Nenhuma corrida agora'}</p>
         </div>
+
+        <div className="col-span-4 empty:hidden"><StoreOperation restaurantId={restaurantId} orders={activeOrders} deliveries={deliveries} onChanged={reloadDeliveries} onSetup={() => onTab('pedidos')} /></div>
 
         {/* Pedidos na semana */}
         <section className="col-span-2 bg-white rounded-3xl p-5">
