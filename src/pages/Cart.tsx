@@ -21,14 +21,16 @@ import { CodeField } from '../components/CodeField';
 import { useCourierFeeQuote } from '../helpers/couriers';
 import { ChangeField, readChange } from '../components/Cash';
 
-type PaymentMethod = 'pix' | 'credit_card' | 'cash';
+type PaymentMethod = 'pix' | 'credit_card' | 'cash' | 'card'; // card = maquininha, na entrega
 
 const PAYMENT_OPTIONS: { id: PaymentMethod; label: string; desc: string; icon: React.ReactNode }[] = [
   { id: 'pix',         label: 'PIX',              desc: 'Aprovação imediata',         icon: <Smartphone size={20} /> },
-  { id: 'credit_card', label: 'Cartão',            desc: 'Crédito à vista ou em até 12x', icon: <CreditCard size={20} /> },
+  { id: 'credit_card', label: 'Cartão pelo app',   desc: 'Crédito à vista ou em até 12x', icon: <CreditCard size={20} /> },
 ];
 
 const CASH_OPTION: (typeof PAYMENT_OPTIONS)[number] = { id: 'cash', label: 'Dinheiro', desc: 'Você paga na entrega', icon: <Banknote size={20} /> };
+const CARD_DELIVERY_OPTION: (typeof PAYMENT_OPTIONS)[number] = { id: 'card', label: 'Cartão na entrega', desc: 'O entregador leva a maquininha', icon: <CreditCard size={20} /> };
+const payLater = (m: PaymentMethod) => m === 'cash' || m === 'card';
 
 // Telefone com DDD (10 ou 11 dígitos), aceitando +55 na frente.
 const phoneDigits = (p: string | null | undefined) => (p ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
@@ -90,7 +92,8 @@ export function Cart() {
   const [change, setChange] = useState<string | null>(null); // "troco para"
   const [loading, setLoading] = useState(false);
   const acceptsCash = !!shippingRule?.cash_allowed && !!shippingRule?.cash_enabled;
-  useEffect(() => { if (shippingRule && !acceptsCash) setPaymentMethod(m => (m === 'cash' ? 'pix' : m)); }, [shippingRule, acceptsCash]);
+  const acceptsCardDelivery = !!shippingRule?.cash_allowed && !!shippingRule?.card_delivery_enabled;
+  useEffect(() => { if (shippingRule) setPaymentMethod(m => ((m === 'cash' && !acceptsCash) || (m === 'card' && !acceptsCardDelivery) ? 'pix' : m)); }, [shippingRule, acceptsCash, acceptsCardDelivery]);
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,8 +136,8 @@ export function Cart() {
         discountCode: useCode ? coupon!.code : null,
       });
 
-      // Dinheiro: não tem pagamento agora, o pedido já foi para a loja.
-      if (paymentMethod === 'cash') {
+      // Dinheiro ou cartão na entrega: não tem pagamento agora, o pedido já foi para a loja.
+      if (payLater(paymentMethod)) {
         clearCart();
         toast.success('Pedido enviado para a loja!');
         navigate(`/pedido/${order.id}`, { replace: true });
@@ -382,7 +385,7 @@ export function Cart() {
           <div>
             <label className="block text-sm font-semibold text-[#333] mb-3">Forma de pagamento</label>
             <div className="space-y-2">
-              {[...PAYMENT_OPTIONS, ...(acceptsCash ? [CASH_OPTION] : [])].map(opt => (
+              {[...PAYMENT_OPTIONS, ...(acceptsCash ? [CASH_OPTION] : []), ...(acceptsCardDelivery ? [CARD_DELIVERY_OPTION] : [])].map(opt => (
                 <button
                   key={opt.id}
                   type="button"
@@ -422,13 +425,13 @@ export function Cart() {
           )}
 
           <Button type="submit" fullWidth loading={loading} size="lg" className="!rounded-full">
-            {loading ? 'Processando...' : `${paymentMethod === 'cash' ? 'Fazer pedido' : 'Continuar para pagamento'} · ${formatPrice(finalTotal)}`}
+            {loading ? 'Processando...' : `${payLater(paymentMethod) ? 'Fazer pedido' : 'Continuar para pagamento'} · ${formatPrice(finalTotal)}`}
           </Button>
 
           <p className="text-center text-xs text-[#aaa]">
             {paymentMethod === 'pix'
               ? 'O QR Code do Pix aparece na próxima tela, aqui mesmo no app.'
-              : paymentMethod === 'cash'
+              : payLater(paymentMethod)
               ? 'O pedido vai direto para a loja. Você paga ao receber.'
               : 'Na próxima tela você digita o cartão no formulário seguro do Mercado Pago, sem sair do app.'}
           </p>

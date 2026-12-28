@@ -6,7 +6,7 @@ import type { Order, OrderStatus } from '../helpers/useOrders';
 import type { Delivery } from '../helpers/couriers';
 import { useOwnCouriers } from './OwnCouriers';
 import { askCancelReason } from './CancelReasonDialog';
-import { isCash, isCounter, isPickup } from '../helpers/orderKind';
+import { isCash, isCounter, isPickup, paysOnDelivery } from '../helpers/orderKind';
 
 /** Esgota (ou volta a vender) um item do cardápio direto do pedido. */
 export function SoldOutButton({ itemId, name }: { itemId?: string; name: string }) {
@@ -100,7 +100,7 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
   // Com entregador PaPum em andamento, é ele quem avança o pedido (retirada e entrega com foto).
   const courierBusy = delivery?.status === 'accepted' || delivery?.status === 'picked_up';
   const next = courierBusy ? undefined : isPickup(order) && order.status === 'preparing' ? 'delivered' as const : NEXT_STATUS[order.status];
-  const paidOnline = !isCash(order) && !isCounter(order); // só aí existe valor para devolver
+  const paidOnline = !paysOnDelivery(order) && !isCounter(order); // só aí existe valor para devolver
   async function advance() {
     if (!next) return;
     // Saindo para entrega sem entregador da loja escolhido: pergunta antes.
@@ -113,7 +113,7 @@ export function useOrderActions(order: Order, delivery: Delivery | undefined, on
     finally { setUpdating(false); }
   }
   async function cancel() {
-    let late = paidOnline ? '\n\nO valor pago será devolvido ao cliente.' : isCounter(order) ? '' : '\n\nO pedido é em dinheiro: não há valor a devolver.';
+    let late = paidOnline ? '\n\nO valor pago será devolvido ao cliente.' : isCounter(order) ? '' : `\n\nO pedido é ${isCash(order) ? 'em dinheiro' : 'no cartão, na entrega'}: não há valor a devolver.`;
     if (order.status === 'pending') {
       // Passou do tempo de aceite: cancelar à mão também gera a taxa (quem cobra é o banco).
       const { data } = await supabase.from('app_settings').select('key, value').in('key', ['auto_cancel_minutes', 'auto_cancel_fee']);

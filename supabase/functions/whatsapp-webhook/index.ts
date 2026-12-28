@@ -62,9 +62,9 @@ const STATUS: Record<string, string> = {
   ready: 'pronto, saindo para entrega', delivered: 'entregue', cancelled: 'cancelado',
 };
 
-/** Dá para fechar pedido na conversa? Depende do SQL novo e de a loja receber Pix ou dinheiro. */
+/** Dá para fechar pedido na conversa? Depende do SQL novo e de a loja receber Pix ou na entrega. */
 // deno-lint-ignore no-explicit-any
-const canOrder = (c: any) => !!(c.loja?.pix || c.loja?.dinheiro);
+const canOrder = (c: any) => !!(c.loja?.pix || c.loja?.dinheiro || c.loja?.cartao_entrega);
 
 // deno-lint-ignore no-explicit-any
 function storeInfo(c: any): string {
@@ -93,8 +93,8 @@ function storeInfo(c: any): string {
     l.abre && l.fecha && `Horário: das ${l.abre} às ${l.fecha}.`,
     `Tempo de entrega: de ${l.entrega_min} a ${l.entrega_max} minutos.`, ship,
     c.bairros && `Bairros da cidade (para conferir o endereço): ${String(c.bairros).split(/\n|;/).map((b: string) => b.trim()).filter(Boolean).join(', ')}. Se o cliente disser um bairro que não está na lista, aceite: pode ser loteamento, povoado, sítio ou nome popular. Se escrever com erro, use o nome certo da lista no endereço.`,
-    order ? `Pagamento do pedido feito nesta conversa: ${[l.pix && 'Pix', l.dinheiro && 'dinheiro na entrega, com troco se precisar'].filter(Boolean).join(' ou ')}. Cartão: só pelo link.`
-      : 'Pagamento: Pix ou cartão, pelo link do pedido. Se a loja aceitar dinheiro, a opção aparece ao fechar o pedido, com troco.', l.aviso && `Aviso da loja: ${l.aviso}`,
+    order ? `Pagamento do pedido feito nesta conversa: ${[l.pix && 'Pix', l.dinheiro && 'dinheiro na entrega, com troco se precisar', l.cartao_entrega && 'cartão na entrega (o entregador leva a maquininha)'].filter(Boolean).join(' ou ')}. ${l.cartao_entrega ? 'Cartão pelo app: só pelo link.' : 'Cartão: só pelo link. A loja não informou que leva maquininha: não prometa.'}`
+      : 'Pagamento: Pix ou cartão, pelo link do pedido. Se a loja receber na entrega, a opção aparece ao fechar o pedido.', l.aviso && `Aviso da loja: ${l.aviso}`,
     `Link para pedir: ${APP_URL}/restaurantes/${l.id}`,
     c.extra && `\nInformações escritas pela loja:\n${c.extra}`,
     promos.length > 0 && `\nPromoções de agora:\n${promos.join('\n')}`,
@@ -138,7 +138,7 @@ Como fechar um pedido:
    - Casa sem número existe e é comum. Se o cliente disser que não tem número, ou descrever o lugar sem dar o número ("última rua", "vizinho ao portão branco"), não insista: escreva "sem número" no endereço e junte o ponto de referência. Peça o número no máximo uma vez. Sem número, só falta a referência, se ele ainda não deu.
    - Loteamento, conjunto, vila, sítio ou povoado vale como bairro: não pergunte o bairro de novo.
    - Se você já sabe o nome dele pelo WhatsApp e parece nome de pessoa, use esse nome sem pedir confirmação: ele aparece no resumo e o cliente corrige se quiser.
-2. Em dinheiro, pergunte se precisa de troco e para quanto.
+2. Em dinheiro, pergunte se precisa de troco e para quanto. Se o cliente quiser pagar com cartão e a loja receber cartão na entrega, use cartao_entrega e siga o pedido, sem mandar para o link: o entregador leva a maquininha, não tem troco, e você não precisa perguntar se é crédito ou débito.
 3. Com tudo em mãos, use montar_pedido. O sistema calcula e manda o resumo com o total. Não escreva o resumo nem calcule o total você mesmo.
 4. Se o cliente mudar algo, use montar_pedido de novo com o pedido inteiro.
 5. Quando o cliente confirmar o resumo, use confirmar_pedido. Só vale uma confirmação clara dada depois do resumo. O sistema cria o pedido e manda o Pix ou a confirmação.
@@ -203,7 +203,7 @@ const ORDER_TOOLS: Anthropic.Tool[] = [{
       } },
       nome: { type: 'string', description: 'Nome de quem vai receber.' },
       endereco: { type: 'string', description: 'Rua, número, bairro e referência, como o cliente informou. Casa sem número: escreva "sem número" e a referência.' },
-      pagamento: { type: 'string', enum: ['pix', 'dinheiro'] },
+      pagamento: { type: 'string', enum: ['pix', 'dinheiro', 'cartao_entrega'], description: 'Só use uma forma que os dados da loja dizem que ela aceita nesta conversa. cartao_entrega = cartão na maquininha, na hora da entrega.' },
       troco_para: { type: ['number', 'null'], description: 'Em dinheiro: valor com que o cliente vai pagar. null se não precisar de troco.' },
       observacao: { type: 'string', description: 'Observação geral do pedido. Vazio se não houver.' },
     },
@@ -239,6 +239,7 @@ async function think(ctx: any, history: Msg[], run: Run): Promise<Answer> {
     orders.length ? `Pedidos recentes deste cliente nesta loja:\n${orders.join('\n')}`
       : 'Não há pedido recente ligado a este número. Se perguntarem de um pedido, oriente a ver em "Meus pedidos" no PaPum ou chame uma pessoa.',
     ctx.retomada && 'Uma pessoa da loja falou com o cliente e devolveu a conversa para você. Continue de onde parou: o que ela já confirmou vale, não pergunte de novo e não cumprimente.',
+    ctx.combinado?.length && `Mensagens recentes escritas por uma pessoa da loja, não por você:\n${ctx.combinado.map((t: string) => `- ${JSON.stringify(t)}`).join('\n')}\nO que ela combinou com o cliente vale: nunca desminta, corrija nem ofereça outra coisa no lugar. Se ela combinou uma forma de pagamento ou condição que você não consegue registrar, use chamar_atendente para ela concluir.`,
     ctx.foto && `Você tem a foto do cardápio de hoje. Quando o cliente pedir o cardápio, mande com a ferramenta enviar_cardapio em vez de listar tudo por escrito. Só a ferramenta manda a foto: nunca escreva que mandou sem usá-la. Uma mensagem sua que começa com "${MENU_SENT}" é a foto que já foi. Se a foto e os dados da loja forem diferentes, valem os dados da loja.`,
     ctx.cliente && `Nome do cliente no WhatsApp: ${String(ctx.cliente).slice(0, 80)}.`,
     ctx.endereco_anterior && `Endereço do último pedido dele: ${ctx.endereco_anterior}. Confirme se é o mesmo antes de usar.`,
@@ -314,7 +315,7 @@ function summary(q: any, groups: Record<string, string> = {}): string {
   ].filter(Boolean).join('\n'));
   const fee = Number(q.delivery_fee);
   const change = Number(q.change_for ?? 0) - Number(q.total);
-  const pay = q.payment !== 'cash' ? 'Pix' : `dinheiro na entrega${change > 0 ? `, troco de ${brl(change)} para ${brl(q.change_for)}` : ', sem troco'}`;
+  const pay = q.payment === 'card' ? 'cartão na entrega (o entregador leva a maquininha)' : q.payment !== 'cash' ? 'Pix' : `dinheiro na entrega${change > 0 ? `, troco de ${brl(change)} para ${brl(q.change_for)}` : ', sem troco'}`;
   return [
     '*Resumo do seu pedido*',
     lines.join('\n'),
@@ -480,11 +481,11 @@ async function checkPix(db: SupabaseClient) {
 
 // deno-lint-ignore no-explicit-any
 function noticeText(kind: string, o: Order, store: any): string {
-  const n = `*#${o.order_number}*`, cash = o.payment_method === 'cash';
+  const n = `*#${o.order_number}*`, cash = o.payment_method === 'cash', card = o.payment_method === 'card';
   const change = Number(o.change_for ?? 0) - Number(o.total);
   if (kind === 'pago') return `✅ Pagamento confirmado! Seu pedido ${n} foi enviado para ${store?.name ?? 'a loja'}. Aviso aqui quando ela aceitar.`;
   if (kind === 'aceito') return `👨‍🍳 Seu pedido ${n} foi aceito e já está em preparo.${store?.delivery_time_max ? ` Tempo de entrega: de ${store.delivery_time_min} a ${store.delivery_time_max} minutos.` : ''}`;
-  if (kind === 'saiu') return `🛵 Seu pedido ${n} está pronto e vai sair para entrega.${cash ? ` Separe ${brl(change > 0 ? o.change_for : o.total)} em dinheiro${change > 0 ? `: o entregador leva ${brl(change)} de troco` : ''}.` : ''}`;
+  if (kind === 'saiu') return `🛵 Seu pedido ${n} está pronto e vai sair para entrega.${cash ? ` Separe ${brl(change > 0 ? o.change_for : o.total)} em dinheiro${change > 0 ? `: o entregador leva ${brl(change)} de troco` : ''}.` : card ? ` O entregador leva a maquininha para você pagar ${brl(o.total)} no cartão.` : ''}`;
   if (kind === 'entregue') return `Pedido ${n} entregue. Obrigado pela preferência e bom apetite! 😋`;
   if (kind === 'pix_venceu') return `O Pix do pedido ${n} venceu sem pagamento e o pedido foi cancelado. Se ainda quiser, é só me dizer que eu monto de novo.`;
   const why = o.cancel_reason && !['auto_timeout', 'cliente_trocou', 'pix_venceu'].includes(o.cancel_reason) ? ` Motivo: ${o.cancel_reason}.` : '';
@@ -548,7 +549,7 @@ function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageI
       if (typeof items === 'string') return { back: items, error: true };
       const cash = i.pagamento === 'dinheiro';
       const { data, error } = await db.rpc('wa_quote_order', { p_conversation: conversation, p_message: messageId, p_order: {
-        items, name: i.nome, address: i.endereco, payment: cash ? 'cash' : 'pix', change_for: cash ? i.troco_para : null, notes: i.observacao,
+        items, name: i.nome, address: i.endereco, payment: cash ? 'cash' : i.pagamento === 'cartao_entrega' ? 'card' : 'pix', change_for: cash ? i.troco_para : null, notes: i.observacao,
       } });
       if (error) { console.error('montar pedido:', error); return { back: 'O sistema não conseguiu calcular agora. Peça desculpas e ofereça o link ou uma pessoa da loja.', error: true }; }
       if (data.error) return { back: data.error, error: true };
@@ -597,10 +598,13 @@ function orderTools(db: SupabaseClient, ctx: any, conversation: string, messageI
         const change = Number(o.change_for ?? 0) - Number(o.total);
         return { send: [`✅ Pedido ${n} enviado para a loja! Você paga *${brl(o.total)}* em dinheiro na entrega${change > 0 ? `, e o entregador leva ${brl(change)} de troco` : ''}. Aviso aqui quando a loja aceitar.`] };
       }
+      if (o.payment_method === 'card') {
+        return { send: [`✅ Pedido ${n} enviado para a loja! Você paga *${brl(o.total)}* no cartão, na entrega: o entregador leva a maquininha. Aviso aqui quando a loja aceitar.`] };
+      }
       const code = await createPix(db, o).catch(e => { console.error('gerar Pix:', e); return null; });
       if (!code) {
         await settlePix(db, { ...o, payment_id: null }, '', true);
-        return { back: 'O pedido não foi criado: o Mercado Pago da loja não gerou o Pix. Avise o cliente e ofereça dinheiro (se a loja aceitar), o link ou uma pessoa da loja.', error: true };
+        return { back: 'O pedido não foi criado: o Mercado Pago da loja não gerou o Pix. Avise o cliente e ofereça pagar na entrega (se a loja aceitar), o link ou uma pessoa da loja.', error: true };
       }
       return { send: [
         `Pedido ${n} pronto! 🎉\nPague *${brl(o.total)}* com o Pix copia e cola da próxima mensagem. Ele vale por ${PIX_MINUTES} minutos.\nAssim que o pagamento cair, eu aviso aqui e mando o pedido para a loja.`,
@@ -699,6 +703,7 @@ async function reply(db: SupabaseClient, restaurantId: string, conversation: str
   ctx.bairros = hoods?.value ?? '';
   ctx.descontos_app = appDiscounts(first ?? [], codes ?? []);
   ctx.retomada = resumed;
+  ctx.combinado = history.filter(m => (m.author === 'store' || m.author === 'phone') && Date.now() - new Date((m as Msg & { created_at: string }).created_at).getTime() < 6 * 3600_000).slice(-4).map(m => m.body.slice(0, 500));
   const to: Target = { restaurantId, customer: conv.customer, phoneId: bot.phone_number_id, token: secret.access_token };
   let out: Answer;
   try { out = await think(ctx, history, orderTools(db, ctx, conversation, messageId, history, to)); }

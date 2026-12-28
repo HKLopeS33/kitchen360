@@ -261,7 +261,7 @@ export function SubscriptionPage() {
             </div>
             {restaurant?.cash_allowed && (
               <div className="flex justify-between items-center gap-3 py-2.5 border-b border-gray-50">
-                <span className="text-[#777]">Comissão por pedido em dinheiro</span>
+                <span className="text-[#777]">Comissão por pedido pago na entrega</span>
                 <span className="font-semibold text-[#1a1a1a] text-right">{pctLabel(cashPct)} <span className="block text-[11px] font-normal text-[#6b6b6b]">junto com a mensalidade</span></span>
               </div>
             )}

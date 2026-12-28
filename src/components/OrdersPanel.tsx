@@ -9,7 +9,7 @@ import { CourierAllowedContext, CourierLockedCard, CourierStoreCard, DeliveryBad
 import { useStoreDeliveries, type Delivery } from '../helpers/couriers';
 import { OrdersDesk, payLabel } from './OrdersDesk';
 import { CashBox } from './Cash';
-import { isCash, isCounter, isPickup, isWhats, methodLabel, orderDiscount } from '../helpers/orderKind';
+import { isCounter, isPickup, isWhats, methodLabel, orderDiscount, paysOnDelivery } from '../helpers/orderKind';
 import { OrdersMobile } from './OrdersMobile';
 import { OrdersBoard } from './OrdersBoard';
 import { StoreOperation } from './StoreOperation';
@@ -44,7 +44,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden card-hover animate-fade-in-up">
-      {order.status === 'pending' && <AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} cash={isCash(order)} />}
+      {order.status === 'pending' && <AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} cash={paysOnDelivery(order)} />}
       {order.status === 'cancelled' && order.cancel_reason && (
         <div className="px-4 py-2 text-xs font-semibold bg-gray-100 text-[#555]">
           {order.cancel_reason === 'auto_timeout' ? 'Cancelado automaticamente: não foi aceito a tempo' : `Motivo do cancelamento: ${cancelReasonText(order.cancel_reason)}`}{order.refund_status === 'refunded' ? ' · valor estornado' : order.refund_status === 'failed' ? ' · estorno pendente' : ''}.
@@ -120,7 +120,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-1">Entrega</p>
             <p className="text-sm text-[#555]">{order.delivery_address}</p>
-            {Number(order.delivery_fee ?? 0) > 0 && <p className="text-xs font-bold mt-1 text-[#1b7a3a]">Cliente pagou {formatPrice(Number(order.delivery_fee))} de entrega{isCash(order) ? '' : ' (Entregador PaPum)'}</p>}
+            {Number(order.delivery_fee ?? 0) > 0 && <p className="text-xs font-bold mt-1 text-[#1b7a3a]">Cliente pagou {formatPrice(Number(order.delivery_fee))} de entrega{paysOnDelivery(order) ? '' : ' (Entregador PaPum)'}</p>}
             {order.free_shipping != null && !Number(order.courier_fee_total ?? 0) && !Number(order.delivery_fee ?? 0) && (
               <p className={`text-xs font-bold mt-1 ${order.free_shipping ? 'text-[#1b7a3a]' : 'text-[#b4432d]'}`}>
                 {order.free_shipping ? 'Frete grátis: não cobre a entrega' : 'Frete a combinar com o cliente'}
@@ -139,7 +139,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
           </div>
 
           {!isPickup(order) && <OwnCourierButton order={order} delivery={delivery} />}
-          {!isCounter(order) && !isCash(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} />}
+          {!isCounter(order) && !paysOnDelivery(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} />}
 
           {/* Chat com o cliente */}
           {!isCounter(order) && <button onClick={onChat}

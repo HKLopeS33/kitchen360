@@ -20,6 +20,11 @@ export const isWhats = (o: Pick<Order, 'source'>) => o.source === 'whatsapp';
 
 export const isCash = (o: Pick<Order, 'payment_method'>) => o.payment_method === 'cash';
 
+/** Cartão na maquininha da loja, na entrega ('credit_card' é o cartão pago pelo app). */
+export const isCardOnDelivery = (o: Pick<Order, 'payment_method' | 'source' | 'client_id' | 'client_email'>) => o.payment_method === 'card' && !isCounter(o);
+/** Pedido do cliente que se paga na entrega, em dinheiro ou no cartão: nada passou pelo Mercado Pago. */
+export const paysOnDelivery = (o: Pick<Order, 'payment_method' | 'source' | 'client_id' | 'client_email'>) => isCash(o) || isCardOnDelivery(o);
+
 /** Troco a devolver (0 = não precisa). */
 export function changeDue(o: Pick<Order, 'change_for' | 'total'>) {
   return Math.max(0, Math.round((Number(o.change_for ?? 0) - Number(o.total)) * 100) / 100);

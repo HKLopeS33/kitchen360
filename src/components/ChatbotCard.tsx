@@ -25,7 +25,7 @@ const daysLeft = (d: string) => Math.ceil((new Date(d).getTime() - Date.now()) /
 const BENEFITS = [
   'Responde seus clientes na hora, 24 horas por dia',
   'Conhece seu cardápio, preços, horário e promoções',
-  'Fecha o pedido na conversa, com Pix ou dinheiro',
+  'Fecha o pedido na conversa, com Pix ou pagamento na entrega',
   'Chama você quando o cliente precisa de uma pessoa',
 ];
 

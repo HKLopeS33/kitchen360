@@ -8,7 +8,7 @@ import { printOrder } from '../helpers/desktop';
 import { chatOpen } from './OrderChat';
 import { OrderCourierBox } from './CourierStore';
 import { CashBox } from './Cash';
-import { METHOD_LABEL, methodLabel, brl, changeDue, isCash, isCounter, isPickup, isWhats, orderDiscount } from '../helpers/orderKind';
+import { METHOD_LABEL, methodLabel, brl, changeDue, isCardOnDelivery, isCash, isCounter, isPickup, isWhats, orderDiscount, paysOnDelivery } from '../helpers/orderKind';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { SoldOutButton, AcceptCountdown, nextLabel, formatPrice, useOrderActions } from './orderShared';
 import { cancelReasonText } from './CancelReasonDialog';
@@ -55,6 +55,7 @@ export function payLabel(o: Order) {
   const m = METHOD_LABEL[o.payment_method ?? ''] ?? o.payment_method ?? '';
   if (isCounter(o)) return o.payment_method === 'later' ? (o.payment_status === 'approved' ? 'Pago' : m) : o.payment_status === 'pending' ? `${m} na entrega` : `${m} pago`;
   if (isCash(o)) return o.payment_status === 'approved' ? 'Dinheiro recebido' : o.status === 'cancelled' ? 'Dinheiro' : 'Dinheiro na entrega';
+  if (isCardOnDelivery(o)) return o.payment_status === 'approved' ? 'Cartão recebido na entrega' : o.status === 'cancelled' ? 'Cartão' : 'Cartão na entrega';
   const s = o.payment_status === 'approved' ? 'aprovado' : o.payment_status === 'pending' ? 'pendente' : '';
   return [m, s].filter(Boolean).join(' ');
 }
@@ -113,7 +114,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
 
   return (
     <div className="space-y-5 animate-fade-in-up" key={order.id}>
-      {order.status === 'pending' && <div className="rounded-xl overflow-hidden"><AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} cash={isCash(order)} /></div>}
+      {order.status === 'pending' && <div className="rounded-xl overflow-hidden"><AcceptCountdown since={order.pending_since ?? order.created_at} minutes={acceptMinutes} cash={paysOnDelivery(order)} /></div>}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-[240px]">
           <p className="text-[13px] text-[#888]">{counter ? 'Balcão' : isWhats(order) ? 'Pedido pelo WhatsApp' : 'Pedido'} · {hhmm(order.created_at)}{payLabel(order) ? ` · ${payLabel(order)}` : ''}</p>
@@ -169,7 +170,7 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
             {order.client_email && <p className="mt-3 text-xs text-[#aaa]">{order.client_email}</p>}
           </div>
           {!isPickup(order) && <OwnCourierButton order={order} delivery={delivery} />}
-          {!counter && !isCash(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} card />}
+          {!counter && !paysOnDelivery(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} card />}
           {!showMap && actions}
         </div>
 

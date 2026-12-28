@@ -174,6 +174,8 @@ export interface Restaurant {
   hidden_by_admin?: boolean;
   cash_allowed?: boolean;
   cash_enabled?: boolean;
+  /** Cartão na entrega, com a maquininha da loja (usa a mesma permissão do dinheiro). */
+  card_delivery_enabled?: boolean;
   hidden_at?: string | null;
   rating_avg?: number | null;
   rating_count?: number;

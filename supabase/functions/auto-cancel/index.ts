@@ -141,6 +141,8 @@ Deno.serve(async (req) => {
 
     // 5) Avisos.
     const store = rest?.name ?? 'Loja';
+    // 'card' = cartão na maquininha, na entrega ('credit_card' é o pago pelo app).
+    const onDelivery = !o.payment_id && ['cash', 'card'].includes(o.payment_method);
     const refundText = refundStatus === 'refunded' ? 'estornado' : refundStatus === 'not_needed' ? 'sem cobrança a estornar' : 'ESTORNO FALHOU — verificar';
     const notes: Record<string, unknown>[] = [];
     for (const a of admins ?? []) {
@@ -155,7 +157,7 @@ Deno.serve(async (req) => {
       notes.push({
         user_id: rest.owner_id, type: 'system',
         title: `Pedido #${o.order_number} cancelado automaticamente`,
-        body: `Ele não foi aceito em ${minutes} minutos. ${o.payment_method === 'cash' ? 'Sua' : 'O cliente foi reembolsado, sua'} loja foi fechada e uma taxa de ${brl(fee)} entra na próxima mensalidade. Abra a loja de novo quando puder atender.`,
+        body: `Ele não foi aceito em ${minutes} minutos. ${onDelivery ? 'Sua' : 'O cliente foi reembolsado, sua'} loja foi fechada e uma taxa de ${brl(fee)} entra na próxima mensalidade. Abra a loja de novo quando puder atender.`,
         data: { kind: 'auto_cancel', order_id: o.id, url: '/meu-restaurante' },
       });
     }
@@ -163,8 +165,8 @@ Deno.serve(async (req) => {
       notes.push({
         user_id: o.client_id, type: 'system',
         title: `Pedido #${o.order_number} cancelado`,
-        body: o.payment_method === 'cash'
-          ? `${store} não confirmou o pedido a tempo. Era em dinheiro: você não pagou nada.`
+        body: onDelivery
+          ? `${store} não confirmou o pedido a tempo. Era ${o.payment_method === 'cash' ? 'em dinheiro' : 'no cartão, na entrega'}: você não pagou nada.`
           : refundStatus === 'failed'
           ? `${store} não confirmou o pedido a tempo. Nossa equipe vai providenciar o reembolso de ${brl(Number(o.total))}.`
           : `${store} não confirmou o pedido a tempo. O valor de ${brl(Number(o.total))} foi devolvido para você.`,

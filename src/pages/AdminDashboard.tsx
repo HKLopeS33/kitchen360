@@ -194,20 +194,20 @@ export function AdminDashboard() {
     finally { setBusyId(null); }
   }
 
-  // Permissão de pagamento em dinheiro (o banco confere que é o admin e avisa a loja).
+  // Permissão de pagamento na entrega, em dinheiro ou cartão (o banco confere que é o admin e avisa a loja).
   const [cash, setCash] = useState<Record<string, boolean>>({});
   const cashOn = (r: Restaurant) => cash[r.id] ?? !!r.cash_allowed;
   async function toggleCash(r: Restaurant) {
     const allow = !cashOn(r);
     if (!confirm(allow
-      ? `Permitir que "${r.name}" receba em dinheiro? Depois a loja liga a opção em Configurações. A comissão dos pedidos em dinheiro entra na mensalidade dela.`
-      : `Tirar a permissão de "${r.name}" receber em dinheiro? Os próximos pedidos serão só por Pix ou cartão.`)) return;
+      ? `Permitir que "${r.name}" receba na entrega? Depois a loja liga dinheiro, cartão na maquininha ou os dois, em Configurações. A comissão desses pedidos entra na mensalidade dela.`
+      : `Tirar a permissão de "${r.name}" receber na entrega, em dinheiro ou cartão? Os próximos pedidos serão pagos só pelo app.`)) return;
     setBusyId(r.id);
     const { error } = await supabase.rpc('admin_set_cash', { p_restaurant: r.id, p_allowed: allow });
     setBusyId(null);
     if (error) { toast.error(/admin_set_cash/.test(error.message) ? 'Rode o supabase-dinheiro.sql no SQL Editor para usar esta opção.' : error.message); return; }
     setCash(c => ({ ...c, [r.id]: allow }));
-    toast.success(allow ? `Dinheiro permitido para "${r.name}". A loja foi avisada.` : `Dinheiro desativado para "${r.name}". A loja foi avisada.`);
+    toast.success(allow ? `Pagamento na entrega liberado para "${r.name}". A loja foi avisada.` : `Pagamento na entrega desativado para "${r.name}". A loja foi avisada.`);
   }
 
   async function handleFeature(restaurant: Restaurant, days: number) {
@@ -464,7 +464,7 @@ export function AdminDashboard() {
                           </span>
                         )}
                         {cashOn(r) && (
-                          <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-[#e6f6ea] text-[#1b7a3a]">Dinheiro</span>
+                          <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-[#e6f6ea] text-[#1b7a3a]">Na entrega</span>
                         )}
                         {isFeatured(r.featured_until) && (
                           <span className="text-[10px] font-bold shrink-0 px-1.5 py-0.5 rounded bg-[#d90b12] text-white flex items-center gap-0.5">
@@ -502,8 +502,8 @@ export function AdminDashboard() {
                       </button>
                       <button
                         onClick={() => void toggleCash(r)} disabled={busyId === r.id}
-                        title={cashOn(r) ? 'Tirar permissão de dinheiro' : 'Permitir pagamento em dinheiro'}
-                        aria-label={cashOn(r) ? 'Tirar permissão de dinheiro' : 'Permitir pagamento em dinheiro'} aria-pressed={cashOn(r)}
+                        title={cashOn(r) ? 'Tirar pagamento na entrega' : 'Permitir pagamento na entrega (dinheiro e cartão)'}
+                        aria-label={cashOn(r) ? 'Tirar pagamento na entrega' : 'Permitir pagamento na entrega (dinheiro e cartão)'} aria-pressed={cashOn(r)}
                         className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors disabled:opacity-40 ${
                           cashOn(r) ? 'bg-[#1b7a3a] text-white hover:bg-[#14602d]' : 'bg-gray-100 text-[#5e5e5e] hover:bg-gray-200'
                         }`}>
@@ -550,7 +550,7 @@ export function AdminDashboard() {
         {/* Legenda das ações */}
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#bbb] pb-2">
           <span className="flex items-center gap-1"><Zap size={11} /> Impulsionar</span>
-          <span className="flex items-center gap-1"><Banknote size={11} /> Dinheiro</span>
+          <span className="flex items-center gap-1"><Banknote size={11} /> Pagamento na entrega</span>
           <span className="flex items-center gap-1"><EyeOff size={11} /> Ocultar/mostrar</span>
           <span className="flex items-center gap-1"><CheckCircle2 size={11} /> +30 dias</span>
           <span className="flex items-center gap-1"><RotateCcw size={11} /> Reativar</span>

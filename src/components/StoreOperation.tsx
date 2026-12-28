@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { translateError } from '../lib/errorMessages';
 import type { Order } from '../helpers/useOrders';
 import type { Delivery } from '../helpers/couriers';
-import { isCash, isCounter } from '../helpers/orderKind';
+import { isCounter, paysOnDelivery } from '../helpers/orderKind';
 import type { FleetPin } from './admin/FleetMap';
 
 const FleetMap = lazy(() => import('./admin/FleetMap'));
@@ -78,7 +78,7 @@ export function StoreOperation({ restaurantId, orders, deliveries, onChanged, on
   const noPlace = live.lat == null || live.lng == null;
   const free = live.free.length;
   const count = (s: Delivery['status']) => active.filter(x => x.d.status === s).length;
-  const waiting = orders.filter(o => ['preparing', 'ready'].includes(o.status) && !isCounter(o) && !isCash(o)
+  const waiting = orders.filter(o => ['preparing', 'ready'].includes(o.status) && !isCounter(o) && !paysOnDelivery(o)
     && (!deliveries[o.id] || deliveries[o.id].status === 'cancelled') && !live.own.includes(o.id));
 
   async function request(o: Order) {

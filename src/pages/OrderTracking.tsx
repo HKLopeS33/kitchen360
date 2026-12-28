@@ -4,7 +4,7 @@ import {
   CheckCircle2, Clock, ChefHat, PackageCheck, Truck, XCircle,
   ArrowLeft, MapPin, Store, Zap, MessageCircle,
 } from 'lucide-react';
-import { useOrderTracking, type OrderStatus } from '../helpers/useOrders';
+import { useOrderTracking, type Order, type OrderStatus } from '../helpers/useOrders';
 import { OrderReview } from '../components/OrderReview';
 import { OrderChat, chatOpen } from '../components/OrderChat';
 import { orderDiscount } from '../helpers/orderKind';
@@ -12,6 +12,7 @@ import { useUnreadChats } from '../helpers/useOrderChat';
 import { useAuth } from '../helpers/useAuth';
 import { CourierTracking } from '../components/CourierTracking';
 import { CashBox } from '../components/Cash';
+import { isCash, isCardOnDelivery, paysOnDelivery } from '../helpers/orderKind';
 import { cancelReasonText } from '../components/CancelReasonDialog';
 
 const STEPS: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
@@ -28,13 +29,13 @@ function formatDate(d: string) {
   return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-function buildWhatsAppUrl(order: { payment_method?: string; payment_status?: string; order_number: number; total: number; created_at: string; restaurant_phone?: string }) {
+function buildWhatsAppUrl(order: Order & { restaurant_phone?: string }) {
   const phone = (order.restaurant_phone ?? '').replace(/\D/g, '');
   if (!phone) return null;
   const fullPhone = phone.startsWith('55') ? phone : `55${phone}`;
   const date = formatDate(order.created_at);
   const total = formatPrice(order.total);
-  const msg = `Olá! Gostaria de informações sobre meu pedido *#${order.order_number}*.\n\n${order.payment_method === 'cash' && order.payment_status !== 'approved' ? 'Pagamento em dinheiro' : 'Valor pago'}: *${total}*\nRealizado em: ${date}`;
+  const msg = `Olá! Gostaria de informações sobre meu pedido *#${order.order_number}*.\n\n${paysOnDelivery(order) && order.payment_status !== 'approved' ? `Pagamento ${isCash(order) ? 'em dinheiro' : 'no cartão, na entrega'}` : 'Valor pago'}: *${total}*\nRealizado em: ${date}`;
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -125,8 +126,8 @@ export function OrderTracking() {
               <p className="font-bold text-[#1a1a1a]">Pedido cancelado</p>
               {order.cancel_reason && <p className="text-sm text-[#1a1a1a] mt-1"><b>Motivo:</b> {cancelReasonText(order.cancel_reason)}</p>}
               <p className="text-sm text-[#888] mt-0.5">
-                {order.payment_method === 'cash'
-                  ? 'Esse pedido foi cancelado. Como era em dinheiro, você não pagou nada.'
+                {paysOnDelivery(order)
+                  ? `Esse pedido foi cancelado. Como era ${isCardOnDelivery(order) ? 'no cartão, na entrega' : 'em dinheiro'}, você não pagou nada.`
                   : 'Esse pedido foi cancelado pelo estabelecimento. Em caso de pagamento já realizado, o estorno será processado pelo Mercado Pago.'}
               </p>
             </div>

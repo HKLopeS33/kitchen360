@@ -27,7 +27,7 @@ function Group({ title, hint, list }: { title: string; hint?: string; list: Char
         <ul className="mt-2 space-y-1 max-h-64 overflow-y-auto">
           {list.map(c => (
             <li key={c.id} className="text-[13px] text-[#666] flex justify-between gap-3">
-              <span className="min-w-0">{new Date(c.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · {isCashCharge(c) ? c.reason.replace('Pedido em dinheiro ', 'Pedido ') : c.reason}</span>
+              <span className="min-w-0">{new Date(c.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · {isCashCharge(c) ? c.reason.replace('Pedido em dinheiro ', 'Dinheiro ').replace('Pedido no cartão na entrega ', 'Cartão ') : c.reason}</span>
               <span className="shrink-0 tabular-nums">{c.amount < 0 ? '− ' : ''}{brl(Math.abs(c.amount))}</span>
             </li>
           ))}
@@ -37,7 +37,7 @@ function Group({ title, hint, list }: { title: string; hint?: string; list: Char
   );
 }
 
-/** Próximo pagamento, com cada parte separada: mensalidade, chatbot, pedidos em dinheiro, balcão, taxas e créditos. */
+/** Próximo pagamento, com cada parte separada: mensalidade, chatbot, pedidos pagos na entrega, balcão, taxas e créditos. */
 export function BillSummary({ fee, charges }: { fee: number; charges: Charge[] }) {
   const cash = charges.filter(isCashCharge);
   const sold = cash.reduce((t, c) => t + Number(c.cash_base), 0);
@@ -66,7 +66,7 @@ export function BillSummary({ fee, charges }: { fee: number; charges: Charge[] }
             <b className="tabular-nums text-[#1a1a1a]">{brl(bot.reduce((t, c) => t + c.amount, 0))}</b>
           </div>
         )}
-        <Group title="Comissão dos pedidos em dinheiro" hint={`${cash.length} ${cash.length === 1 ? 'pedido entregue' : 'pedidos entregues'}, ${brl(sold)} em vendas`} list={cash} />
+        <Group title="Comissão dos pedidos pagos na entrega" hint={`${cash.length} ${cash.length === 1 ? 'pedido entregue' : 'pedidos entregues'}, ${brl(sold)} em vendas`} list={cash} />
         <Group title="Pedidos lançados no balcão" hint={counterHint} list={counter} />
         <Group title="Outras taxas" list={rest.filter(c => c.amount >= 0)} />
         <Group title="Créditos" list={rest.filter(c => c.amount < 0)} />

@@ -191,7 +191,7 @@ export async function createOrder(payload: {
       ...(payload.discountCode ? { discount_code: payload.discountCode } : {}),
       // O pedido só é enviado ao estabelecimento após a confirmação do pagamento
       // (o webhook do Mercado Pago muda para 'pending' quando aprovado).
-      // Em dinheiro, o banco já envia direto para a loja aceitar.
+      // Para pagar na entrega (dinheiro ou cartão), o banco já envia direto para a loja aceitar.
       status: 'awaiting_payment',
       payment_status: 'pending',
     })

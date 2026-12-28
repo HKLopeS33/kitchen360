@@ -12,7 +12,7 @@ type Row = {
 type OldRow = { restaurant_id: string; restaurant_name: string; orders_count: number; gross: number; commission: number };
 const PARTS = [
   { key: 'app', label: 'App (Pix e cartão)' },
-  { key: 'cash', label: 'Dinheiro' },
+  { key: 'cash', label: 'Na entrega' },
   { key: 'counter', label: 'Balcão' },
 ] as const;
 const num = (r: Row, k: string) => Number((r as unknown as Record<string, number>)[k] ?? 0);
@@ -95,8 +95,8 @@ export function AdminCommissionCard() {
       <div className="rounded-xl bg-[#fffbef] border border-[#f0e6cf] p-3">
         <p className="text-xs text-[#5e5e5e]">Comissões em {month}</p>
         <p className="text-2xl font-black text-[#d90b12]">{rows == null ? '…' : brl(total)}</p>
-        <p className="text-[11px] text-[#6b6b6b]">{orders} pedido{orders === 1 ? '' : 's'} com comissão · Pix e cartão caem direto na sua conta Mercado Pago; dinheiro e balcão vêm com a mensalidade</p>
-        {oldSql && <p className="mt-3 text-xs font-semibold text-[#b4432d]">Dinheiro e balcão ainda não aparecem aqui: rode no Supabase, nesta ordem, supabase-taxa-balcao-chatbot-fatura.sql, supabase-taxa-balcao-percentual.sql e supabase-comissoes-por-origem.sql.</p>}
+        <p className="text-[11px] text-[#6b6b6b]">{orders} pedido{orders === 1 ? '' : 's'} com comissão · Pix e cartão caem direto na sua conta Mercado Pago; os pagos na entrega e os de balcão vêm com a mensalidade</p>
+        {oldSql && <p className="mt-3 text-xs font-semibold text-[#b4432d]">Pagos na entrega e balcão ainda não aparecem aqui: rode no Supabase, nesta ordem, supabase-taxa-balcao-chatbot-fatura.sql, supabase-taxa-balcao-percentual.sql e supabase-comissoes-por-origem.sql.</p>}
         {rows && rows.length > 0 && !oldSql && (
           <div className="grid grid-cols-3 gap-2 mt-3">
             {PARTS.map(p => (
@@ -116,7 +116,7 @@ export function AdminCommissionCard() {
                   <span className="block truncate font-semibold">{r.restaurant_name}</span>
                   <span className="block text-[#6b6b6b]">
                     {PARTS.filter(p => num(r, `${p.key}_orders`) > 0).map(p =>
-                      `${p.label.split(' ')[0]}: ${num(r, `${p.key}_orders`)} pedidos · ${brl(num(r, `${p.key}_gross`))} → ${brl(num(r, `${p.key}_fee`))}`).join('  |  ')}
+                      `${p.label.split(' (')[0]}: ${num(r, `${p.key}_orders`)} pedidos · ${brl(num(r, `${p.key}_gross`))} → ${brl(num(r, `${p.key}_fee`))}`).join('  |  ')}
                   </span>
                 </span>
                 <span className="font-bold text-[#1a1a1a] shrink-0">{brl(rowFee(r))}</span>
@@ -129,7 +129,7 @@ export function AdminCommissionCard() {
   );
 }
 
-/** Admin: comissão dos pedidos em dinheiro, cobrada junto com a mensalidade. */
+/** Admin: comissão dos pedidos pagos na entrega (dinheiro ou cartão), cobrada junto com a mensalidade. */
 export function AdminCashCommission() {
   const [saved, setSaved] = useState<string | null>(null);
   const [input, setInput] = useState('');
@@ -146,12 +146,12 @@ export function AdminCashCommission() {
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     const t = String(v).replace('.', ','); setSaved(t); setInput(t);
-    toast.success('Comissão do dinheiro salva. Vale para os próximos pedidos entregues.');
+    toast.success('Comissão salva. Vale para os próximos pedidos entregues.');
   }
   return (
     <div className="bg-white rounded-2xl shadow-sm p-4">
-      <label htmlFor="cash-pct" className="block font-bold text-sm text-[#1a1a1a]">Comissão dos pedidos em dinheiro</label>
-      <p className="text-[13px] text-[#666] mt-0.5 mb-3">Sobre cada pedido entregue, sem a taxa de entrega. A loja paga junto com a mensalidade.</p>
+      <label htmlFor="cash-pct" className="block font-bold text-sm text-[#1a1a1a]">Comissão dos pedidos pagos na entrega</label>
+      <p className="text-[13px] text-[#666] mt-0.5 mb-3">Dinheiro ou cartão na maquininha. Sobre cada pedido entregue, sem a taxa de entrega. A loja paga junto com a mensalidade.</p>
       <div className="flex items-center gap-2">
         <input id="cash-pct" value={input} onChange={e => setInput(e.target.value)} inputMode="decimal" className="h-10 w-20 px-3 rounded-xl border border-gray-300 text-sm font-bold outline-none focus:border-[#d90b12]" />
         <span className="text-sm text-[#666]">%</span>

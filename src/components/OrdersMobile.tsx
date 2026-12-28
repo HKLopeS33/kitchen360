@@ -9,7 +9,7 @@ import { nextLabel, formatPrice, useOrderActions } from './orderShared';
 import { CourierAllowedContext } from './CourierStore';
 import { OwnCourierButton, useOwnCouriers } from './OwnCouriers';
 import { CashBox } from './Cash';
-import { isCash, isCounter, isPickup, isWhats } from '../helpers/orderKind';
+import { isCounter, isPickup, isWhats, paysOnDelivery } from '../helpers/orderKind';
 import { Detail, useStoreInfo, useNow, ago, payLabel } from './OrdersDesk';
 
 type Stage = 'new' | 'prep' | 'wait' | 'route';
@@ -251,7 +251,7 @@ export function OrdersMobile({ restaurantId, orders, onUpdateStatus, unread, onC
         <>
           <p className="pt-2 text-[13px] font-black uppercase tracking-wider text-[#aaa]">Ação rápida em outras etapas</p>
           {others.map(o => (
-            <QuickRow key={o.id} order={o} delivery={deliveries[o.id]} canCourier={!!store && courierAllowed && !isCash(o) && !isCounter(o)} onDeliveryChange={onDeliveryChange}
+            <QuickRow key={o.id} order={o} delivery={deliveries[o.id]} canCourier={!!store && courierAllowed && !paysOnDelivery(o) && !isCounter(o)} onDeliveryChange={onDeliveryChange}
               onUpdateStatus={onUpdateStatus} onOpen={() => setOpenId(o.id)} />
           ))}
         </>

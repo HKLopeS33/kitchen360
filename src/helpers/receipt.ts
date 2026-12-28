@@ -1,5 +1,5 @@
 import type { Order } from './useOrders';
-import { METHOD_LABEL, changeDue, counterAddress, isCash, isCounter } from './orderKind';
+import { METHOD_LABEL, changeDue, counterAddress, isCardOnDelivery, isCash, isCounter, paysOnDelivery } from './orderKind';
 
 /* Comanda de 80 mm, igual no programa de Windows e no navegador.
    Tudo em preto puro: impressora térmica não imprime cinza. */
@@ -30,7 +30,7 @@ export function formatPhone(p?: string | null) {
 export function orderPayment(o: Pick<Order, 'payment_method' | 'payment_status' | 'source' | 'client_id' | 'client_email'>) {
   const m = METHOD_LABEL[o.payment_method ?? ''] ?? o.payment_method ?? '';
   if (o.payment_method === 'later') return o.payment_status === 'approved' ? 'PAGO' : 'RECEBER NA SAÍDA';
-  return [m, o.payment_status === 'approved' ? 'PAGO' : isCash(o) || isCounter(o) ? 'RECEBER' : ''].filter(Boolean).join(' - ');
+  return [m, o.payment_status === 'approved' ? 'PAGO' : paysOnDelivery(o) || isCounter(o) ? 'RECEBER' : ''].filter(Boolean).join(' - ');
 }
 
 /** Papel, fonte e classes da comanda e do extrato do dia. side: margem já limitada por sideOf. */
@@ -91,7 +91,7 @@ ${o.notes ? `<div class="box">OBS: ${esc(o.notes)}</div>` : ''}
 ${fee > 0 || discount > 0.009 ? row('Subtotal', brl(subtotal)) : ''}${fee > 0 ? row('Entrega', brl(fee)) : ''}${discount > 0.009 ? row('Desconto', `- ${brl(discount)}`) : ''}
 ${row('TOTAL', brl(o.total), 'total')}
 ${pay ? row('Pagamento', esc(pay), 'b') : ''}
-${change > 0 ? `<div class="box">${row('Troco para', brl(Number(o.change_for)))}${row(counter && !(trip && due) ? 'Troco' : 'Levar de troco', brl(change))}</div>` : isCash(o) && !counter ? row('Troco', 'Não precisa') : ''}
+${change > 0 ? `<div class="box">${row('Troco para', brl(Number(o.change_for)))}${row(counter && !(trip && due) ? 'Troco' : 'Levar de troco', brl(change))}</div>` : isCash(o) && !counter ? row('Troco', 'Não precisa') : isCardOnDelivery(o) && due ? '<div class="box c">LEVAR A MAQUININHA</div>' : ''}
 ${counter && !trip ? '' : `<hr>
 <div class="f"><small>Entregador</small>${courier ? `<strong>${esc(courier)}</strong>` : '<div class="line"></div>'}</div>`}
 <hr><div class="c">papumdelivery.com.br</div>

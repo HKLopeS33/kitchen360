@@ -162,7 +162,7 @@ export function paymentSplit(orders: Order[], r: Range) {
   const m = new Map<string, { count: number; total: number }>();
   for (const o of orders) {
     if (!isSale(o) || !inRange(o, r)) continue;
-    const k = (isCounter(o) ? 'balcao-' : '') + (o.payment_method || 'outro').toLowerCase();
+    const k = (isCounter(o) ? 'balcao-' : o.payment_method === 'card' ? 'entrega-' : '') + (o.payment_method || 'outro').toLowerCase();
     const cur = m.get(k) ?? { count: 0, total: 0 };
     cur.count += 1;
     cur.total += Number(o.total || 0);
@@ -171,7 +171,7 @@ export function paymentSplit(orders: Order[], r: Range) {
   return [...m.entries()].sort((a, b) => b[1].count - a[1].count);
 }
 
-export const paymentLabel = (k: string): string => k.startsWith('balcao-') ? `Balcão · ${paymentLabel(k.slice(7))}` :
+export const paymentLabel = (k: string): string => k === 'entrega-card' ? 'Cartão na entrega' : k.startsWith('balcao-') ? `Balcão · ${paymentLabel(k.slice(7))}` :
   ({ pix: 'Pix', cash: 'Dinheiro', later: 'Pago na saída', card: 'Cartão', cartao: 'Cartão', credit_card: 'Cartão', debit_card: 'Cartão de débito', checkout: 'Mercado Pago' } as Record<string, string>)[k] ?? k;
 
 export const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -346,7 +346,7 @@ export function ordersCsv(orders: Order[], r: Range): string {
       o.client_name,
       (o.items ?? []).map(i => `${i.quantity}x ${i.name}`).join(' | '),
       Number(o.total || 0).toFixed(2).replace('.', ','),
-      paymentLabel((o.payment_method || '').toLowerCase()),
+      paymentLabel(!isCounter(o) && o.payment_method === 'card' ? 'entrega-card' : (o.payment_method || '').toLowerCase()),
       status[o.status] ?? o.status,
     ]);
   }
