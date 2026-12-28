@@ -189,13 +189,13 @@ export function AdminCounterFee() {
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     const n = { free: String(f), fee: String(v).replace('.', ',') }; setSaved(n); setFree(n.free); setFee(n.fee);
-    toast.success(v > 0 ? 'Taxa do balcão salva. Vale para os próximos pedidos lançados.' : 'Taxa do balcão desligada.');
+    toast.success(v > 0 ? 'Taxa do balcão salva e aplicada nas faturas em aberto.' : 'Taxa do balcão desligada.');
   }
   const changed = !!saved && (free !== saved.free || fee !== saved.fee);
   return (
     <div className="bg-white rounded-2xl shadow-sm p-4">
       <p className="font-bold text-sm text-[#1a1a1a]">Taxa dos pedidos lançados no balcão</p>
-      <p className="text-[13px] text-[#666] mt-0.5 mb-3">Porcentagem sobre o valor de cada pedido lançado no balcão (sem a taxa de entrega), cobrada junto com a mensalidade. Pedido cancelado não paga. Com pedidos grátis, só os que passarem disso no mês pagam. 0% desliga.</p>
+      <p className="text-[13px] text-[#666] mt-0.5 mb-3">Porcentagem sobre o valor de cada pedido lançado no balcão (sem a taxa de entrega), cobrada junto com a mensalidade. Pedido cancelado não paga. Com pedidos grátis, só os que passarem disso no mês pagam. Ao salvar, as faturas ainda não pagas são recalculadas. 0% desliga.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-[12px] text-[#666]">Grátis por mês
           <input value={free} onChange={e => setFree(e.target.value.replace(/\D/g, ''))} inputMode="numeric" className="block mt-1 h-10 w-24 px-3 rounded-xl border border-gray-300 text-sm font-bold text-[#1a1a1a] outline-none focus:border-[#d90b12]" />
