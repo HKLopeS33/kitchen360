@@ -88,7 +88,7 @@ export function Timeline({ id, tick }: { id: string; tick?: unknown }) {
   );
 }
 
-function RunPanel({ run, live, stateOf, late, onClose, onDone }: { run: LiveRun; live: Live; stateOf: (c: LiveCourier) => State; late: number; onClose: () => void; onDone: () => void }) {
+function RunPanel({ run, live, stateOf, late, onClose, onDone, onOpen }: { run: LiveRun; live: Live; stateOf: (c: LiveCourier) => State; late: number; onClose: () => void; onDone: () => void; onOpen: (id: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(false);
   const [radius, setRadius] = useState(String(Math.max(run.radius ?? 0, live.limits.radius * 2)));
@@ -103,9 +103,20 @@ function RunPanel({ run, live, stateOf, late, onClose, onDone }: { run: LiveRun;
     return () => { document.removeEventListener('keydown', k); before?.focus?.(); };
   }, []);
   const courier = live.couriers.find(c => c.id === run.courier_id);
-  const options = live.couriers.filter(c => c.id !== run.courier_id && !c.run)
-    .map(c => ({ c, s: stateOf(c), d: km(c, run) }))
-    .sort((a, b) => ORDER.indexOf(a.s) - ORDER.indexOf(b.s) || (a.d ?? 999) - (b.d ?? 999));
+  // Entregadores em corrida que podem levar este pedido junto. null = SQL das corridas agrupadas não rodado.
+  const [fit, setFit] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!pick) return;
+    let alive = true;
+    supabase.rpc('admin_batch_fit', { p_delivery: run.id }).then(({ data, error }) => { if (alive) setFit(error ? null : (data as string[]) ?? []); });
+    return () => { alive = false; };
+  }, [pick, run.id, live.now]);
+  const runsOf = (id: string) => live.deliveries.filter(d => d.courier_id === id);
+  const together = run.courier_id ? runsOf(run.courier_id).filter(d => d.id !== run.id) : [];
+  const options = live.couriers.filter(c => c.id !== run.courier_id && (!c.run || (fit && runsOf(c.id).length < 3)))
+    .map(c => ({ c, s: stateOf(c), d: km(c, run), n: runsOf(c.id).length, fits: !!fit?.includes(c.id) }))
+    .map(o => ({ ...o, rank: o.fits ? 0 : o.s === 'free' ? 1 : o.n ? 4 : o.s === 'nosignal' ? 2 : 3 }))
+    .sort((a, b) => a.rank - b.rank || (a.d ?? 999) - (b.d ?? 999));
 
   async function act(fn: string, args: Record<string, unknown>, okMsg: string | ((r: unknown) => string), ask?: string) {
     if (ask && !confirm(ask)) return;
@@ -138,6 +149,13 @@ function RunPanel({ run, live, stateOf, late, onClose, onDone }: { run: LiveRun;
           <p className="text-sm text-[#555] py-2.5 flex gap-1.5"><MapPin size={15} className="mt-0.5 shrink-0" /> {run.address || 'Sem endereço'}</p>
         </div>
 
+        {together.length > 0 && (
+          <div className="rounded-xl bg-[#f4f3ef] p-3">
+            <p className="text-sm font-bold text-[#1a1a1a]">Leva junto</p>
+            <div className="flex flex-wrap gap-2 mt-2">{together.map(d => <button key={d.id} onClick={() => onOpen(d.id)} className="min-h-10 px-3 rounded-lg bg-white text-[13px] text-[#1a1a1a] text-left"><b>#{d.order_number}</b> {d.store_name}</button>)}</div>
+          </div>
+        )}
+
         {run.status === 'searching' && (
           <div className="space-y-2">
             <p className="text-sm text-[#555]">{run.notified > 0 ? `${run.notified} ${run.notified === 1 ? 'entregador foi avisado' : 'entregadores foram avisados'} na última chamada.` : 'Nenhum entregador livre foi avisado na última chamada.'}</p>
@@ -159,15 +177,15 @@ function RunPanel({ run, live, stateOf, late, onClose, onDone }: { run: LiveRun;
           <button disabled={busy} onClick={() => setPick(p => !p)} aria-expanded={pick} className={`${btn} w-full ${run.courier_id ? 'border border-[#d9d3c6] text-[#1a1a1a]' : 'bg-[#1a1a1a] text-white'}`}>
             <UserCheck size={16} /> {run.courier_id ? 'Trocar entregador' : 'Escolher um entregador'}
           </button>
-          {pick && (options.length === 0 ? <p className="text-sm text-[#666]">Não há outro entregador sem corrida.</p> : (
+          {pick && (options.length === 0 ? <p className="text-sm text-[#666]">Não há outro entregador disponível.</p> : (
             <ul className="divide-y divide-gray-100 border border-gray-200 rounded-xl">
-              {options.map(({ c, s, d }) => (
+              {options.map(({ c, s, d, n, fits }) => (
                 <li key={c.id}>
                   <button disabled={busy} className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#faf9f6] disabled:opacity-50"
                     onClick={() => void act('admin_delivery_assign', { p_delivery: run.id, p_courier: c.id }, `Corrida passada para ${c.name.split(' ')[0]}.`,
-                      `Passar o pedido #${run.order_number} para ${c.name}?${s === 'offline' || s === 'nosignal' ? ' O celular está sem sinal agora: ligue para confirmar.' : ''}${run.status === 'picked_up' ? ' O pedido já foi retirado: os dois precisam se encontrar, e o valor da corrida fica com quem concluir.' : ''}`)}>
-                    <span className="min-w-0"><b className="block text-sm text-[#1a1a1a] truncate">{c.name}</b><span className="text-xs text-[#666]">{vehicleLabel(c.vehicle)} · {kmTxt(d)}</span></span>
-                    <span className={`text-xs font-bold shrink-0 ${STATE[s].text}`}>{STATE[s].label}</span>
+                      `Passar o pedido #${run.order_number} para ${c.name}?${n ? ` Já está com ${n === 1 ? '1 pedido' : `${n} pedidos`}${fits ? ' na mesma direção.' : ', e este não é na mesma direção ou a retirada já foi feita: a entrega pode atrasar.'}` : ''}${s === 'offline' || s === 'nosignal' ? ' O celular está sem sinal agora: ligue para confirmar.' : ''}${run.status === 'picked_up' ? ' O pedido já foi retirado: os dois precisam se encontrar, e o valor da corrida fica com quem concluir.' : ''}`)}>
+                    <span className="min-w-0"><b className="block text-sm text-[#1a1a1a] truncate">{c.name}</b><span className="text-xs text-[#666]">{vehicleLabel(c.vehicle)} · {kmTxt(d)}{n > 0 && `, com ${n === 1 ? '1 pedido' : `${n} pedidos`}`}</span></span>
+                    <span className={`text-xs font-bold shrink-0 ${fits ? 'text-[#1b7a3a]' : STATE[s].text}`}>{fits ? 'Mesma direção' : STATE[s].label}</span>
                   </button>
                 </li>
               ))}
@@ -436,7 +454,7 @@ export function LogisticsLive() {
                       <span className="block text-[13px] text-[#555] mt-0.5">{vehicleLabel(c.vehicle)}{c.plate ? ` ${c.plate}` : ''} · {signal(c)}</span>
                       <span className="block text-[13px] text-[#555]">Hoje: {mins(c.today_min)} online, {c.today_runs} {c.today_runs === 1 ? 'entrega' : 'entregas'}, {money(c.today_earned)}</span>
                     </button>
-                    {c.run && <button onClick={() => setRunId(c.run)} className="text-xs font-bold underline text-[#1a5cb0] min-h-10 px-1 shrink-0">Corrida</button>}
+                    {c.run && <span className="flex flex-col shrink-0">{live.deliveries.filter(d => d.courier_id === c.id).map(d => <button key={d.id} onClick={() => setRunId(d.id)} aria-label={`Abrir a corrida do pedido ${d.order_number}`} className="text-xs font-bold underline text-[#1a5cb0] min-h-9 px-1">#{d.order_number}</button>)}</span>}
                     {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp de ${c.name}`} className="w-10 h-10 rounded-xl border border-[#e6e1d6] text-[#1b7a3a] flex items-center justify-center shrink-0"><MessageCircle size={17} /></a>}
                   </li>
                 );
@@ -489,7 +507,7 @@ export function LogisticsLive() {
 
       {op && <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-2 gap-5 items-start"><SlaPanel /><RecentPanel /></div>}
 
-      {run && <RunPanel key={run.id} run={run} live={live} stateOf={stateOf} late={lateBy(run)} onClose={() => setRunId(null)} onDone={() => void load()} />}
+      {run && <RunPanel key={run.id} run={run} live={live} stateOf={stateOf} late={lateBy(run)} onClose={() => setRunId(null)} onDone={() => void load()} onOpen={setRunId} />}
     </div>
   );
 }

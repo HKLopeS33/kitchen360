@@ -320,10 +320,10 @@ function PushCard() {
 }
 
 // ── Início (aprovado) ────────────────────────────────────────────────
-type Offer = { delivery_id: string; store_name: string; store_address: string; distance_km: number; fee: number; items: number; requested_at: string };
+type Offer = { delivery_id: string; store_name: string; store_address: string; distance_km: number; fee: number; items: number; requested_at: string; neighborhood?: string | null; extra?: boolean };
 type Current = {
   id: string; status: 'accepted' | 'picked_up'; fee: number; order_number: number; items: { name: string; quantity: number; options?: { name: string }[]; note?: string }[];
-  notes: string | null; client_name: string; client_phone: string | null; delivery_address: string;
+  notes: string | null; client_name: string; client_phone: string | null; delivery_address: string; neighborhood?: string | null;
   store_name: string; store_address: string; store_phone: string | null; store_lat: number | null; store_lng: number | null; city: string; state: string;
 };
 
@@ -362,14 +362,19 @@ function useCourierLocation(active: boolean, online: boolean) {
 function CourierHome({ courier, onReload }: { courier: Courier; onReload: () => void }) {
   const [tab, setTab] = useState<'runs' | 'money' | 'profile'>('runs');
   const [online, setOnline] = useState(courier.online);
-  const [current, setCurrent] = useState<Current | null>(null);
+  const [runs, setRuns] = useState<Current[]>([]);
+  const [stop, setStop] = useState<string | null>(null); // parada escolhida; vazio = a primeira da ordem
+  const current = runs.find(x => x.id === stop) ?? runs[0] ?? null;
   const [offers, setOffers] = useState<Offer[]>([]);
   const seen = useRef(new Set<string>());
   const { pos, error: geoError } = useCourierLocation(online || !!current, online);
 
   const loadCurrent = useCallback(async () => {
-    const { data } = await supabase.rpc('courier_current');
-    setCurrent((data as Current) ?? null);
+    const { data, error } = await supabase.rpc('courier_runs');
+    if (!error) { setRuns((data as Current[]) ?? []); return; }
+    if (!/courier_runs|schema cache/i.test(error.message)) return; // sem rede: mantém a corrida na tela
+    const old = await supabase.rpc('courier_current'); // banco ainda sem as corridas agrupadas
+    if (!old.error) setRuns(old.data ? [old.data as Current] : []);
   }, []);
   const loadOffers = useCallback(async () => {
     if (!online) { setOffers([]); return; }
@@ -407,10 +412,12 @@ function CourierHome({ courier, onReload }: { courier: Courier; onReload: () => 
   async function accept(id: string) {
     const { error } = await supabase.rpc('courier_accept', { p_delivery: id });
     if (error) { toast.error(translateError(error)); void loadOffers(); return; }
-    toast.success('Corrida aceita! Vá até a loja.');
+    toast.success(runs.length ? 'Pedido somado à sua corrida!' : 'Corrida aceita! Vá até a loja.');
     await loadCurrent();
     void loadOffers();
   }
+
+  const extras = current ? offers.filter(o => o.extra) : [];
 
   return (
     <div className="min-h-screen bg-[#f7f5f0]">
@@ -426,7 +433,7 @@ function CourierHome({ courier, onReload }: { courier: Courier; onReload: () => 
           <p className="mt-3 text-white/85 text-sm">Olá, <b className="text-white">{courier.name.split(' ')[0]}</b> · {courier.city}/{courier.state}</p>
           <button onClick={() => void toggleOnline()} disabled={!!current}
             className={`mt-3 w-full h-14 rounded-2xl flex items-center justify-center gap-2 text-[16px] font-black shadow-lg transition ${online ? 'bg-[#2e9e4f] text-white' : 'bg-white text-[#1a1a1a]'} disabled:opacity-80`}>
-            <Power size={20} /> {current ? 'Em corrida' : online ? 'Disponível · toque para pausar' : 'Ficar disponível'}
+            <Power size={20} /> {current ? (runs.length > 1 ? `Em corrida com ${runs.length} pedidos` : 'Em corrida') : online ? 'Disponível · toque para pausar' : 'Ficar disponível'}
           </button>
         </div>
       </header>
@@ -444,7 +451,22 @@ function CourierHome({ courier, onReload }: { courier: Courier; onReload: () => 
         </div>
 
         {tab === 'profile' ? <Profile courier={courier} busy={!!current} onSaved={onReload} /> : tab === 'money' ? <Earnings /> : current ? (
-          <CurrentRun run={current} me={pos} onChange={loadCurrent} />
+          <>
+            {extras.map(o => (
+              <Card key={o.delivery_id} className="border-2 border-[#2e9e4f]">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-black text-[17px] text-[#1a1a1a]">Mais um na mesma direção</p>
+                    <p className="text-sm text-[#555]">Retirar em <b>{o.store_name}</b>{o.neighborhood && <> e entregar em <b>{o.neighborhood}</b></>}</p>
+                  </div>
+                  <p className="text-[22px] font-black text-[#1b7a3a] shrink-0">+ {money(o.fee)}</p>
+                </div>
+                <button onClick={() => void accept(o.delivery_id)} className="mt-3 w-full h-12 rounded-xl bg-[#1b7a3a] text-white font-bold flex items-center justify-center gap-2"><Check size={18} /> Levar junto</button>
+              </Card>
+            ))}
+            {runs.length > 1 && <Stops runs={runs} current={current.id} onPick={setStop} />}
+            <CurrentRun key={current.id + current.status} run={current} me={pos} onChange={async () => { setStop(null); await loadCurrent(); }} />
+          </>
         ) : !online ? (
           <Card className="text-center py-8">
             <Bike className="mx-auto text-[#d90b12]" size={36} />
@@ -473,6 +495,7 @@ function CourierHome({ courier, onReload }: { courier: Courier; onReload: () => 
                       <span className="flex items-center gap-1"><MapPin size={12} /> {o.distance_km.toFixed(1).replace('.', ',')} km de você</span>
                       <span className="flex items-center gap-1"><Package size={12} /> {o.items} {o.items === 1 ? 'item' : 'itens'}</span>
                     </p>
+                    {o.neighborhood && <p className="text-[13px] text-[#555] mt-1">Entregar em <b>{o.neighborhood}</b></p>}
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-[11px] text-[#888] font-semibold">Você ganha</p>
@@ -517,7 +540,32 @@ function ProofPhoto({ label, path, onPath }: { label: string; path: string | nul
   );
 }
 
-function CurrentRun({ run, me, onChange }: { run: Current; me: { lat: number; lng: number } | null; onChange: () => void }) {
+/** Paradas da corrida com mais de um pedido: retira todos, depois entrega. */
+function Stops({ runs, current, onPick }: { runs: Current[]; current: string; onPick: (id: string) => void }) {
+  const toPick = runs.filter(r => r.status === 'accepted').length;
+  const on = runs.find(r => r.id === current);
+  return (
+    <Card>
+      <p className="font-bold text-[#1a1a1a]">Suas paradas <span className="font-normal text-[#555]">· {money(runs.reduce((t, r) => t + Number(r.fee), 0))} no total</span></p>
+      <ol className="mt-2 space-y-1.5">
+        {runs.map((r, i) => (
+          <li key={r.id}>
+            <button onClick={() => onPick(r.id)} aria-current={r.id === current ? 'step' : undefined} className={`w-full rounded-xl p-2.5 flex items-center gap-3 text-left border-2 ${r.id === current ? 'border-[#d90b12] bg-[#fff6f6]' : 'border-[#ece7dc] bg-white'}`}>
+              <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-black ${r.id === current ? 'bg-[#d90b12] text-white' : 'bg-[#f0ece4] text-[#444]'}`}>{i + 1}</span>
+              <span className="min-w-0 text-sm text-[#1a1a1a]">
+                <b>{r.status === 'accepted' ? `Retirar em ${r.store_name}` : `Entregar para ${r.client_name || 'cliente'}`}</b>
+                <span className="block text-[13px] text-[#555]">Pedido #{r.order_number}{r.neighborhood && `, ${r.status === 'accepted' ? 'vai para ' : ''}${r.neighborhood}`}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {on?.status === 'picked_up' && toPick > 0 && <p className="mt-2 text-[13px] font-semibold text-[#6b4400] bg-[#fff3cc] rounded-lg px-3 py-2">Ainda {toPick === 1 ? 'falta retirar 1 pedido' : `faltam retirar ${toPick} pedidos`}. Retire tudo antes de sair para entregar.</p>}
+    </Card>
+  );
+}
+
+function CurrentRun({ run, me, onChange }: { run: Current; me: { lat: number; lng: number } | null; onChange: () => void | Promise<void> }) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -533,7 +581,7 @@ function CurrentRun({ run, me, onChange }: { run: Current; me: { lat: number; ln
     const { error } = await supabase.rpc(picking ? 'courier_pickup' : 'courier_deliver', { p_delivery: run.id, p_photo: photo });
     setBusy(false);
     if (error) { toast.error(translateError(error)); return; }
-    toast.success(picking ? 'Retirada confirmada! Agora leve ao cliente.' : `Entrega concluída! ${money(run.fee)} no seu saldo 🎉`);
+    toast.success(picking ? 'Retirada confirmada!' : `Entrega concluída! ${money(run.fee)} no seu saldo 🎉`);
     onChange();
   }
 

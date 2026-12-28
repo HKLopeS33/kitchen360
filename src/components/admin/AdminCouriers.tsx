@@ -4,6 +4,7 @@ import { Bike, Check, Copy, Loader2, Ban, RotateCcw, Wallet, X, Settings, Send, 
 import { supabase } from '../../lib/supabase';
 import { translateError } from '../../lib/errorMessages';
 import { CourierAccessAdmin } from './CourierAccessAdmin';
+import { BatchSettings } from './BatchSettings';
 import { LogisticsLive } from './LogisticsLive';
 import { LogisticsReport } from './LogisticsReport';
 import { money, useSignedUrl, vehicleLabel, PIX_TYPES, type Courier } from '../../helpers/couriers';
@@ -336,7 +337,7 @@ export function AdminCouriers() {
         )}
       </div>}
 
-      {sec === 'ajustes' && <><FeeSettings /><AlertSettings /><CourierAccessAdmin /></>}
+      {sec === 'ajustes' && <><FeeSettings /><BatchSettings /><AlertSettings /><CourierAccessAdmin /></>}
 
       {sec === 'equipe' && <div className="bg-white rounded-2xl shadow-sm p-5">
         <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2 mb-3"><Bike size={16} className="text-[#e8590c]" /> Entregadores ({others.length})</h3>
