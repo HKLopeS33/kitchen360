@@ -29,7 +29,7 @@ const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'avaliacoes', label: 'Avaliações', icon: Star },
   { key: 'cupons', label: 'Cupons', icon: Ticket },
   { key: 'solicitacoes', label: 'Solicitações', icon: Inbox },
-  { key: 'entregadores', label: 'Entregadores', icon: Bike },
+  { key: 'entregadores', label: 'Operação', icon: Bike },
   { key: 'ajustes', label: 'Ajustes', icon: Settings },
 ];
 

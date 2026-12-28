@@ -6,6 +6,7 @@ import { translateError } from '../../lib/errorMessages';
 import { cleanWhatsapp } from '../../helpers/social';
 import { money, vehicleLabel } from '../../helpers/couriers';
 import type { FleetPin } from './FleetMap';
+import { RecentPanel, SlaPanel, slowToAccept, StoreList, useSla, type StoresLive } from './OperationPanels';
 
 const FleetMap = lazy(() => import('./FleetMap'));
 
@@ -195,9 +196,9 @@ function RunPanel({ run, live, stateOf, late, onClose, onDone }: { run: LiveRun;
   );
 }
 
-function Message({ couriers, stateOf }: { couriers: LiveCourier[]; stateOf: (c: LiveCourier) => State }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+const CALL = 'Muito pedido agora! Abra o app e fique disponível para receber corridas.';
+function Message({ couriers, stateOf, open, setOpen }: { couriers: LiveCourier[]; stateOf: (c: LiveCourier) => State; open: boolean; setOpen: (o: boolean) => void }) {
+  const [text, setText] = useState(CALL);
   const [who, setWho] = useState<'off' | 'all'>('off');
   const [busy, setBusy] = useState(false);
   const off = couriers.filter(c => ['offline', 'nosignal'].includes(stateOf(c)) && !c.run);
@@ -209,14 +210,14 @@ function Message({ couriers, stateOf }: { couriers: LiveCourier[]; stateOf: (c: 
     setBusy(false);
     if (error) { toast.error(translateError(error)); return; }
     toast.success(`Recado enviado para ${data} ${Number(data) === 1 ? 'entregador' : 'entregadores'}.`);
-    setText(''); setOpen(false);
+    setText(CALL); setOpen(false);
   }
   if (!open) return (
-    <button onClick={() => { setOpen(true); if (!text) setText('Muito pedido agora! Abra o app e fique disponível para receber corridas.'); }}
+    <button onClick={() => setOpen(true)}
       className="w-full min-h-11 rounded-xl border border-[#d9d3c6] bg-white text-sm font-bold text-[#1a1a1a] flex items-center justify-center gap-1.5"><Megaphone size={16} /> Mandar recado</button>
   );
   return (
-    <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
+    <div id="recado-entregadores" className="bg-white rounded-2xl shadow-sm p-4 space-y-3 scroll-mt-32">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Quem recebe">
         {([['off', `Fora do ar (${off.length})`], ['all', `Todos (${couriers.length})`]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setWho(k)} aria-pressed={who === k} className={`h-9 px-3 rounded-full text-[13px] font-bold ${who === k ? 'bg-[#1a1a1a] text-white' : 'bg-[#f4f3ef] text-[#444]'}`}>{l}</button>
@@ -231,7 +232,39 @@ function Message({ couriers, stateOf }: { couriers: LiveCourier[]; stateOf: (c: 
   );
 }
 
-/** Admin › Entregadores › Ao vivo: quem está online, onde está e como anda cada corrida. */
+type Reason = { bad: boolean; text: string; action?: string; go?: () => void };
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Como está a operação agora e o que pede ação. */
+function Situation({ reasons, children }: { reasons: Reason[]; children?: React.ReactNode }) {
+  const bad = reasons.some(r => r.bad);
+  const [bg, fg, title] = !reasons.length ? ['bg-[#e6f4ea]', 'text-[#17652f]', 'Operação normal'] : bad ? ['bg-[#fdecec]', 'text-[#8f0a0f]', 'Precisa de ação agora'] : ['bg-[#fff3cc]', 'text-[#6b4400]', 'Atenção'];
+  return (
+    <section aria-label="Situação da operação" className={`rounded-2xl p-4 ${bg}`}>
+      <p className={`font-black text-lg flex items-center gap-2 ${fg}`} role="status">{reasons.length ? <AlertTriangle size={19} /> : <Check size={19} />} {title}</p>
+      {reasons.length === 0 && <p className="text-sm text-[#17652f] mt-0.5">Nenhum pedido parado e nenhuma corrida atrasada.</p>}
+      <ul className="mt-1 space-y-1">
+        {reasons.map((r, i) => (
+          <li key={i} className="flex flex-wrap items-center gap-x-3 text-sm text-[#1a1a1a]"><span>{r.text}</span>
+            {r.action && <button onClick={r.go} className={`min-h-9 font-bold underline ${fg}`}>{r.action}</button>}</li>
+        ))}
+      </ul>
+      {children}
+    </section>
+  );
+}
+
+function Kpi({ label, value, of, note, color }: { label: string; value: string; of?: string; note: string; color?: string }) {
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-4 min-w-0">
+      <p className="text-[13px] text-[#555]">{label}</p>
+      <p className="text-2xl font-black tabular-nums text-[#1a1a1a]" style={color ? { color } : undefined}>{value}{of && <span className="text-sm font-semibold text-[#555]"> {of}</span>}</p>
+      <p className="text-[13px] text-[#555]">{note}</p>
+    </div>
+  );
+}
+
+/** Admin › Operação › Ao vivo: lojas, entregadores, corridas, prazos e entregas recentes. */
 export function LogisticsLive() {
   const [live, setLive] = useState<Live | null>(null);
   const [error, setError] = useState<'sql' | 'net' | null>(null);
@@ -240,9 +273,16 @@ export function LogisticsLive() {
   const [sel, setSel] = useState<string | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [filter, setFilter] = useState<State | 'all'>('all');
+  const [op, setOp] = useState<StoresLive | null>(null);
+  const [noOp, setNoOp] = useState(false); // supabase-central-operacao.sql ainda não rodado
+  const [side, setSide] = useState<'couriers' | 'stores'>('couriers');
+  const [msg, setMsg] = useState(false);
+  const { sla } = useSla(!!op);
 
   const load = useCallback(async () => {
-    const { data, error: e } = await supabase.rpc('admin_logistics_live');
+    const [{ data, error: e }, stores] = await Promise.all([supabase.rpc('admin_logistics_live'), supabase.rpc('admin_stores_live')]);
+    if (!stores.error) { setOp(stores.data as StoresLive); setNoOp(false); }
+    else if (/admin_stores_live|does not exist|schema cache/i.test(stores.error.message)) setNoOp(true);
     if (e) { setError(/admin_logistics_live|does not exist|schema cache/i.test(e.message) ? 'sql' : 'net'); return; }
     const l = data as Live;
     setOffset(new Date(l.now).getTime() - Date.now());
@@ -271,7 +311,12 @@ export function LogisticsLive() {
     if (!live) return [];
     const out: FleetPin[] = [];
     const stores = new Map<string, FleetPin>();
-    for (const r of live.deliveries) if (r.lat != null && r.lng != null) stores.set(`${r.lat},${r.lng}`, { id: `s${r.lat},${r.lng}`, lat: r.lat, lng: r.lng, label: r.store_name, color: '#ffd000', kind: 'store' });
+    if (op) for (const s of op.stores) {
+      if (s.lat == null || s.lng == null) continue;
+      const n = s.pending + s.preparing;
+      stores.set(s.id, { id: s.id, lat: s.lat, lng: s.lng, label: `${s.name} · ${s.open ? 'aberta' : 'fechada'}${n ? ` · ${n} em andamento` : ''}`, color: s.late || slowToAccept(s, op.targets, new Date(op.now).getTime()) ? '#d90b12' : s.open ? '#ffd000' : '#b9b5ab', kind: 'store', faded: !s.open });
+    }
+    else for (const r of live.deliveries) if (r.lat != null && r.lng != null) stores.set(`${r.lat},${r.lng}`, { id: `s${r.lat},${r.lng}`, lat: r.lat, lng: r.lng, label: r.store_name, color: '#ffd000', kind: 'store' });
     out.push(...stores.values());
     for (const c of live.couriers) {
       const s = stateOf(c);
@@ -280,7 +325,7 @@ export function LogisticsLive() {
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live]);
+  }, [live, op]);
 
   if (error === 'sql') return <div className="bg-white rounded-2xl shadow-sm p-6 text-sm text-[#444]">Para ligar o acompanhamento ao vivo, rode o arquivo <b>supabase-logistica-entregas.sql</b> no SQL Editor do Supabase e atualize a página.</div>;
   if (!live) return error ? (
@@ -295,18 +340,47 @@ export function LogisticsLive() {
   const nameOf = (id: string | null) => live.couriers.find(c => c.id === id)?.name;
   const signal = (c: LiveCourier) => { const m = ago(c.location_at); return !Number.isFinite(m) ? 'nunca enviou sinal' : m < 1 ? 'sinal agora' : m < 1440 ? `último sinal há ${mins(m)}` : `último sinal em ${new Date(c.location_at!).toLocaleDateString('pt-BR')}`; };
 
+  const searching = live.deliveries.filter(r => r.status === 'searching').length;
+  const free = count('free');
+  const online = live.couriers.length - count('offline');
+  const openStores = op?.stores.filter(s => s.open) ?? [];
+  const fleetStores = openStores.filter(s => s.courier_access !== 'off').length;
+  const callAll = () => { setSide('couriers'); setMsg(true); setTimeout(() => document.getElementById('recado-entregadores')?.scrollIntoView({ block: 'center' }), 60); };
+  const seeStores = () => { setSide('stores'); setTimeout(() => document.getElementById('lista-operacao')?.scrollIntoView({ block: 'nearest' }), 60); };
+  const reasons: Reason[] = [];
+  if (searching > free) reasons.push({ bad: free === 0, text: `${plural(searching, 'pedido procurando entregador', 'pedidos procurando entregador')} e ${free === 0 ? 'ninguém livre' : plural(free, 'entregador livre', 'entregadores livres')}.`, action: 'Chamar quem está fora do ar', go: callAll });
+  else if (op && online === 0 && fleetStores > 0) reasons.push({ bad: false, text: `Nenhum entregador online e ${plural(fleetStores, 'loja aberta que usa', 'lojas abertas que usam')} a frota PaPum.`, action: 'Chamar entregadores', go: callAll });
+  const slow = op?.stores.filter(s => slowToAccept(s, op.targets, now)) ?? [];
+  if (slow.length) reasons.push({ bad: true, text: slow.length === 1 ? `${slow[0].name} está demorando para aceitar pedido.` : `${slow.length} lojas estão demorando para aceitar pedido.`, action: 'Ver lojas', go: seeStores });
+  const lateOrders = op?.stores.reduce((n, s) => n + s.late, 0) ?? 0;
+  if (lateOrders) reasons.push({ bad: false, text: `${plural(lateOrders, 'pedido passou', 'pedidos passaram')} do tempo prometido ao cliente.`, action: 'Ver lojas', go: seeStores });
+  if (late.length) reasons.push({ bad: late.length > 2, text: `${plural(late.length, 'corrida atrasada', 'corridas atrasadas')}:` });
+  const total = sla?.stages.total;
+  const onTime = total?.n ? Math.round(total.ok / total.n * 100) : null;
+  const diff = total?.avg != null && sla?.prev_total != null ? total.avg - sla.prev_total : null;
+
   return (
     <div className="space-y-5">
       {error === 'net' && <p role="status" className="rounded-xl bg-[#fff3cc] text-[#6b4400] text-sm font-semibold p-3">Sem conexão. Mostrando os últimos dados recebidos.</p>}
 
-      {late.length > 0 && (
-        <div className="rounded-2xl bg-[#fdecec] p-4" role="status">
-          <p className="font-bold text-[#8f0a0f] flex items-center gap-1.5"><AlertTriangle size={17} /> {late.length} {late.length === 1 ? 'corrida atrasada' : 'corridas atrasadas'}</p>
+      {noOp && <p className="rounded-xl bg-white text-[#444] text-sm p-4">Para ver as lojas ao vivo, os prazos e as entregas recentes, rode o arquivo <b>supabase-central-operacao.sql</b> no SQL Editor do Supabase.</p>}
+
+      <Situation reasons={reasons}>
+        {late.length > 0 && (
           <ul className="mt-2 flex flex-wrap gap-2">
             {late.map(r => (
               <li key={r.id}><button onClick={() => setRunId(r.id)} className="min-h-10 px-3 rounded-xl bg-white text-left text-[13px] text-[#1a1a1a]"><b>#{r.order_number}</b> {r.store_name} · {STAGE[r.status].toLowerCase()} há {mins(ago(stage(r)))}</button></li>
             ))}
           </ul>
+        )}
+      </Situation>
+
+      {op && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Kpi label="Entregadores online" value={String(online)} of={`de ${live.couriers.length}`} note={`${plural(free, 'livre', 'livres')}, ${live.couriers.filter(c => c.run).length} em corrida`} />
+          <Kpi label="Lojas abertas" value={String(openStores.length)} of={`de ${op.stores.length}`} note={`${op.stores.filter(s => s.pending + s.preparing + s.on_route > 0).length} com pedido agora`} />
+          <Kpi label="Entregas no prazo hoje" value={onTime == null ? '–' : `${onTime}%`} color={onTime == null ? undefined : onTime >= sla!.targets.goal ? '#1b7a3a' : '#b4080e'} note={total?.n ? `${total.ok} de ${total.n}, meta ${sla!.targets.goal}%` : 'Nenhuma entrega ainda'} />
+          <Kpi label="Tempo médio do pedido" value={total?.avg == null ? '–' : mins(total.avg)} note={diff == null ? 'Do pedido à entrega' : diff === 0 ? 'Igual a ontem' : `${mins(Math.abs(diff))} ${diff < 0 ? 'a menos' : 'a mais'} que ontem`} />
         </div>
       )}
 
@@ -315,14 +389,29 @@ export function LogisticsLive() {
           <Suspense fallback={<div className="skeleton h-72 xl:h-[520px] rounded-2xl" />}>
             <FleetMap pins={pins} selected={sel} onSelect={setSel} className="h-72 xl:h-[520px]" />
           </Suspense>
+          {op && (
+            <ul aria-label="Legenda do mapa" className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#555]">
+              {([['Entregador livre', STATE.free.color, false], ['Em corrida', STATE.run.color, false], ['Sem sinal', STATE.nosignal.color, false], ['Loja aberta', '#ffd000', true], ['Loja com atraso', '#d90b12', true], ['Loja fechada', '#b9b5ab', true]] as const).map(([l, c, sq]) => (
+                <li key={l} className="flex items-center gap-1.5"><span className={`w-3 h-3 ${sq ? 'rounded-[3px]' : 'rounded-full'}`} style={{ background: c }} />{l}</li>
+              ))}
+            </ul>
+          )}
           <p className="text-[13px] text-[#555]">
-            Hoje: <b>{live.today.delivered}</b> {live.today.delivered === 1 ? 'entrega concluída' : 'entregas concluídas'}, <b>{live.today.cancelled}</b> {live.today.cancelled === 1 ? 'cancelada' : 'canceladas'}
+            Frota PaPum hoje: <b>{live.today.delivered}</b> {live.today.delivered === 1 ? 'entrega concluída' : 'entregas concluídas'}, <b>{live.today.cancelled}</b> {live.today.cancelled === 1 ? 'cancelada' : 'canceladas'}
             {live.today.total_min != null && <>, em média <b>{mins(live.today.total_min)}</b> do chamado à entrega</>}.
           </p>
         </div>
 
-        <section aria-label="Entregadores" className="space-y-3">
+        <section aria-label="Entregadores e lojas" id="lista-operacao" className="space-y-3 scroll-mt-32">
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+            {op && (
+              <div className="grid grid-cols-2 border-b border-gray-100">
+                {([['couriers', 'Entregadores'], ['stores', 'Lojas']] as const).map(([k, l]) => (
+                  <button key={k} onClick={() => setSide(k)} aria-pressed={side === k} className={`h-12 text-sm font-bold border-b-[3px] ${side === k ? 'border-[#d90b12] text-[#1a1a1a]' : 'border-transparent text-[#5f5b52]'}`}>{l}</button>
+                ))}
+              </div>
+            )}
+            {op && side === 'stores' ? <StoreList stores={op.stores} targets={op.targets} now={now} selected={sel} onSelect={setSel} /> : <>
             <div className="grid grid-cols-4 border-b border-gray-100">
               {(['free', 'run', 'nosignal', 'offline'] as State[]).map(s => (
                 <button key={s} onClick={() => setFilter(f => f === s ? 'all' : s)} aria-pressed={filter === s}
@@ -353,8 +442,9 @@ export function LogisticsLive() {
                 );
               })}
             </ul>
+            </>}
           </div>
-          <Message couriers={live.couriers} stateOf={stateOf} />
+          {(side === 'couriers' || !op) && <Message couriers={live.couriers} stateOf={stateOf} open={msg} setOpen={setMsg} />}
         </section>
       </div>
 
@@ -396,6 +486,8 @@ export function LogisticsLive() {
           })}
         </div>
       </section>
+
+      {op && <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-2 gap-5 items-start"><SlaPanel /><RecentPanel /></div>}
 
       {run && <RunPanel key={run.id} run={run} live={live} stateOf={stateOf} late={lateBy(run)} onClose={() => setRunId(null)} onDone={() => void load()} />}
     </div>

@@ -13,7 +13,7 @@ const icon = (p: FleetPin, on: boolean) => {
   });
 };
 
-/** Mapa da frota: todos os entregadores online e as lojas com corrida em andamento. */
+/** Mapa da frota: todos os entregadores online e as lojas. */
 export default function FleetMap({ pins, selected, onSelect, className = '' }: { pins: FleetPin[]; selected: string | null; onSelect: (id: string) => void; className?: string }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -42,7 +42,7 @@ export default function FleetMap({ pins, selected, onSelect, className = '' }: {
       let mk = marks.current.get(p.id);
       if (!mk) {
         mk = L.marker([p.lat, p.lng], { keyboard: false }).addTo(m);
-        if (p.kind === 'courier') mk.on('click', () => select.current(p.id));
+        mk.on('click', () => select.current(p.id));
         mk.bindTooltip('', { direction: 'top', offset: [0, -16] });
         marks.current.set(p.id, mk);
       }

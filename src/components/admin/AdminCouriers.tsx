@@ -53,35 +53,38 @@ function Doc({ path, label }: { path: string | null; label: string }) {
 
 /** Minutos em cada etapa até a corrida ser considerada atrasada. */
 function AlertSettings() {
-  const KEYS = [['courier_alert_search_min', 'Sem ninguém aceitar'], ['courier_alert_pickup_min', 'Até retirar na loja'], ['courier_alert_route_min', 'Da loja ao cliente']] as const;
+  const ALL = [['courier_alert_search_min', 'Sem ninguém aceitar (min)'], ['courier_alert_pickup_min', 'Até retirar na loja (min)'], ['courier_alert_route_min', 'Da loja ao cliente (min)'], ['sla_store_accept_min', 'Loja aceitar o pedido (min)'], ['sla_goal_pct', 'Meta no prazo (%)']] as const;
   const [v, setV] = useState<Record<string, string> | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    supabase.from('app_settings').select('key, value').in('key', KEYS.map(k => k[0])).then(({ data }) =>
+    supabase.from('app_settings').select('key, value').in('key', ALL.map(k => k[0])).then(({ data }) =>
       setV(Object.fromEntries(((data as { key: string; value: string }[]) ?? []).map(r => [r.key, r.value]))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!v || !Object.keys(v).length) return null; // SQL da central ainda não rodado
+  const KEYS = ALL.filter(([k]) => k in v);
   async function save() {
-    if (KEYS.some(([k]) => !/^\d{1,3}$/.test(v![k] ?? ''))) { toast.error('Use minutos inteiros, de 0 a 999.'); return; }
+    if (KEYS.some(([k]) => !/^\d{1,3}$/.test(v![k] ?? ''))) { toast.error('Use números inteiros, de 0 a 999.'); return; }
+    if (v!.sla_goal_pct && !(Number(v!.sla_goal_pct) >= 1 && Number(v!.sla_goal_pct) <= 100)) { toast.error('A meta precisa ser de 1 a 100%.'); return; }
+    if (v!.sla_store_accept_min && Number(v!.sla_store_accept_min) < 1) { toast.error('O tempo para a loja aceitar precisa ser de pelo menos 1 minuto.'); return; }
     setBusy(true);
     const now = new Date().toISOString();
     const { error } = await supabase.from('app_settings').upsert(KEYS.map(([k]) => ({ key: k, value: v![k], updated_at: now })));
     setBusy(false);
-    if (error) toast.error(translateError(error)); else toast.success('Avisos de atraso salvos.');
+    if (error) toast.error(translateError(error)); else toast.success('Prazos salvos.');
   }
   return (
     <div className="bg-white rounded-2xl shadow-sm p-5">
-      <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2"><AlertTriangle size={16} className="text-[#e8590c]" /> Avisos de atraso</h3>
-      <p className="text-[13px] text-[#555] mt-1 mb-3">Depois desses minutos a corrida fica vermelha no painel e você recebe uma notificação. 0 desliga o aviso.</p>
+      <h3 className="font-bold text-[#1a1a1a] flex items-center gap-2"><AlertTriangle size={16} className="text-[#e8590c]" /> Prazos e avisos de atraso</h3>
+      <p className="text-[13px] text-[#555] mt-1 mb-3">Depois desses minutos a corrida fica vermelha no painel e você recebe uma notificação. Nos três primeiros, 0 desliga o aviso. Os mesmos minutos valem como meta nos prazos (SLA).</p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {KEYS.map(([k, l]) => (
-          <label key={k} className="text-xs font-semibold text-[#555]">{l} (min)
+          <label key={k} className="text-xs font-semibold text-[#555]">{l}
             <input value={v[k] ?? ''} onChange={e => setV(p => ({ ...p, [k]: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" className="mt-1 w-full h-10 px-3 rounded-xl border border-gray-300 text-sm text-[#1a1a1a]" />
           </label>
         ))}
       </div>
-      <button onClick={() => void save()} disabled={busy} className="mt-3 h-10 px-4 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:opacity-50">Salvar avisos</button>
+      <button onClick={() => void save()} disabled={busy} className="mt-3 h-10 px-4 rounded-xl bg-[#d90b12] text-white text-sm font-bold disabled:opacity-50">Salvar prazos</button>
     </div>
   );
 }
@@ -221,7 +224,7 @@ export function AdminCouriers() {
 
   return (
     <div className="space-y-5">
-      <nav aria-label="Entregadores" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-[#ddd8cc]">
+      <nav aria-label="Operação" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-[#ddd8cc]">
         {SECTIONS.map(([k, l]) => (
           <button key={k} onClick={() => setSec(k)} aria-current={sec === k ? 'page' : undefined}
             className={`shrink-0 h-11 px-3.5 text-sm font-bold border-b-[3px] ${sec === k ? 'border-[#d90b12] text-[#1a1a1a]' : 'border-transparent text-[#5f5b52] hover:text-[#1a1a1a]'}`}>
