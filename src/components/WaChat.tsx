@@ -3,12 +3,13 @@ import { ArrowLeft, Bot, Hand, ImageIcon, Loader2, MapPin, MessageCircle, Phone,
 import { toast } from 'sonner';
 import { supabase, invokeFunction } from '../lib/supabase';
 import { todayMenuPhoto } from './MenuPhotos';
+import { ChatPhoto, PhotoViewer } from './ChatPhoto';
 import { translateError } from '../lib/errorMessages';
 import { isPaused, isWaiting, type Conversation, type WaInbox } from '../helpers/waInbox';
 
 /* Peças das conversas do WhatsApp, usadas na tela cheia (/conversas) e na janela flutuante. */
 
-interface Message { id: string; author: 'customer' | 'bot' | 'store' | 'phone'; body: string; status: string | null; created_at: string }
+interface Message { id: string; author: 'customer' | 'bot' | 'store' | 'phone'; body: string; media?: string | null; status: string | null; created_at: string }
 interface Customer {
   orders: number; spent: number; name: string | null; address: string | null;
   recent: { id: string; order_number: number; status: string; total: number; created_at: string }[];
@@ -16,6 +17,7 @@ interface Customer {
 type Filter = 'todas' | 'esperando' | 'novas';
 
 const POLL = 5000;
+let hasMedia = true; // sem o SQL das fotos, a conversa continua só com texto
 const AUTHOR: Record<string, string> = { bot: 'Robô', store: 'Você', phone: 'Você, pelo celular' };
 const ORDER_STATUS: Record<string, string> = { pending: 'Novo', preparing: 'Em preparo', ready: 'Saiu para entrega', delivered: 'Entregue', cancelled: 'Cancelado' };
 const brl = (n: number) => `R$ ${Number(n).toFixed(2).replace('.', ',')}`;
@@ -114,6 +116,7 @@ export function WaThread({ c, storeId, botOn, floating, onBack, onChanged }: {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [menuPhoto, setMenuPhoto] = useState<string | null>(null); // prévia da foto do cardápio, antes de enviar
+  const [viewMenu, setViewMenu] = useState(false);
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [info, setInfo] = useState<Customer | null>(null);
   const [showInfo, setShowInfo] = useState(false); // em tela larga fica sempre ao lado
@@ -121,9 +124,11 @@ export function WaThread({ c, storeId, botOn, floating, onBack, onChanged }: {
   const input = useRef<HTMLTextAreaElement>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('wa_messages').select('id, author, body, status, created_at')
+    const read = () => supabase.from('wa_messages').select(`id, author, body, status, created_at${hasMedia ? ', media' : ''}`)
       .eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(200);
-    if (!error) setMsgs(((data ?? []) as Message[]).reverse());
+    let { data, error } = await read();
+    if (error?.code === '42703' && hasMedia) { hasMedia = false; ({ data, error } = await read()); }
+    if (!error) setMsgs(((data ?? []) as unknown as Message[]).reverse());
   }, [c.id]);
   useEffect(() => {
     void load();
@@ -138,8 +143,9 @@ export function WaThread({ c, storeId, botOn, floating, onBack, onChanged }: {
     if (c.unread > 0 && document.visibilityState === 'visible') void supabase.rpc('wa_mark_read', { p_conversation: c.id }).then(() => onChanged());
     // msgs: se a aba estava escondida, marca como lida quando ela volta e atualiza.
   }, [c.id, c.unread, msgs, onChanged]);
-  const lastId = msgs?.at(-1)?.id;
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [lastId]);
+  const last = msgs?.at(-1);
+  const lastKey = last && `${last.id}${last.media ? ' foto' : ''}`; // a foto chega um pouco depois da mensagem
+  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [lastKey]);
 
   const paused = isPaused(c);
   const expired = !c.last_customer_at || Date.now() - new Date(c.last_customer_at).getTime() > 24 * 3600 * 1000;
@@ -210,12 +216,14 @@ export function WaThread({ c, storeId, botOn, floating, onBack, onChanged }: {
         <div ref={box} className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-2 bg-[#f7f5f0]">
           {!msgs ? <Loader2 className="animate-spin text-[#d90b12] mx-auto" /> : msgs.map((m, i) => {
             const mine = m.author !== 'customer';
+            const body = m.media ? m.body.replace(/^\[(imagem|documento)\]\s*/, '') : m.body;
             return (
               <div key={m.id}>
                 {(i === 0 || !sameDay(msgs[i - 1].created_at, m.created_at)) && <p className="text-center text-[11px] font-semibold text-[#666] py-2">{dayLabel(m.created_at)}</p>}
                 <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[82%] rounded-2xl px-3.5 py-2 ${!mine ? 'bg-white text-[#1a1a1a] rounded-bl-md' : m.author === 'bot' ? 'bg-[#fff3cc] text-[#3d2900] rounded-br-md' : 'bg-[#d90b12] text-white rounded-br-md'}`}>
-                    <p className="text-sm whitespace-pre-wrap break-words">{m.body}</p>
+                    {m.media && <ChatPhoto media={m.media} label={mine ? 'Foto enviada pela loja' : `Foto de ${title(c)}`} />}
+                    {body && <p className="text-sm whitespace-pre-wrap break-words">{body}</p>}
                     <p className={`text-[11px] mt-0.5 text-right ${!mine ? 'text-[#666]' : m.author === 'bot' ? 'text-[#6b4e00]' : 'text-white/90'}`}>
                       {mine && `${AUTHOR[m.author]} · `}{time(m.created_at)}{m.status === 'failed' ? ' · não entregue' : mine && m.status === 'read' ? ' · lida' : ''}
                     </p>
@@ -229,7 +237,8 @@ export function WaThread({ c, storeId, botOn, floating, onBack, onChanged }: {
           <div className="shrink-0 border-t border-gray-100 safe-pb">
             {menuPhoto && (
               <div className="mx-3 mt-2.5 p-2.5 rounded-2xl bg-[#f7f5f0] flex gap-3" role="group" aria-label="Enviar foto do cardápio">
-                <a href={menuPhoto} target="_blank" rel="noreferrer" aria-label="Ver a foto inteira" className="shrink-0"><img src={menuPhoto} alt="Cardápio de hoje" className="w-20 h-28 object-cover rounded-xl" /></a>
+                <button type="button" onClick={() => setViewMenu(true)} aria-label="Ver a foto inteira" className="shrink-0 cursor-zoom-in"><img src={menuPhoto} alt="Cardápio de hoje" className="w-20 h-28 object-cover rounded-xl" /></button>
+                {viewMenu && <PhotoViewer url={menuPhoto} label="Cardápio de hoje" onClose={() => setViewMenu(false)} />}
                 <div className="flex-1 min-w-0 flex flex-col">
                   <p className="text-sm font-bold text-[#1a1a1a]">Enviar o cardápio de hoje?</p>
                   <p className="text-xs text-[#666] mt-0.5">Vai a foto com o link para o cliente fazer o pedido.</p>

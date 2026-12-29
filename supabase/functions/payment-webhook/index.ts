@@ -14,7 +14,7 @@ const statusMap: Record<string, string> = {
   charged_back: 'cancelled',
 };
 
-type MpPayment = { status: string; external_reference?: string; transaction_amount?: number };
+type MpPayment = { status: string; external_reference?: string; transaction_amount?: number; payment_method_id?: string; payment_type_id?: string };
 
 async function fetchPayment(id: string, token: string): Promise<MpPayment | null> {
   if (!token) return null;
@@ -32,6 +32,15 @@ async function adminToken(db: SupabaseClient) {
 async function restaurantToken(db: SupabaseClient, restaurantId: string) {
   const { data } = await db.from('restaurant_secrets').select('mp_access_token').eq('restaurant_id', restaurantId).maybeSingle();
   return data?.mp_access_token?.trim() ?? '';
+}
+
+// A forma realmente paga: o cliente pode escolher cartão no carrinho e, na tela
+// de pagamento, trocar para o Pix (ou o contrário). É o que sai na comanda.
+function paidWith(p: MpPayment): { payment_method?: string } {
+  if (p.payment_method_id === 'pix' || p.payment_type_id === 'bank_transfer') return { payment_method: 'pix' };
+  if (p.payment_type_id === 'debit_card') return { payment_method: 'debit_card' };
+  if (p.payment_type_id === 'credit_card' || p.payment_type_id === 'prepaid_card') return { payment_method: 'credit_card' };
+  return {}; // outro tipo: mantém o que o cliente escolheu
 }
 
 Deno.serve(async (req) => {
@@ -208,7 +217,7 @@ Deno.serve(async (req) => {
     // status, sem trocar qual é o pagamento atual do pedido.
     const changes = newStatus === 'awaiting_payment'
       ? { payment_status: mpStatus }
-      : { status: newStatus, payment_status: mpStatus, payment_id: id };
+      : { status: newStatus, payment_status: mpStatus, payment_id: id, ...(newStatus === 'pending' ? paidWith(payment) : {}) };
     const { error } = await db
       .from('orders')
       .update(changes)

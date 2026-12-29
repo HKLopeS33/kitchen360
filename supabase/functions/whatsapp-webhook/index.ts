@@ -645,6 +645,55 @@ async function transcribe(mediaId: string, token: string): Promise<string> {
   return String(out.text ?? '').trim().slice(0, 4000);
 }
 
+const BUCKET = 'conversas', MAX_PHOTO = 8 * 1024 * 1024, KEEP_DAYS = 90;
+const PHOTO_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/** Código da foto na Meta: imagem comum ou imagem mandada como documento. '' se não for foto. */
+// deno-lint-ignore no-explicit-any
+function photoId(m: any): string {
+  const id = m.type === 'image' ? m.image?.id : m.type === 'document' && PHOTO_EXT[m.document?.mime_type] ? m.document?.id : '';
+  return /^\d+$/.test(String(id ?? '')) ? String(id) : '';
+}
+
+/** Guarda a foto na pasta privada da loja, para aparecer na conversa. Se falhar, a mensagem fica como "[imagem]". */
+async function keepPhoto(db: SupabaseClient, restaurantId: string, messageId: string, mediaId: string) {
+  const { data: secret } = await db.from('whatsapp_bot_secrets').select('access_token').eq('restaurant_id', restaurantId).maybeSingle();
+  if (!secret?.access_token) return;
+  const auth = { headers: { Authorization: `Bearer ${secret.access_token}` } };
+  const info = await fetch(`https://graph.facebook.com/${VERSION}/${mediaId}`, { ...auth, signal: AbortSignal.timeout(10_000) });
+  const media = await info.json().catch(() => ({}));
+  if (!info.ok || !media.url) { console.error('foto: a Meta não deu o endereço', info.status, JSON.stringify(media?.error ?? {}).slice(0, 300)); return; }
+  const type = String(media.mime_type ?? '').split(';')[0].trim();
+  if (!PHOTO_EXT[type] || Number(media.file_size) > MAX_PHOTO) { console.error('foto não aceita:', type, media.file_size); return; }
+  const file = await fetch(media.url, { ...auth, signal: AbortSignal.timeout(20_000) });
+  if (!file.ok) { console.error('foto: não baixou', file.status); return; }
+  const bytes = await file.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > MAX_PHOTO) return;
+
+  const day = new Date().toISOString().slice(0, 10), store = db.storage.from(BUCKET);
+  const { data: days } = await store.list(restaurantId, { limit: 1000 });
+  const path = `${restaurantId}/${day}/${messageId}.${PHOTO_EXT[type]}`;
+  const { error } = await store.upload(path, bytes, { contentType: type, upsert: true });
+  if (error) { console.error('foto não guardada:', error.message); return; }
+  const { error: linkErr } = await db.from('wa_messages').update({ media: path }).eq('id', messageId);
+  if (linkErr) { console.error('foto sem ligação com a mensagem:', linkErr.message); await store.remove([path]); return; }
+  // Primeira foto do dia: apaga as antigas de todas as lojas, como já acontece com as mensagens (LGPD).
+  if (!days?.some(d => d.name === day)) await dropOldPhotos(db);
+}
+
+async function dropOldPhotos(db: SupabaseClient) {
+  const store = db.storage.from(BUCKET), limit = new Date(Date.now() - KEEP_DAYS * 86400_000).toISOString().slice(0, 10);
+  const { data: shops } = await store.list('', { limit: 1000 });
+  for (const s of shops ?? []) {
+    const { data: days } = await store.list(s.name, { limit: 1000 });
+    for (const d of days ?? []) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.name) || d.name >= limit) continue;
+      const { data: files } = await store.list(`${s.name}/${d.name}`, { limit: 1000 });
+      if (files?.length) await store.remove(files.map(f => `${s.name}/${d.name}/${f.name}`));
+    }
+  }
+}
+
 /** Troca "[áudio]" pelo que o cliente falou, para o robô e para o painel da loja. */
 async function hear(db: SupabaseClient, restaurantId: string, conversation: string, messageId: string, mediaId: string) {
   let text = '';
@@ -771,7 +820,10 @@ async function handle(db: SupabaseClient, payload: any): Promise<Promise<unknown
         p_author: echoes ? 'phone' : 'customer', p_kind: m.type, p_body: readText(m),
       });
       if (error) { console.error('mensagem não guardada:', error); continue; }
-      if (echoes || !logged?.message) continue;
+      if (!logged?.message) continue;
+      const photo = photoId(m);
+      if (photo) jobs.push(keepPhoto(db, bot.restaurant_id, logged.message, photo).catch(e => console.error('foto falhou:', (e as Error)?.name ?? 'erro')));
+      if (echoes) continue;
       const answer = () => reply(db, bot.restaurant_id, logged.conversation, logged.message);
       const audio = OPENAI_KEY && bot.enabled && m.type === 'audio' && /^\d+$/.test(String(m.audio?.id ?? '')) ? String(m.audio.id) : '';
       jobs.push((audio ? hear(db, bot.restaurant_id, logged.conversation, logged.message, audio).then(answer) : answer()).catch(e => console.error('resposta falhou:', e)));

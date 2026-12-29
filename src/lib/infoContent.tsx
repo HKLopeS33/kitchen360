@@ -53,7 +53,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
           <Li><strong>Estabelecimentos parceiros</strong> — recebem nome, endereço de entrega, telefone e itens do pedido para realizar a entrega;</Li>
           <Li><strong>Mercado Pago</strong> — processa os pagamentos de forma segura e independente;</Li>
           <Li><strong>Supabase</strong> — nosso provedor de banco de dados e autenticação, responsável pelo armazenamento seguro das informações;</Li>
-          <Li><strong>Meta (WhatsApp) e Anthropic</strong> — só quando você conversa pelo WhatsApp com uma loja que usa o nosso atendente virtual. A Meta transporta as mensagens, e a Anthropic fornece a inteligência artificial que prepara as respostas. Guardamos essas conversas por até 90 dias, visíveis para a loja.</Li>
+          <Li><strong>Meta (WhatsApp) e Anthropic</strong> — só quando você conversa pelo WhatsApp com uma loja que usa o nosso atendente virtual. A Meta transporta as mensagens, e a Anthropic fornece a inteligência artificial que prepara as respostas. Guardamos essas conversas e as fotos enviadas nelas por até 90 dias, visíveis para a loja.</Li>
         </ul>
         <P>Nunca vendemos seus dados pessoais a terceiros.</P>
 

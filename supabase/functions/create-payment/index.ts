@@ -369,13 +369,13 @@ Deno.serve(async (req) => {
       if (result.paymentId && result.status === 'approved' && result.amount + 0.01 >= Number(order.total)) {
         // Resposta veio direto do MP com o token do restaurante: pode liberar já.
         await supabase.from('orders')
-          .update({ status: 'pending', payment_status: 'approved', payment_id: result.paymentId, platform_fee: applicationFee })
+          .update({ status: 'pending', payment_status: 'approved', payment_method: paymentMethod, payment_id: result.paymentId, platform_fee: applicationFee })
           .eq('id', order.id)
           .eq('status', 'awaiting_payment');
       } else if (result.paymentId && (result.status === 'in_process' || result.status === 'pending')) {
         // Em análise: a confirmação chega pelo webhook.
         await supabase.from('orders')
-          .update({ payment_status: result.status, payment_id: result.paymentId, platform_fee: applicationFee })
+          .update({ payment_status: result.status, payment_method: paymentMethod, payment_id: result.paymentId, platform_fee: applicationFee })
           .eq('id', order.id)
           .eq('status', 'awaiting_payment');
       }
