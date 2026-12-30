@@ -2,17 +2,25 @@ import { createContext, useContext, useState, useEffect, useRef, type ReactNode 
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import { supabase, hasStoredSession, type Profile, type UserRole } from '../lib/supabase';
 import { forgetAutoLogin, offerSaveLogin } from './savedLogin';
+import { setTrackUser } from './track';
 import { detachPushFromUser, syncPushSubscription } from './webPush';
 
 interface AuthContextType {
   user: Profile | null;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, role: UserRole, address?: string) => Promise<void>;
+  /** Pedido sem cadastro: só nome e WhatsApp. */
+  startGuest: (name: string, phone: string) => Promise<Profile>;
+  /** Quem pediu sem cadastro cria e-mail e senha e continua com os mesmos pedidos. */
+  saveGuest: (email: string, password: string, extra?: { name?: string; address?: string }) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: { name?: string; address?: string; phone?: string; city?: string; state?: string }) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   isLoading: boolean;
 }
+
+/** Pediu sem cadastro: tem sessão neste aparelho, mas não tem e-mail nem senha. */
+export const isGuest = (u: Pick<Profile, 'email' | 'role'> | null | undefined) => !!u && u.role === 'client' && !u.email;
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -150,7 +158,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(error.message);
   };
 
+  const startGuest = async (name: string, phone: string) => {
+    const { data, error } = await supabase.auth.signInAnonymously({ options: { data: { name, phone, role: 'client', ...savedCity() } } });
+    if (error || !data.user) {
+      throw new Error(error && isAuthRetryableFetchError(error) ? 'Sem conexão com o servidor. Confira a internet e tente de novo.'
+        : error?.status === 429 ? 'Muitos pedidos sem cadastro ao mesmo tempo. Tente de novo em alguns minutos ou entre na sua conta.'
+        : 'Não foi possível continuar sem cadastro agora. Entre ou crie sua conta para pedir.');
+    }
+    const profile = await fetchProfile(data.user.id);
+    if (!profile) throw new Error('Não foi possível preparar o pedido. Tente de novo.');
+    if (mounted.current) setUser(profile);
+    return profile;
+  };
+
+  const saveGuest = async (email: string, password: string, extra: { name?: string; address?: string } = {}) => {
+    if (!user) throw new Error('Não autenticado');
+    const { error } = await supabase.auth.updateUser({ email, password });
+    if (error) throw new Error(error.message);
+    await supabase.auth.refreshSession().catch(() => null);
+    const changes = Object.fromEntries(Object.entries(extra).filter(([, v]) => v?.trim()));
+    if (Object.keys(changes).length) await supabase.from('profiles').update(changes).eq('id', user.id);
+    const profile = await fetchProfile(user.id);
+    if (profile && mounted.current) setUser(profile);
+    offerSaveLogin(email, password);
+  };
+
   const logout = async () => {
+    try { sessionStorage.removeItem('papum-rascunho'); } catch { /* ignore */ } // endereço digitado no carrinho
     await Promise.all([detachPushFromUser(), forgetAutoLogin()]);
     // Só neste aparelho: sair no celular não pode derrubar o computador da loja.
     await supabase.auth.signOut({ scope: 'local' });
@@ -176,10 +210,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Liga as notificações push deste aparelho a quem está logado.
   const userId = user?.id;
+  useEffect(() => { setTrackUser(user); }, [user]);
   useEffect(() => { if (userId) void syncPushSubscription(); }, [userId]);
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, updateProfile, updatePassword, isLoading }}>
+    <AuthContext.Provider value={{ user, login, register, startGuest, saveGuest, logout, updateProfile, updatePassword, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

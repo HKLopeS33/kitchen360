@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, MapPin, User, LogOut, Mail, Phone, Lock } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '../helpers/useAuth';
+import { useAuth, isGuest } from '../helpers/useAuth';
 import { PhoneAppCard } from '../components/PhoneAppCard';
 import { Button } from '../components/Button';
 
@@ -14,7 +14,9 @@ export function ClientAccount() {
 }
 
 function ClientAccountForm() {
-  const { user, updateProfile, updatePassword, logout } = useAuth();
+  const { user, updateProfile, updatePassword, saveGuest, logout } = useAuth();
+  const guest = isGuest(user);
+  const [newEmail, setNewEmail] = useState('');
   const navigate = useNavigate();
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
@@ -45,8 +47,9 @@ function ClientAccountForm() {
     if (newPassword !== confirmPassword) { toast.error('As senhas não coincidem'); return; }
     setPwLoading(true);
     try {
-      await updatePassword(newPassword);
-      toast.success('Senha alterada com sucesso!');
+      if (guest) await saveGuest(newEmail.trim(), newPassword);
+      else await updatePassword(newPassword);
+      toast.success(guest ? 'Conta criada! Seus pedidos continuam aqui.' : 'Senha alterada com sucesso!');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
@@ -57,6 +60,7 @@ function ClientAccountForm() {
   };
 
   const handleLogout = async () => {
+    if (guest && !confirm('Você pediu sem cadastro. Se sair agora, perde o acesso aos seus pedidos neste aparelho. Sair mesmo assim?')) return;
     await logout();
     navigate('/restaurantes');
   };
@@ -88,7 +92,7 @@ function ClientAccountForm() {
             />
           </div>
 
-          <div>
+          {!guest && <div>
             <label className="flex items-center gap-1.5 text-sm font-semibold text-[#333] mb-1.5">
               <Mail size={14} className="text-[#e8590c]" /> E-mail
             </label>
@@ -97,7 +101,7 @@ function ClientAccountForm() {
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm bg-gray-50 text-[#999] outline-none"
             />
             <p className="text-xs text-[#aaa] mt-1">O e-mail de acesso não pode ser alterado por aqui.</p>
-          </div>
+          </div>}
 
           <div>
             <label className="flex items-center gap-1.5 text-sm font-semibold text-[#333] mb-1.5">
@@ -127,10 +131,20 @@ function ClientAccountForm() {
 
         <form onSubmit={handlePasswordSubmit} className="bg-white rounded-2xl shadow-sm p-5 space-y-4 animate-fade-in-up">
           <h2 className="font-bold text-[#1a1a1a] text-sm flex items-center gap-1.5">
-            <Lock size={14} className="text-[#e8590c]" /> Alterar senha
+            <Lock size={14} className="text-[#e8590c]" /> {guest ? 'Criar minha conta' : 'Alterar senha'}
           </h2>
+          {guest && (
+            <>
+              <p className="text-sm text-[#555]">Você pediu sem cadastro. Crie uma senha para ver seus pedidos em qualquer aparelho.</p>
+              <div>
+                <label htmlFor="guest-email" className="text-sm font-semibold text-[#333] mb-1.5 block">E-mail</label>
+                <input id="guest-email" type="email" required autoComplete="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="seu@email.com"
+                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
+              </div>
+            </>
+          )}
           <div>
-            <label className="text-sm font-semibold text-[#333] mb-1.5 block">Nova senha</label>
+            <label className="text-sm font-semibold text-[#333] mb-1.5 block">{guest ? 'Senha' : 'Nova senha'}</label>
             <input
               type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)}
               placeholder="Mínimo de 6 caracteres"
@@ -138,14 +152,14 @@ function ClientAccountForm() {
             />
           </div>
           <div>
-            <label className="text-sm font-semibold text-[#333] mb-1.5 block">Confirmar nova senha</label>
+            <label className="text-sm font-semibold text-[#333] mb-1.5 block">{guest ? 'Repita a senha' : 'Confirmar nova senha'}</label>
             <input
               type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
-              placeholder="Repita a nova senha"
+              placeholder={guest ? 'Repita a senha' : 'Repita a nova senha'}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
           </div>
-          <Button type="submit" fullWidth loading={pwLoading} variant="secondary">Alterar senha</Button>
+          <Button type="submit" fullWidth loading={pwLoading} variant="secondary">{guest ? 'Criar conta' : 'Alterar senha'}</Button>
         </form>
 
         <button

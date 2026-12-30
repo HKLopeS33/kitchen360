@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Zap, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '../helpers/useAuth';
+import { useAuth, isGuest } from '../helpers/useAuth';
+import { takeReturn } from '../helpers/afterLogin';
+import { trackReason } from '../helpers/track';
 import { AppLoading } from '../components/AppLoading';
 import { savedLogin } from '../helpers/savedLogin';
 import { Button } from '../components/Button';
@@ -18,11 +20,11 @@ export function Login() {
 
   // Se já está logado, redireciona para o lugar certo
   useEffect(() => {
-    if (!isLoading && user) {
+    if (!isLoading && user && !isGuest(user)) {
       navigate(
         user.role === 'admin' ? '/admin'
           : user.role === 'restaurant_owner' ? '/meu-restaurante'
-          : '/restaurantes',
+          : takeReturn(),
         { replace: true }
       );
     }
@@ -49,6 +51,7 @@ export function Login() {
       // O useEffect acima vai redirecionar quando o user carregar
     } catch (err: any) {
       toast.error(err.message || 'Erro ao entrar');
+      trackReason('login_erro', err.message);
       setLoading(false);
     }
   };

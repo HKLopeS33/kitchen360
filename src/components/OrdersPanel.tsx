@@ -135,7 +135,7 @@ function OrderCard({ order, onUpdateStatus, unread, onChat, acceptMinutes, deliv
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#aaa] mb-1">Cliente</p>
             <p className="text-sm text-[#555]">{order.client_name}</p>
-            <p className="text-xs text-[#767676]">{isWhats(order) ? 'Pedido pelo WhatsApp' : order.client_email}</p>
+            <p className="text-xs text-[#767676]">{isWhats(order) ? 'Pedido pelo WhatsApp' : order.client_email || 'Pedido sem cadastro'}</p>
           </div>
 
           {!isPickup(order) && <OwnCourierButton order={order} delivery={delivery} />}

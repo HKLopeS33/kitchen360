@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import logo from '../assets/logo.webp';
 import { supabase } from '../lib/supabase';
-import { useAuth } from '../helpers/useAuth';
+import { useAuth, isGuest } from '../helpers/useAuth';
 import { useCity } from '../helpers/useCity';
 import { translateError } from '../lib/errorMessages';
 import { getPushState, enablePush, type PushState } from '../helpers/webPush';
@@ -19,7 +19,8 @@ const btnRed = 'w-full h-12 rounded-xl bg-[#d90b12] hover:bg-[#b8070d] text-whit
 
 /** App do entregador: drive.papumdelivery.com.br (ou /entregador). */
 export function CourierApp() {
-  const { user, isLoading } = useAuth();
+  const { user: account, isLoading } = useAuth();
+  const user = isGuest(account) ? null : account; // entregador precisa de conta com e-mail
   const [courier, setCourier] = useState<Courier | null | undefined>(undefined);
   const [loadError, setLoadError] = useState(false);
   const userId = user?.id;

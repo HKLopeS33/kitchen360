@@ -1,10 +1,11 @@
 import { Component, type ReactNode } from 'react';
+import { logError } from '../lib/errorLog';
 
 /** Se uma tela quebrar (ex.: versão antiga do app depois de uma atualização), mostra um aviso em vez da tela branca. */
 export class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(err: unknown) { console.error(err); }
+  componentDidCatch(err: any) { console.error(err); logError('tela', err?.message ?? err, err?.stack); }
   render() {
     if (!this.state.failed) return this.props.children;
     return (

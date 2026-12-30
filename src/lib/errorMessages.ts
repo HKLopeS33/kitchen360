@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { logError } from './errorLog';
 
 /*
   Mensagens de erro em português.
@@ -51,7 +52,7 @@ const RULES: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
 
 /** Parece português? (acentos ou palavras comuns) → não mexe. */
 function looksPortuguese(s: string) {
-  return /[ãõçáéíóúâêô]/i.test(s) || /\b(não|para|seu|sua|tente|erro|pedido|senha|conta|loja)\b/i.test(s);
+  return /[ãõçáéíóúâêô]/i.test(s) || /\b(não|para|seu|sua|tente|erro|pedido|senha|conta|loja|informe|confira|escolha|digite|preencha|selecione|coloque|envie|toque|entre|espere|este|esta|esse|essa|uma|um|da|das|dos|na|nas|nos|que|foi|sem|pelo|pela|valor|item|itens|cupom|entrega|pix|de|precisa|nenhum|nenhuma|aceite|tire|escreva|salve|rode)\b/i.test(s);
 }
 
 export function translateError(input: unknown, fallback = 'Algo deu errado. Tente de novo.'): string {
@@ -75,6 +76,12 @@ export function installErrorTranslation() {
   if (installed) return;
   installed = true;
   const original = toast.error;
-  (toast as any).error = (message: any, data?: any) =>
-    original(typeof message === 'string' ? translateError(message) : message, data);
+  (toast as any).error = (message: any, data?: any) => {
+    if (typeof message !== 'string') return original(message, data);
+    const shown = translateError(message);
+    // Mensagem que veio em inglês = falha técnica; em português = aviso do próprio app.
+    const own = shown === message.trim();
+    logError(own ? 'aviso' : 'erro', shown, own ? undefined : message);
+    return original(shown, data);
+  };
 }

@@ -20,14 +20,15 @@ export function useSavedAddresses(userId: string | null | undefined) {
     });
   }, [userId]);
 
-  const persist = useCallback((next: SavedAddress[]) => {
-    if (!userId) return;
+  const persist = useCallback((next: SavedAddress[], uid = userId) => {
+    if (!uid) return;
     setList(next);
-    localStorage.setItem(key(userId), JSON.stringify(next));
-    supabase.from('profiles').update({ saved_addresses: next }).eq('id', userId).then(() => {});
+    localStorage.setItem(key(uid), JSON.stringify(next));
+    supabase.from('profiles').update({ saved_addresses: next }).eq('id', uid).then(() => {});
   }, [userId]);
 
-  const save = (a: SavedAddress) => persist([a, ...list.filter(x => x.label.toLowerCase() !== a.label.toLowerCase())].slice(0, 5));
+  /** uid: quem acabou de ser criado no pedido sem cadastro (ainda não chegou nesta tela). */
+  const save = (a: SavedAddress, uid?: string) => persist([a, ...list.filter(x => x.label.toLowerCase() !== a.label.toLowerCase())].slice(0, 5), uid);
   const remove = (label: string) => persist(list.filter(x => x.label !== label));
   return { list, save, remove };
 }

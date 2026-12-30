@@ -9,7 +9,7 @@ import { OrderReview } from '../components/OrderReview';
 import { OrderChat, chatOpen } from '../components/OrderChat';
 import { orderDiscount } from '../helpers/orderKind';
 import { useUnreadChats } from '../helpers/useOrderChat';
-import { useAuth } from '../helpers/useAuth';
+import { useAuth, isGuest } from '../helpers/useAuth';
 import { CourierTracking } from '../components/CourierTracking';
 import { CashBox } from '../components/Cash';
 import { isCash, isCardOnDelivery, paysOnDelivery } from '../helpers/orderKind';
@@ -115,6 +115,12 @@ export function OrderTracking() {
         </div>
 
         {!cancelled && <CourierTracking orderId={order.id} restaurantId={order.restaurant_id} />}
+
+        {isGuest(user) && (
+          <Link to="/meus-dados" className="block rounded-2xl bg-[#fff7dc] border border-[#f1dc9b] p-4 text-sm text-[#5c4300]">
+            <b className="text-[#1a1a1a]">Acompanhe por este aparelho.</b> Você pediu sem cadastro. Para ver seus pedidos em outro celular, <span className="font-bold text-[#d90b12] underline">crie sua conta</span>.
+          </Link>
+        )}
 
         {/* Linha do tempo */}
         {cancelled ? (

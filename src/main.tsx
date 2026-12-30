@@ -5,12 +5,14 @@ import { App as CapApp } from '@capacitor/app'
 import './index.css'
 import App from './App.tsx'
 import { installErrorTranslation } from './lib/errorMessages'
+import { installErrorLog } from './lib/errorLog'
 import { desktop } from './helpers/desktop'
 import { keepDesktopUpdated } from './helpers/desktopUpdate'
 import { reloadNow, reloadWait } from './helpers/reloadOnce'
 
 // Todas as mensagens de erro (toast) em português.
 installErrorTranslation()
+installErrorLog()
 
 // O app Android (Capacitor) carrega sempre a versão ao vivo do site (server.url),
 // então não há motivo para o Service Worker do PWA cachear conteúdo aqui dentro —

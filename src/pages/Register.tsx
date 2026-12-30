@@ -3,13 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Zap, Eye, EyeOff, User, UtensilsCrossed, Gift, LifeBuoy, Bot, Check, Smartphone, BarChart3 } from 'lucide-react';
 import { saveStoreWishes } from '../components/StoreRequests';
 import { toast } from 'sonner';
-import { useAuth } from '../helpers/useAuth';
+import { useAuth, isGuest } from '../helpers/useAuth';
+import { takeReturn } from '../helpers/afterLogin';
+import { trackReason } from '../helpers/track';
+import { translateError } from '../lib/errorMessages';
 import { Button } from '../components/Button';
 import type { UserRole } from '../lib/supabase';
 import logo from '../assets/logo.webp';
 
 export function Register() {
-  const { register, user, isLoading } = useAuth();
+  const { register, saveGuest, user, isLoading } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -25,8 +28,8 @@ export function Register() {
 
   // Quando o perfil carregar após o cadastro, redireciona para o lugar certo
   useEffect(() => {
-    if (!isLoading && user && pendingRole) {
-      navigate(pendingRole === 'restaurant_owner' ? '/meu-restaurante' : '/restaurantes');
+    if (!isLoading && user && !isGuest(user) && pendingRole) {
+      navigate(pendingRole === 'restaurant_owner' ? '/meu-restaurante' : takeReturn());
     }
   }, [user, isLoading, pendingRole, navigate]);
 
@@ -35,12 +38,15 @@ export function Register() {
     if (password.length < 6) { toast.error('Senha deve ter pelo menos 6 caracteres'); return; }
     setLoading(true);
     try {
-      await register(name, email, password, role, role === 'client' ? address.trim() : undefined);
+      // Já pediu sem cadastro neste aparelho: a conta nova fica com esses pedidos.
+      if (role === 'client' && isGuest(user)) await saveGuest(email, password, { name: name.trim(), address: address.trim() });
+      else await register(name, email, password, role, role === 'client' ? address.trim() : undefined);
       if (isStore) saveStoreWishes({ menuHelp, chatbot });
       setPendingRole(role);
       toast.success('Conta criada com sucesso!');
     } catch (err: any) {
       toast.error(err.message || 'Erro ao criar conta');
+      trackReason('cadastro_erro', translateError(err));
       setLoading(false);
     }
   };

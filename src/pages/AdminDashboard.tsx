@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LogOut, CheckCircle2, Banknote, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox, Wallet, Bike } from 'lucide-react';
+import { LogOut, CheckCircle2, Banknote, Ban, RotateCcw, Pencil, Check, X, Clock, Store, CreditCard, Eye, EyeOff, Zap, LayoutDashboard, Star, Settings, Ticket, Inbox, Wallet, Bike, Filter } from 'lucide-react';
+import { AdminFunnel } from '../components/admin/AdminFunnel';
 import { AdminRevenue } from '../components/admin/AdminRevenue';
 import { AdminRequests } from '../components/StoreRequests';
 import { ChatbotAdmin } from '../components/admin/ChatbotAdmin';
@@ -21,7 +22,7 @@ import { AdminCouriers } from '../components/admin/AdminCouriers';
 import { RatingBadge } from '../components/Stars';
 import { isFeatured } from '../helpers/useReviews';
 
-type AdminTab = 'visao' | 'receita' | 'lojas' | 'avaliacoes' | 'cupons' | 'solicitacoes' | 'entregadores' | 'ajustes';
+type AdminTab = 'visao' | 'receita' | 'lojas' | 'avaliacoes' | 'cupons' | 'solicitacoes' | 'entregadores' | 'funil' | 'ajustes';
 const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'visao', label: 'Visão geral', icon: LayoutDashboard },
   { key: 'receita', label: 'Receita', icon: Wallet },
@@ -30,6 +31,7 @@ const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
   { key: 'cupons', label: 'Cupons', icon: Ticket },
   { key: 'solicitacoes', label: 'Solicitações', icon: Inbox },
   { key: 'entregadores', label: 'Operação', icon: Bike },
+  { key: 'funil', label: 'Funil e erros', icon: Filter },
   { key: 'ajustes', label: 'Ajustes', icon: Settings },
 ];
 
@@ -37,11 +39,11 @@ const TABS: { key: AdminTab; label: string; icon: typeof Store }[] = [
 const GROUPS: { title: string; items: AdminTab[] }[] = [
   { title: 'Painel', items: ['visao', 'receita'] },
   { title: 'Rede', items: ['lojas', 'entregadores'] },
-  { title: 'Crescimento', items: ['cupons', 'avaliacoes'] },
+  { title: 'Crescimento', items: ['funil', 'cupons', 'avaliacoes'] },
   { title: 'Atendimento', items: ['solicitacoes'] },
   { title: 'Sistema', items: ['ajustes'] },
 ];
-const DESK_LABEL: Partial<Record<AdminTab, string>> = { receita: 'Receita e comissões', solicitacoes: 'Solicitações e chatbot' };
+const DESK_LABEL: Partial<Record<AdminTab, string>> = { receita: 'Receita e comissões', solicitacoes: 'Solicitações e chatbot', funil: 'Funil de vendas e erros' };
 
 export function AdminSidebar({ tab, onTab, name, onLogout }: { tab: AdminTab; onTab: (t: AdminTab) => void; name?: string | null; onLogout: () => void }) {
   return (
@@ -233,7 +235,7 @@ export function AdminDashboard() {
   if (authLoading || !user || user.role !== 'admin') return <AppLoading />;
 
   // Visão geral usa a tela toda no computador; as outras abas ficam numa coluna confortável.
-  const wide = tab === 'visao' || tab === 'entregadores' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-5xl xl:px-8';
+  const wide = tab === 'visao' || tab === 'entregadores' || tab === 'funil' ? 'xl:max-w-none xl:px-8' : 'xl:max-w-5xl xl:px-8';
 
   const counts = {
     trial:     restaurants.filter(r => (r.subscription_status ?? 'trial') === 'trial').length,
@@ -295,6 +297,8 @@ export function AdminDashboard() {
         {tab === 'solicitacoes' && <><ChatbotAdmin /><AdminRequests /></>}
 
         {tab === 'entregadores' && <AdminCouriers />}
+
+        {tab === 'funil' && <AdminFunnel />}
 
         {tab === 'avaliacoes' && <AdminReviews phones={Object.fromEntries(restaurants.map(r => [r.id, r.phone]))} />}
 

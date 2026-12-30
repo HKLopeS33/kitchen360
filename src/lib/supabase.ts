@@ -1,4 +1,5 @@
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { logServerFailure } from './errorLog';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -29,7 +30,11 @@ try {
 const AUTH_TIMEOUT_MS = 10_000;
 const authFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  if (!url.includes('/auth/v1/token?grant_type=refresh_token')) return fetch(input, init);
+  if (!url.includes('/auth/v1/token?grant_type=refresh_token')) {
+    const res = await fetch(input, init);
+    logServerFailure(url, res.status);
+    return res;
+  }
   if (!navigator.onLine) {
     await new Promise<void>(resolve => {
       const done = () => { clearTimeout(t); window.removeEventListener('online', done); resolve(); };
@@ -103,6 +108,15 @@ export async function invokeFunction<T = any>(name: string, opts: InvokeOpts = {
     res = await call(token);
   }
   return { data: res.data as T, error: res.error as Error | null };
+}
+
+/** Pedido sem cadastro ligado no Supabase? (Authentication > "Allow anonymous sign-ins") */
+let guestAllowed: Promise<boolean> | null = null;
+export function guestOrdersAllowed() {
+  guestAllowed ??= fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseAnonKey } })
+    .then(r => r.json()).then(s => s?.external?.anonymous_users === true)
+    .catch(() => { guestAllowed = null; return false; });
+  return guestAllowed;
 }
 
 export type UserRole = 'client' | 'restaurant_owner' | 'admin';

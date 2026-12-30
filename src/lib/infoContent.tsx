@@ -44,7 +44,7 @@ export const INFO_PAGES: Record<string, InfoPageContent> = {
           <Li>Viabilizar a comunicação entre cliente, estabelecimento e entregador;</Li>
           <Li>Processar pagamentos com segurança através do Mercado Pago;</Li>
           <Li>Enviar notificações sobre o status do seu pedido;</Li>
-          <Li>Melhorar a experiência de uso do aplicativo.</Li>
+          <Li>Melhorar a experiência de uso do aplicativo: registramos erros do site e em que etapa um pedido parou, sem nome, telefone, e-mail ou endereço, por até 90 dias.</Li>
         </ul>
 
         <SectionTitle>3. Com quem compartilhamos seus dados</SectionTitle>

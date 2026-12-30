@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { supabase, type Restaurant, type MenuItem } from '../lib/supabase';
 import { useCart } from '../helpers/useCart';
 import { useAuth } from '../helpers/useAuth';
+import { returnTo } from '../helpers/afterLogin';
+import { STEP, track } from '../helpers/track';
 import { useMenuItems } from '../helpers/useMenuItems';
 import { useRestaurantPromotions, applyPromo } from '../helpers/usePromotions';
 import { FloatingCart } from '../components/FloatingCart';
@@ -73,7 +75,7 @@ export function RestaurantMenu() {
   // Promoções sem item ligado (combos, avisos) aparecem como destaque no topo.
   const generalPromos = promotions.filter(p => !p.menu_item_id);
   const { items: cartItems, restaurantId, addItem, updateQty } = useCart();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const isOwner = user?.role === 'restaurant_owner';
   const bestCounts = useBestSellers(id ?? null);
   const reviews = useRestaurantReviews(id ?? null, 10);
@@ -89,7 +91,7 @@ export function RestaurantMenu() {
   const firstOffer = useFirstOrderOffer(user?.id ?? null);
 
   const toggleOpenAlert = async () => {
-    if (!user) { navigate('/login'); return; }
+    if (!user) { returnTo(`/restaurantes/${id}`); navigate('/login'); return; }
     try {
       if (openAlert.active) { await openAlert.set(false); toast('Aviso cancelado.'); return; }
       await openAlert.set(true);
@@ -121,6 +123,12 @@ export function RestaurantMenu() {
   // Loja de outra cidade: o cliente não pode pedir (o banco também recusa).
   const otherCity = !!restaurant && !isOwner && user?.role !== 'admin' && !sameCity(restaurant, myCity);
 
+  // Funil: abriu a loja (e se ela estava fechada ou é de outra cidade).
+  useEffect(() => {
+    if (!restaurant || authLoading) return;
+    track(STEP.store, restaurant.id, { reason: otherCity ? 'outra_cidade' : openLabel(restaurant, new Date()).open ? undefined : 'loja_fechada' });
+  }, [restaurant?.id, authLoading, otherCity]);
+
   const handleAdd = (item: MenuItem, extra?: { options?: ChosenOption[]; note?: string; quantity?: number }) => {
     if (otherCity) {
       toast.error(`Esta loja fica em ${cityLabel(restaurant)}. Só é possível pedir de lojas da sua cidade.`);
@@ -134,7 +142,7 @@ export function RestaurantMenu() {
       toast('Seu carrinho tem itens de outro restaurante. Deseja limpar e adicionar este?', {
         action: {
           label: 'Sim, trocar',
-          onClick: () => { addItem(item, extra); toast.success(`${item.name} adicionado!`); },
+          onClick: () => { addItem(item, extra); track(STEP.item, item.restaurant_id); toast.success(`${item.name} adicionado!`); },
         },
       });
       return;
@@ -144,6 +152,7 @@ export function RestaurantMenu() {
       return;
     }
     addItem(item, extra);
+    track(STEP.item, item.restaurant_id);
     toast.success(`${item.name} adicionado!`, { duration: 1500 });
   };
 

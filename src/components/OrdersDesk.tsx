@@ -167,7 +167,8 @@ export function Detail({ order, delivery, onUpdateStatus, unread, onChat, accept
             </div>
             <CashBox order={order} className="mt-3" />
             {order.notes && <p className="mt-3 rounded-xl bg-[#fff8e6] text-[#7a4d00] text-[13px] font-semibold px-3 py-2">Obs. do cliente: {order.notes}</p>}
-            {order.client_email && <p className="mt-3 text-xs text-[#aaa]">{order.client_email}</p>}
+            {order.client_email ? <p className="mt-3 text-xs text-[#aaa]">{order.client_email}</p>
+              : order.client_id && <p className="mt-3 text-xs text-[#767676]">Pedido sem cadastro</p>}
           </div>
           {!isPickup(order) && <OwnCourierButton order={order} delivery={delivery} />}
           {!counter && !paysOnDelivery(order) && <OrderCourierBox orderId={order.id} status={order.status} delivery={delivery} onChanged={onDeliveryChange} card />}

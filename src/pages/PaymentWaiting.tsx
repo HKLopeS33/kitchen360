@@ -9,6 +9,8 @@ import { PixPayment, type PixData } from '../components/PixPayment';
 import { CardPaymentForm, type CardFormData } from '../components/CardPaymentForm';
 import { cardResultMessage } from '../helpers/cardPayment';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
+import { trackReason } from '../helpers/track';
+import { logError } from '../lib/errorLog';
 
 type Mode = 'pix' | 'card';
 
@@ -52,7 +54,10 @@ export function PaymentWaiting() {
       body: { orderId: id, paymentMethod: 'pix', renew, deviceId: getMpDeviceId() },
     });
     if (error || data?.error || !data?.pix) {
-      setPixError(data?.error ?? 'Não foi possível gerar o Pix agora.');
+      const text = data?.error ?? 'Não foi possível gerar o Pix agora.';
+      setPixError(text);
+      trackReason('pix_falhou', text);
+      logError('erro', text, error?.message);
       return;
     }
     setPixError(null);
@@ -92,7 +97,10 @@ export function PaymentWaiting() {
       body: { orderId: id, paymentMethod: cardMethod, card: data, deviceId: getMpDeviceId() },
     });
     if (error || res?.error || !res?.card) {
-      setCardMessage({ tone: 'error', text: res?.error ?? 'Não foi possível processar o pagamento. Tente de novo.' });
+      const text = res?.error ?? 'Não foi possível processar o pagamento. Tente de novo.';
+      setCardMessage({ tone: 'error', text });
+      trackReason('cartao_erro', text);
+      logError('erro', text, error?.message);
       setBrickKey(k => k + 1);
       return;
     }
@@ -107,6 +115,7 @@ export function PaymentWaiting() {
       return;
     }
     setCardMessage({ tone: 'error', text: cardResultMessage(r) });
+    trackReason('cartao_recusado', cardResultMessage(r));
     setBrickKey(k => k + 1); // novo formulário para outra tentativa
   }, [id, cardMethod, navigate]);
 

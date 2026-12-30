@@ -7,11 +7,14 @@ import {
 import { toast } from 'sonner';
 import { Button } from '../components/Button';
 import { useCart, lineSummary } from '../helpers/useCart';
-import { useAuth } from '../helpers/useAuth';
+import { useAuth, isGuest } from '../helpers/useAuth';
+import { returnTo } from '../helpers/afterLogin';
+import { reasonOf, STEP, track } from '../helpers/track';
 import { shippingStatus, useShippingRule } from '../helpers/freeShipping';
 import { FreeShippingBar } from '../components/FreeShippingBar';
 import { createOrder } from '../helpers/useOrders';
-import { invokeFunction } from '../lib/supabase';
+import { guestOrdersAllowed, hasStoredSession, invokeFunction, supabase } from '../lib/supabase';
+import { translateError } from '../lib/errorMessages';
 import { getMpDeviceId, loadMpDevice } from '../helpers/mpDevice';
 import { useSavedAddresses } from '../helpers/savedAddresses';
 import { NeighborhoodField } from '../helpers/neighborhoods';
@@ -44,17 +47,26 @@ const maskPhone = (p: string) => {
 
 function formatPrice(p: number) { return `R$ ${Number(p).toFixed(2).replace('.', ',')}`; }
 
+/* O que a pessoa já digitou: continua aqui se ela sair para entrar na conta ou voltar ao cardápio. */
+const DRAFT = 'papum-rascunho';
+type Draft = Partial<Record<'address' | 'houseNumber' | 'reference' | 'neighborhood' | 'notes' | 'name' | 'phone', string>>;
+const readDraft = (): Draft => { try { return JSON.parse(sessionStorage.getItem(DRAFT) || '{}') ?? {}; } catch { return {}; } };
+/** Pedido feito: a observação era só dele. */
+const dropNotes = () => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ ...readDraft(), notes: '' })); } catch { /* ignore */ } };
+
 export function Cart() {
   const { items, removeItem, updateQty, clearCart, totalPrice, totalItems, restaurantId } = useCart();
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, startGuest, isLoading: authLoading } = useAuth();
+  const [draft] = useState(readDraft);
   const navigate = useNavigate();
   const shippingRule = useShippingRule(restaurantId);
   const freeShipping = shippingStatus(shippingRule, totalPrice).free;
   const firstOffer = useFirstOrderOffer(user?.id ?? 'anon');
   // Cupom com código não soma com o de primeiro pedido: vale o maior (mesma regra do banco).
   const [coupon, setCoupon] = useState<AppliedCode | null>(null);
-  useEffect(() => { setCoupon(null); }, [restaurantId, user?.id]);
-  const autoDisc = firstOrderDiscount(firstOffer, totalPrice);
+  useEffect(() => { setCoupon(null); }, [restaurantId]);
+  const [offerGone, setOfferGone] = useState(false); // este WhatsApp já pediu antes
+  const autoDisc = offerGone ? 0 : firstOrderDiscount(firstOffer, totalPrice);
   const couponDisc = codeDiscount(coupon, totalPrice);
   const useCode = couponDisc > autoDisc;
   const firstDisc = useCode ? 0 : autoDisc;
@@ -64,10 +76,10 @@ export function Cart() {
   const deliveryFee = courierQuote?.enabled ? courierQuote.client : 0;
   const finalTotal = Math.round((totalPrice - discount + deliveryFee) * 100) / 100;
 
-  const [address, setAddress] = useState(user?.address ?? '');
-  const [houseNumber, setHouseNumber] = useState('');
-  const [reference, setReference] = useState('');
-  const [neighborhood, setNeighborhood] = useState('');
+  const [address, setAddress] = useState(draft.address ?? user?.address ?? '');
+  const [houseNumber, setHouseNumber] = useState(draft.houseNumber ?? '');
+  const [reference, setReference] = useState(draft.reference ?? '');
+  const [neighborhood, setNeighborhood] = useState(draft.neighborhood ?? '');
   const saved = useSavedAddresses(user?.id);
   const [saveAs, setSaveAs] = useState('');
   const [pickedLabel, setPickedLabel] = useState<string | null>(null);
@@ -83,11 +95,30 @@ export function Cart() {
   useEffect(() => {
     if (user?.address && !address) setAddress(user.address);
   }, [user]);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(draft.notes ?? '');
   // Pede o WhatsApp uma vez quando a conta não tem: assim a loja acha o cliente nas conversas.
   const [askPhone, setAskPhone] = useState(false);
-  useEffect(() => { if (user && !validPhone(user.phone)) setAskPhone(true); }, [user]);
-  const [phone, setPhone] = useState('');
+  const guest = isGuest(user);
+  useEffect(() => { if (user && !guest && !validPhone(user.phone)) setAskPhone(true); }, [user, guest]);
+  const [phone, setPhone] = useState(draft.phone ?? '');
+  // Pedido sem cadastro: nome e WhatsApp aqui mesmo, sem criar senha.
+  const [name, setName] = useState(draft.name ?? '');
+  const [guestOk, setGuestOk] = useState<boolean | null>(null);
+  useEffect(() => { if (!authLoading && !user) void guestOrdersAllowed().then(setGuestOk); }, [authLoading, user]);
+  const [editGuest, setEditGuest] = useState(false);
+  const askGuest = (!user && !authLoading && !!guestOk) || (guest && (editGuest || !validPhone(user?.phone)));
+  const changeGuest = () => { setName(user?.name ?? ''); setPhone(maskPhone(phoneDigits(user?.phone))); setEditGuest(true); };
+  useEffect(() => {
+    try { sessionStorage.setItem(DRAFT, JSON.stringify({ address, houseNumber, reference, neighborhood, notes, name, phone })); } catch { /* ignore */ }
+  }, [address, houseNumber, reference, neighborhood, notes, name, phone]);
+  // Erro mostrado embaixo do campo que falta.
+  const [bad, setBad] = useState<{ field: string; text: string } | null>(null);
+  const problem = (field: string) => bad?.field === field && <p id={`${field}-erro`} role="alert" className="mt-1.5 text-sm font-semibold text-[#b8070d]">{bad.text}</p>;
+  const goLogin = (to: '/login' | '/register') => { returnTo('/cart'); navigate(to); };
+  // Funil: abriu o carrinho.
+  useEffect(() => {
+    if (!authLoading && restaurantId) track(STEP.cart, restaurantId, { items: totalItems, total: totalPrice });
+  }, [authLoading, restaurantId, totalItems]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
   const [change, setChange] = useState<string | null>(null); // "troco para"
   const [loading, setLoading] = useState(false);
@@ -97,28 +128,62 @@ export function Cart() {
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) { toast.error('Faça login para finalizar o pedido'); navigate('/login'); return; }
-    if (user.role === 'restaurant_owner') { toast.error('Contas de estabelecimento não podem fazer pedidos.'); return; }
-    if (!address.trim()) { toast.error('Informe o endereço de entrega'); return; }
-    if (!houseNumber.trim()) { toast.error('Informe o número da casa (ou S/N)'); return; }
-    if (!neighborhood.trim()) { toast.error('Informe o bairro'); document.getElementById('bairro')?.focus(); return; }
+    if (user?.role === 'restaurant_owner') { toast.error('Contas de estabelecimento não podem fazer pedidos.'); return; }
     if (!restaurantId) { toast.error('Restaurante não identificado'); return; }
-    if (askPhone && !validPhone(phone)) { toast.error('Informe seu WhatsApp com DDD'); document.getElementById('client-phone')?.focus(); return; }
-
+    setBad(null);
+    const info = { items: totalItems, total: finalTotal };
+    const stop = (reason: string, field: string, text: string) => {
+      track(STEP.submit, restaurantId, { ...info, reason });
+      setBad({ field, text });
+      const el = document.getElementById(field) ?? document.getElementById(`${field}-outro`);
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el?.focus({ preventScroll: true });
+      toast.error(text);
+    };
+    if (!address.trim()) return stop('falta_endereco', 'rua', 'Informe a rua da entrega.');
+    if (!houseNumber.trim()) return stop('falta_numero', 'numero', 'Informe o número da casa (ou S/N).');
+    if (!neighborhood.trim()) return stop('falta_bairro', 'bairro', 'Informe o bairro.');
+    if (askGuest && name.trim().length < 2) return stop('falta_nome', 'guest-name', 'Informe seu nome.');
+    if ((askGuest || askPhone) && !validPhone(phone)) return stop('falta_telefone', 'client-phone', 'Informe seu WhatsApp com DDD.');
     const changeFor = paymentMethod === 'cash' ? readChange(change, finalTotal) : null;
-    if (changeFor === undefined) { toast.error('Confira o valor para o troco.'); document.getElementById('change-for')?.focus(); return; }
+    if (changeFor === undefined) return stop('troco', 'change-for', 'Confira o valor para o troco.');
+    // Tem conta neste aparelho, mas ela ainda não abriu: não pode virar pedido sem cadastro.
+    if (!user && (authLoading || hasStoredSession())) return stop('conta_carregando', 'enviar', 'Sua conta ainda está abrindo. Confira a internet e toque de novo.');
+    if (!user && !(guestOk ?? await guestOrdersAllowed())) {
+      track(STEP.submit, restaurantId, { ...info, reason: 'precisa_entrar' });
+      toast('Entre ou crie sua conta para terminar. Seu carrinho e seu endereço ficam guardados.');
+      goLogin('/login');
+      return;
+    }
+    track(STEP.submit, restaurantId, info);
 
     setLoading(true);
-    const label = saveAs.trim() || pickedLabel;
-    if (label) saved.save({ label, street: address.trim(), number: houseNumber.trim(), reference: reference.trim(), neighborhood: neighborhood.trim() });
     try {
-      if (askPhone && !validPhone(user.phone)) await updateProfile({ phone: maskPhone(phone) }).catch(() => {}); // sem telefone salvo o pedido segue igual
+      let buyer = user;
+      if (!buyer) buyer = await startGuest(name.trim(), maskPhone(phone));
+      else if (askGuest) { await updateProfile({ name: name.trim(), phone: maskPhone(phone) }); buyer = { ...buyer, name: name.trim(), phone: maskPhone(phone) }; }
+      setEditGuest(false);
+      const label = saveAs.trim() || pickedLabel || (isGuest(buyer) ? 'Meu endereço' : '');
+      if (label) saved.save({ label, street: address.trim(), number: houseNumber.trim(), reference: reference.trim(), neighborhood: neighborhood.trim() }, buyer.id);
+      // O desconto de primeiro pedido vale uma vez por WhatsApp: avisa antes de fechar com outro total.
+      if (askGuest && firstDisc > 0) {
+        const { data: offer, error: offerError } = await supabase.rpc('first_order_offer');
+        if (!offerError && !offer) {
+          setOfferGone(true);
+          const text = 'Este WhatsApp já fez pedido no PaPum, então o desconto de primeiro pedido não vale. Confira o novo total e toque de novo.';
+          track(STEP.submit, restaurantId, { ...info, reason: 'desconto_ja_usado' });
+          setBad({ field: 'enviar', text });
+          toast.error(text);
+          return;
+        }
+      }
+      if (askPhone && !validPhone(buyer.phone)) await updateProfile({ phone: maskPhone(phone) }).catch(() => {}); // sem telefone salvo o pedido segue igual
       // 1. Cria o pedido no banco
       const order = await createOrder({
         restaurantId,
-        clientId: user.id,
-        clientName: user.name,
-        clientEmail: user.email,
+        clientId: buyer.id,
+        clientName: buyer.name,
+        clientEmail: buyer.email ?? '',
         items: items.map(ci => ({
           id: ci.item.id,
           name: ci.item.name,
@@ -136,9 +201,11 @@ export function Cart() {
         discountCode: useCode ? coupon!.code : null,
       });
 
+      track(STEP.order, restaurantId, { items: totalItems, total: Number(order.total), orderId: order.id });
+
       // Dinheiro ou cartão na entrega: não tem pagamento agora, o pedido já foi para a loja.
       if (payLater(paymentMethod)) {
-        clearCart();
+        clearCart(); dropNotes();
         toast.success('Pedido enviado para a loja!');
         navigate(`/pedido/${order.id}`, { replace: true });
         return;
@@ -146,7 +213,7 @@ export function Cart() {
 
       // Cartão: o formulário seguro do Mercado Pago abre na tela de pagamento.
       if (paymentMethod !== 'pix') {
-        clearCart();
+        clearCart(); dropNotes();
         navigate(`/pagamento-pendente/${order.id}`, { replace: true });
         return;
       }
@@ -156,13 +223,19 @@ export function Cart() {
         body: { orderId: order.id, paymentMethod, deviceId: getMpDeviceId() },
       });
       if (error || data?.error || !data?.pix) {
-        toast.error(data?.error ?? 'Não foi possível gerar o Pix. Tente de novo.');
+        const text = data?.error ?? 'Não foi possível gerar o Pix. Tente de novo.';
+        track(STEP.order, restaurantId, { reason: 'pix_falhou', detail: text, orderId: order.id });
+        setBad({ field: 'enviar', text });
+        toast.error(text);
         return;
       }
-      clearCart();
+      clearCart(); dropNotes();
       navigate(`/pagamento-pendente/${order.id}`, { replace: true, state: { pix: data.pix } });
 
     } catch (err: any) {
+      const text = translateError(err, 'Erro ao finalizar pedido. Tente de novo.');
+      track(STEP.submit, restaurantId, { ...info, reason: reasonOf(text), detail: text });
+      setBad({ field: 'enviar', text }); // fica escrito perto do botão; o aviso do topo some
       toast.error(err.message || 'Erro ao finalizar pedido');
     } finally {
       setLoading(false);
@@ -293,7 +366,7 @@ export function Cart() {
         </div>
 
         {/* Checkout */}
-        <form onSubmit={handleCheckout} className="bg-white rounded-3xl p-6 shadow-[0_2px_16px_rgba(40,20,10,0.06)] space-y-5 animate-fade-in-up">
+        <form noValidate onSubmit={handleCheckout} onChange={() => { if (bad) setBad(null); }} className="bg-white rounded-3xl p-6 shadow-[0_2px_16px_rgba(40,20,10,0.06)] space-y-5 animate-fade-in-up">
           <h2 className="font-black text-[#1a1a1a] text-lg flex items-center gap-2">
             <FileText size={18} className="text-[#e8590c]" /> Dados da entrega
           </h2>
@@ -321,28 +394,31 @@ export function Cart() {
 
           {/* Endereço */}
           <div>
-            <label className="block text-sm font-semibold text-[#333] mb-1.5">Endereço de entrega *</label>
-            <input value={address} onChange={e => setAddress(e.target.value)}
+            <label htmlFor="rua" className="block text-sm font-semibold text-[#333] mb-1.5">Endereço de entrega *</label>
+            <input id="rua" autoComplete="address-line1" value={address} onChange={e => setAddress(e.target.value)}
               placeholder="Rua" required
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
             />
+            {problem('rua')}
           </div>
           <div className="grid grid-cols-[110px_1fr] gap-3">
             <div>
-              <label className="block text-sm font-semibold text-[#333] mb-1.5">Número *</label>
-              <input value={houseNumber} onChange={e => setHouseNumber(e.target.value)} placeholder="Ex: 123 ou S/N" required
+              <label htmlFor="numero" className="block text-sm font-semibold text-[#333] mb-1.5">Número *</label>
+              <input id="numero" value={houseNumber} onChange={e => setHouseNumber(e.target.value)} placeholder="Ex: 123 ou S/N" required
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-[#333] mb-1.5">Ponto de referência</label>
-              <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Ex: perto da igreja, casa azul"
+              <label htmlFor="referencia" className="block text-sm font-semibold text-[#333] mb-1.5">Ponto de referência</label>
+              <input id="referencia" value={reference} onChange={e => setReference(e.target.value)} placeholder="Ex: perto da igreja, casa azul"
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
             </div>
           </div>
+          {problem('numero')}
           <div>
             <label htmlFor="bairro" className="block text-sm font-semibold text-[#333] mb-1.5">Bairro *</label>
             <NeighborhoodField value={neighborhood} onChange={setNeighborhood} required
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all" />
+            {problem('bairro')}
           </div>
 
           {!pickedLabel && user && (
@@ -361,13 +437,43 @@ export function Cart() {
             </div>
           )}
 
-          {askPhone && (
+          {askGuest && (
+            <div className="rounded-2xl bg-[#f7f5f0] p-4 space-y-3">
+              <div>
+                <p className="font-bold text-[#1a1a1a]">Quem vai receber?</p>
+                <p className="text-sm text-[#666]">Não precisa criar conta nem senha.</p>
+              </div>
+              <div>
+                <label htmlFor="guest-name" className="block text-sm font-semibold text-[#333] mb-1.5">Seu nome *</label>
+                <input id="guest-name" autoComplete="name" value={name} onChange={e => setName(e.target.value.slice(0, 80))} placeholder="Nome e sobrenome" className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all bg-white" />
+                {problem('guest-name')}
+              </div>
+              <div>
+                <label htmlFor="client-phone" className="block text-sm font-semibold text-[#333] mb-1.5">Seu WhatsApp *</label>
+                <input id="client-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(maskPhone(e.target.value))} placeholder="(87) 99999-9999" className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all bg-white" />
+                {problem('client-phone')}
+                <p className="text-xs text-[#666] mt-1">A loja usa para falar com você sobre o pedido.</p>
+              </div>
+              {!user && (
+                <p className="text-sm text-[#555]">Já tem conta? <button type="button" onClick={() => goLogin('/login')} className="font-bold text-[#d90b12] underline">Entrar</button></p>
+              )}
+            </div>
+          )}
+          {guest && !askGuest && (
+            <div className="rounded-2xl bg-[#f7f5f0] px-4 py-3 flex items-center justify-between gap-3 text-sm">
+              <p className="min-w-0 text-[#333]"><b className="block truncate text-[#1a1a1a]">{user!.name}</b>{user!.phone}</p>
+              <button type="button" onClick={changeGuest} className="min-h-11 px-2 font-bold text-[#d90b12] underline shrink-0">Trocar</button>
+            </div>
+          )}
+
+          {askPhone && !askGuest && (
             <div>
               <label htmlFor="client-phone" className="block text-sm font-semibold text-[#333] mb-1.5">Seu WhatsApp</label>
               <input id="client-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(maskPhone(e.target.value))}
                 placeholder="(87) 99999-9999"
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#d90b12] focus:ring-2 focus:ring-[#d90b12]/10 transition-all"
               />
+              {problem('client-phone')}
               <p className="text-xs text-[#888] mt-1">A loja usa para falar com você sobre o pedido. Fica salvo na sua conta.</p>
             </div>
           )}
@@ -414,15 +520,18 @@ export function Cart() {
             {paymentMethod === 'cash' && (
               <div className="mt-3 rounded-xl bg-[#f7f5f0] p-4">
                 <ChangeField total={finalTotal} value={change} onChange={setChange} />
+                {problem('change-for')}
               </div>
             )}
           </div>
 
-          {!user && (
-            <p className="text-xs text-orange-500 text-center">
-              <Link to="/login" className="underline font-semibold">Entre</Link> para finalizar o pedido
+          {!user && guestOk === false && (
+            <p className="text-sm text-[#555] text-center">
+              Para terminar, <button type="button" onClick={() => goLogin('/login')} className="font-bold text-[#d90b12] underline">entre</button> ou{' '}
+              <button type="button" onClick={() => goLogin('/register')} className="font-bold text-[#d90b12] underline">crie sua conta</button>. Seu carrinho e seu endereço ficam guardados.
             </p>
           )}
+          {bad?.field === 'enviar' && <p role="alert" className="rounded-xl bg-[#fff1f1] border border-[#f3c6c6] px-4 py-3 text-sm font-semibold text-[#8f0a0f]">{bad.text}</p>}
 
           <Button type="submit" fullWidth loading={loading} size="lg" className="!rounded-full">
             {loading ? 'Processando...' : `${payLater(paymentMethod) ? 'Fazer pedido' : 'Continuar para pagamento'} · ${formatPrice(finalTotal)}`}

@@ -325,6 +325,9 @@ Deno.serve(async (req) => {
     // "rid" diz ao webhook qual token usar para conferir o pagamento.
     const notificationUrl = `${SUPABASE_URL}/functions/v1/payment-webhook?src=order&rid=${order.restaurant_id}`;
 
+    // Pedido sem cadastro não tem e-mail, e o Mercado Pago exige um: usa um endereço do pedido.
+    const payerEmail = user.email || `pedido${order.order_number}@papumdelivery.com.br`;
+
     // ── Pix dentro do app ──
     if (paymentMethod === 'pix') {
       // Reabrir a tela devolve o mesmo código enquanto ele vale;
@@ -337,7 +340,7 @@ Deno.serve(async (req) => {
       const pix = await createPix(mpToken, {
         amount: Number(order.total),
         description: `Pedido #${order.order_number} — PaPum`,
-        email: user.email ?? '',
+        email: payerEmail,
         firstName: String(user.user_metadata?.name ?? 'Cliente'),
         externalRef: String(order.order_number),
         notificationUrl,
@@ -359,7 +362,7 @@ Deno.serve(async (req) => {
         amount: Number(order.total),
         maxInstallments: paymentMethod === 'debit_card' ? 1 : 12,
         description: `Pedido #${order.order_number} — PaPum`,
-        email: user.email ?? '',
+        email: payerEmail,
         externalRef: String(order.order_number),
         notificationUrl,
         extra,
@@ -395,7 +398,7 @@ Deno.serve(async (req) => {
 
     const preference: Record<string, unknown> = {
       items: mpItems,
-      payer: { name: user.user_metadata?.name ?? 'Cliente', email: user.email },
+      payer: { name: user.user_metadata?.name ?? 'Cliente', email: payerEmail },
       back_urls: { success: back('sucesso'), failure: back('falha'), pending: back('pendente') },
       external_reference: String(order.order_number),
       notification_url: notificationUrl,
